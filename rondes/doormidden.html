@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nederland doormidden</title>
+<meta name="claude:search" content="Quizronde voor een feest: op het tv-scherm staat het silhouet van Nederland en elk team trekt op de eigen telefoon één rechte lijn die het land in twee helften met evenveel inwoners moet verdelen. Bij de onthulling kleurt de bevolkingskaart per team aan beide kanten van de lijn, met percentages en punten. Met varianten zoals alleen horizontaal, alleen verticaal of door de Domtoren, een scorebord en een QR-code om mee te doen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b2350;--bg2:#071733;--land:#f3ecdf;--ink:#f7f4ee;--mute:#c4cde0;--acc:#ff7a1a;--sky:#7cc6fe;--sa:#ff7a1a;--sb:#4aa8ff;--line:rgba(247,244,238,.18)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:transparent;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--ink)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1d0d02}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+select,input{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);padding:0 12px}
+.hide{display:none!important}
+.mute{color:var(--mute)}
+svg.map{display:block;width:100%;height:100%}
+.land{fill:var(--land);stroke:#fff;stroke-width:1.5;stroke-linejoin:round;fill-rule:evenodd}
+.prov{fill:none;stroke:#0b2350;stroke-opacity:.28;stroke-width:1.4;stroke-linejoin:round}
+.lbl{font:700 22px Archivo,sans-serif;paint-order:stroke;stroke:#071733;stroke-width:6px;stroke-linejoin:round}
+.city{font:600 15px Archivo,sans-serif;fill:#071733;opacity:.75}
+.fade{animation:fade .5s ease both}
+.draw{animation:draw .9s ease both}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes draw{from{opacity:0;stroke-dashoffset:3000}to{opacity:1;stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.fade,.draw{animation:none}}
+
+/* TV */
+#tv{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,26vw);grid-template-rows:auto minmax(0,1fr) auto;height:100vh}
+#tvHead{grid-column:1/-1;display:flex;align-items:baseline;gap:24px;padding:22px 32px 6px;flex-wrap:wrap}
+#tvHead h1{font-size:clamp(32px,4vw,56px)}
+#tvSub{font-size:clamp(18px,2vw,28px);color:var(--sky);font-weight:800}
+#timer{margin-left:auto;font:400 clamp(40px,5vw,72px)/1 "Archivo Black",sans-serif;color:var(--acc)}
+#stage{position:relative;padding:12px 24px}
+#cap{position:absolute;left:24px;top:12px;max-width:46%;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#cap .who{font:400 clamp(22px,2.4vw,40px)/1.05 "Archivo Black",sans-serif}
+#cap .split{display:flex;height:clamp(30px,3.4vw,52px);border-radius:10px;overflow:hidden;font:400 clamp(16px,1.6vw,26px)/1 "Archivo Black",sans-serif;color:#071733}
+#cap .split span{display:flex;align-items:center;padding:0 12px;white-space:nowrap;transition:flex-basis .8s}
+#cap .split span:first-child{background:var(--sa)}
+#cap .split span:last-child{background:var(--sb);justify-content:flex-end}
+#cap .sub{font-size:clamp(15px,1.3vw,22px);color:var(--mute)}
+#side{background:var(--bg2);padding:20px 22px;overflow:auto;display:flex;flex-direction:column;gap:16px}
+#side h2{font-size:22px}
+.team{display:grid;grid-template-columns:18px minmax(0,1fr) auto auto auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:clamp(16px,1.3vw,22px);cursor:default}
+.team.spot{cursor:pointer}
+.team.on b{text-decoration:underline;text-underline-offset:4px}
+.dot{width:18px;height:18px;border-radius:50%;display:inline-block}
+.team b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team .st{font-size:14px;color:var(--mute)}
+.team .st.ok{color:var(--sky);font-weight:800}
+.team .pts{font-family:"Archivo Black";font-size:clamp(18px,1.6vw,28px)}
+.team .gain{color:var(--acc);font-weight:800;font-size:15px;white-space:nowrap}
+.team .x{min-height:32px;padding:0 10px;font-size:13px}
+#join{display:flex;gap:16px;align-items:center;background:var(--land);color:#071733;border-radius:18px;padding:14px}
+#join img,#join canvas{display:block;width:120px!important;height:120px!important}
+#join p{margin:0;font-size:15px;line-height:1.3}
+#join code{font-size:12px;overflow-wrap:anywhere}
+#ctrl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 24px;background:#000a;border-top:1px solid var(--line)}
+#ctrl label{display:flex;gap:8px;align-items:center;font-size:15px}
+#ctrl .sep{flex:1}
+#msg{font-size:14px;color:var(--mute)}
+#idleArt{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:40px}
+#idleArt .big{font-size:clamp(40px,6vw,96px);color:var(--land)}
+#board{position:absolute;inset:12px 24px;background:var(--bg);display:flex;flex-direction:column;gap:14px;justify-content:center;padding:20px 6%}
+.bar{display:grid;grid-template-columns:minmax(120px,22%) minmax(0,1fr) 70px;gap:16px;align-items:center;font-size:clamp(18px,2vw,30px);font-weight:800}
+.bar i{display:block;height:clamp(22px,3vw,44px);border-radius:8px;transition:width .8s}
+.bar span:last-child{font-family:"Archivo Black";text-align:right}
+#tv.clean #ctrl,#tv.clean .team .x{display:none}
+#bShow{position:fixed;right:10px;bottom:10px;min-height:36px;padding:0 12px;font-size:13px;opacity:.25;display:none}
+#bShow:hover,#bShow:focus-visible{opacity:1}
+#tv.clean #bShow{display:block}
+#tv.host #tvHead h1{font-size:28px}
+#tv.host #idleArt .big{font-size:36px}
+@media(max-width:800px){#tv{grid-template-columns:1fr;height:auto}#stage{height:75vh}#cap{max-width:70%}#tv.host #ctrl{order:-1;position:sticky;top:0;z-index:2;background:var(--bg2)}}
+
+/* Phone */
+#ph{max-width:640px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:16px}
+#ph header{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:12px}
+#ph header h1{font-size:18px;white-space:nowrap}
+#phTeam{display:flex;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:8px;font-weight:800;padding:6px 12px;border-radius:999px;background:var(--bg2);white-space:nowrap;max-width:52vw;overflow:hidden;text-overflow:ellipsis}
+.card{background:var(--bg2);border-radius:18px;padding:20px}
+.colors{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 18px}
+.colors button{width:44px;height:44px;padding:0;border-radius:50%;border:3px solid transparent}
+.colors button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px var(--bg2) inset}
+#phMap{flex:1;min-height:55vh;display:flex;align-items:center;justify-content:center;margin:8px 0}
+#phMap svg{max-height:64vh;touch-action:none;user-select:none;-webkit-user-select:none}
+#phBar{display:flex;gap:10px;align-items:center;justify-content:space-between}
+#phInfo{font-size:17px;font-weight:600;line-height:1.3}
+.wait{flex:1;display:grid;place-items:center;text-align:center}
+.wait .big{font-size:clamp(30px,8vw,48px);color:var(--land)}
+.result{font-size:20px;margin:6px 0}
+.result b{font-family:"Archivo Black";font-weight:400;font-size:40px;color:var(--acc)}
+</style>
+<style>#join #qr{flex:none;width:120px;height:120px;overflow:hidden}#join #qr canvas{display:none!important}</style>
+</head>
+<body>
+
+<!-- ============ TV / quizmaster ============ -->
+<div id="tv" class="hide">
+  <div id="tvHead"><h1 id="tvTitle">Snij Nederland doormidden</h1><span id="tvSub"></span><span id="timer"></span></div>
+  <div id="stage">
+    <div id="idleArt"><div><div class="big">Snij Nederland doormidden</div><p class="mute" style="font-size:22px">Eén rechte lijn, aan beide kanten evenveel inwoners.<br>Scan de QR-code rechts, kies een teamnaam en wacht op de start.</p></div></div>
+    <svg class="map hide" id="tvMap" preserveAspectRatio="xMaxYMid meet"></svg>
+    <div id="cap" class="hide"></div>
+    <div id="board" class="hide"></div>
+  </div>
+  <aside id="side">
+    <div id="join"><div id="qr"></div><p><b>Doe mee met je team</b><br>Scan met je telefoon, of open:<br><code id="joinUrl"></code></p></div>
+    <div><h2>Teams</h2><div id="teams"><p class="mute">Nog geen teams. Scan de QR-code om mee te doen.</p></div></div>
+  </aside>
+  <div id="ctrl">
+    <select id="variant" aria-label="Variant"></select>
+    <label>Tijd <select id="dur"><option value="0">geen</option><option value="30">30 s</option><option value="45">45 s</option><option value="60" selected>60 s</option><option value="90">90 s</option></select></label>
+    <label><input type="checkbox" id="showProv"> Provinciegrenzen</label>
+    <button class="pri" id="bStart">Start ronde</button>
+    <button id="bStop">Stop invoer</button>
+    <button class="pri" id="bReveal">Onthul</button>
+    <button id="bBoard">Tussenstand</button>
+    <span class="sep"></span>
+    <span id="msg"></span>
+    <button id="bReset">Scores op 0</button>
+    <button id="bWipe">Ronde wissen</button>
+    <button id="bHide" title="Verberg de bediening (toets H)">Verberg</button>
+  </div>
+  <button id="bShow" title="Bediening tonen (toets H)">bediening</button>
+</div>
+
+<!-- ============ Phone / team ============ -->
+<div id="ph" class="hide">
+  <header><h1>Doormidden</h1><span id="phTeam"></span></header>
+  <div id="phJoin" class="card hide">
+    <h2 style="font-size:26px;margin-bottom:12px">Jullie teamnaam</h2>
+    <input id="tName" maxlength="24" placeholder="Bijvoorbeeld De Oliebollen" style="width:100%" autocomplete="off">
+    <p class="mute" style="margin:16px 0 0">Kies een kleur</p>
+    <div class="colors" id="tColors"></div>
+    <button class="pri" id="tGo" style="width:100%">Meedoen</button>
+    <p id="tOther" class="hide" style="margin-top:16px"><span class="mute">Of speel verder als:</span> <span id="tList"></span></p>
+  </div>
+  <div id="phWait" class="wait hide"><div><div class="big" id="waitBig">Wacht op de start</div><p class="mute" id="waitSmall">Kijk naar het tv-scherm.</p><div id="phRes"></div></div></div>
+  <div id="phPlay" class="hide" style="display:flex;flex-direction:column;flex:1">
+    <div id="phBar"><span id="phInfo"></span><span id="phTimer" class="big" style="color:var(--acc);font-size:30px"></span></div>
+    <div id="phMap"></div>
+    <button class="pri" id="bSend" disabled style="width:100%;min-height:56px;font-size:19px">Verstuur</button>
+    <p class="mute" id="sendNote" style="text-align:center;margin:10px 0 0">Je kunt je lijn aanpassen tot de tijd om is.</p>
+  </div>
+  <p id="phErr" class="mute" style="text-align:center"></p>
+</div>
+
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js"></script>
+<script src="../lib/qrcode.min.js"></script>
+<script>
+{
+const JOIN_URL = QDB.phoneUrl();
+const COLORS = ["#ff6b4a","#7cc6fe","#ffd23f","#6ee7a8","#c792ff","#ff8fc7","#ffffff","#ff9f1c","#2ec4b6","#b5e48c","#a0a0ff","#f15bb5"];
+const VARIANTS = {
+  free: { n:"Vrije lijn", hint:"Sleep met je vinger een rechte lijn over de kaart. Versleep de bolletjes om bij te stellen." },
+  hor:  { n:"Alleen horizontaal", hint:"Tik of sleep: waar leg je de horizontale lijn?" },
+  ver:  { n:"Alleen verticaal", hint:"Tik of sleep: waar leg je de verticale lijn?" },
+  dom:  { n:"Door de Domtoren", hint:"De lijn gaat door de Domtoren in Utrecht. Tik of sleep om de richting te kiezen." }
+};
+// Points: 10 for a perfect split, one point off per percentage point away from 50/50.
+const points = dev => Math.max(0, Math.round(10 - dev));
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okColor = c => COLORS.includes(c) ? c : "#ffffff";
+const pct = v => v.toLocaleString("nl-NL", { minimumFractionDigits:1, maximumFractionDigits:1 }) + "%";
+const mln = v => (v/1e6).toLocaleString("nl-NL", { minimumFractionDigits:1, maximumFractionDigits:1 }) + " mln";
+const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+let M = null, SEG = [], DOM = null;
+let db = null;
+let S = { qn:0, phase:"idle", variant:"free", prov:false, endsAt:null };
+let teams = {}, answers = {}, scores = { rounds:{} };
+
+const mode = location.hash === "#team" ? "team" : "tv";
+const host = location.hash === "#quizmaster";
+addEventListener("hashchange", () => location.reload());
+
+// ---------- geometry ----------
+function lineOf(v, a){ // answer -> two points
+  if (!a) return null;
+  const n = x => isFinite(x) ? +x : NaN;
+  let A, B;
+  if (v === "hor") { A = [0, n(a.by)]; B = [M.vw, n(a.by)]; }
+  else if (v === "ver") { A = [n(a.bx), 0]; B = [n(a.bx), M.vh]; }
+  else if (v === "dom") { A = [DOM.x, DOM.y]; B = [n(a.bx), n(a.by)]; }
+  else { A = [n(a.ax), n(a.ay)]; B = [n(a.bx), n(a.by)]; }
+  if (![...A, ...B].every(isFinite) || Math.hypot(B[0]-A[0], B[1]-A[1]) < 0.5) return null;
+  return [A, B];
+}
+function split(L){ // -> { a, b, side:Int8Array } populations on each side
+  const [A, B] = L, dx = B[0]-A[0], dy = B[1]-A[1];
+  let a = 0, b = 0; const side = new Int8Array(M.pts.length);
+  M.pts.forEach((p, i) => { const c = dx*(p[1]-A[1]) - dy*(p[0]-A[0]); if (c > 0){ a += p[2]; side[i] = 1; } else { b += p[2]; side[i] = -1; } });
+  // put the smaller half first, so the colours read the same way for every team
+  if (a > b){ for (let i = 0; i < side.length; i++) side[i] = -side[i]; [a, b] = [b, a]; }
+  return { a, b, side };
+}
+function clipLine(L, pad){ // the infinite line clipped to the map box
+  const [A, B] = L, dx = B[0]-A[0], dy = B[1]-A[1];
+  const x0 = -pad, y0 = -pad, x1 = M.vw + pad, y1 = M.vh + pad;
+  let t0 = -1e9, t1 = 1e9;
+  for (const [p, q] of [[-dx, A[0]-x0], [dx, x1-A[0]], [-dy, A[1]-y0], [dy, y1-A[1]]]){
+    if (Math.abs(p) < 1e-9){ if (q < 0) return null; continue; }
+    const t = q / p; if (p < 0) t0 = Math.max(t0, t); else t1 = Math.min(t1, t);
+  }
+  if (t0 > t1) return null;
+  return [[A[0]+t0*dx, A[1]+t0*dy], [A[0]+t1*dx, A[1]+t1*dy]];
+}
+function results(){
+  const v = S.variant;
+  const rs = [];
+  for (const [t, a] of Object.entries(answers)){
+    if (!teams[t] || !a || a.qn !== S.qn) continue;
+    const L = lineOf(v, a); if (!L) continue;
+    const s = split(L), tot = s.a + s.b, lo = s.a / tot * 100;
+    rs.push({ t, L, s, lo, hi:100 - lo, dev:50 - lo, p:points(50 - lo) });
+  }
+  rs.sort((x, y) => x.dev - y.dev);
+  return rs;
+}
+function totals(){
+  const tot = {}; for (const t in teams) tot[t] = 0;
+  for (const r of Object.values(scores.rounds || {})) for (const [t,v] of Object.entries(r.pts || {})) if (t in tot) tot[t] += (+v.p || 0);
+  return tot;
+}
+
+// ---------- drawing ----------
+const PAD = 40;
+const VB = () => `${-PAD} ${-PAD} ${M.vw + 2*PAD} ${M.vh + 2*PAD}`;
+function baseSvg(prov){ return `<path class="land" d="${M.d}"/>` + (prov ? `<path class="prov" d="${M.prov}"/>` : ""); }
+function dotsSvg(side){
+  if (!side) return `<path d="${SEG.join("")}" fill="#071733" opacity=".55"/>`;
+  let a = "", b = "";
+  for (let i = 0; i < SEG.length; i++){ if (side[i] > 0) a += SEG[i]; else b += SEG[i]; }
+  return `<path d="${a}" fill="var(--sa)"/><path d="${b}" fill="var(--sb)"/>`;
+}
+function citiesSvg(){ return M.cities.map(c => `<circle cx="${c.x}" cy="${c.y}" r="3" fill="#071733" opacity=".7"/><text class="city" x="${c.x + 6}" y="${c.y - 5}">${esc(c.n)}</text>`).join(""); }
+function lineSvg(L, color, w, cls = "", label = "", delay = 0){
+  const c = clipLine(L, PAD*0.6); if (!c) return "";
+  const st = delay ? ` style="animation-delay:${delay}s"` : "";
+  const [p, q] = c;
+  let lab = "";
+  if (label){ // label at the end that sits higher on screen
+    const e = p[1] < q[1] ? p : q, anchor = e[0] > M.vw*0.6 ? "end" : "start";
+    lab = `<text class="lbl" x="${Math.min(M.vw, Math.max(0, e[0]))}" y="${Math.max(-PAD*0.2, e[1]) + 26}" text-anchor="${anchor}" fill="${color}">${esc(label)}</text>`;
+  }
+  return `<g class="${cls}"${st}><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#071733" stroke-width="${w + 5}" stroke-linecap="round" opacity=".6" stroke-dasharray="3000"/><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="3000"/>${lab}</g>`;
+}
+function domSvg(r){ return `<g><circle cx="${DOM.x}" cy="${DOM.y}" r="${r}" fill="#ffd23f" stroke="#071733" stroke-width="${r*0.35}"/></g>`; }
+
+// ---------- boot ----------
+fetch("nl.json").then(r => r.json()).then(d => {
+  M = d;
+  const max = Math.max(...M.pts.map(p => p[2]));
+  SEG = M.pts.map(([x, y, p]) => { const r = +(0.6 + Math.sqrt(p / max) * 7.5).toFixed(2); return `M${(x - r).toFixed(1)} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`; });
+  const u = M.cities.find(c => c.n === "Utrecht"); DOM = { x:u.x, y:u.y };
+  try { if (mode === "tv") initTV(); else initTeam(); } catch (e) { console.error(e); }
+  connect();
+}, () => { document.body.insertAdjacentHTML("afterbegin", "<p style='padding:20px'>De kaart kon niet laden. Vernieuw de pagina.</p>"); });
+
+async function connect(){
+  const note = mode === "tv" ? $("msg") : $("phErr");
+  note.textContent = "Verbinden…";
+  const t = setTimeout(() => { if (!db) note.textContent = "Nog geen verbinding met de quizserver. Controleer de wifi of mobiele data."; }, 10000);
+  db = await QDB.open("doormidden").catch(() => null);
+  clearTimeout(t);
+  if (!db){ note.textContent = "Geen verbinding met de quizserver. Open de quiz via de QR-code op het scherm."; return; }
+  note.textContent = "";
+  db.doc("game/state").onSnapshot(s => { if (s.exists) S = { ...S, ...s.data() }; changed(); }, e => note.textContent = "Fout bij lezen: " + (e?.message || e));
+  db.doc("game/scores").onSnapshot(s => { scores = s.exists ? { rounds:{}, ...s.data() } : { rounds:{} }; changed(); });
+  db.collection("teams").onSnapshot(s => { teams = {}; for (const d of s.docs) teams[d.id] = d.data(); changed(); });
+  db.collection("answers").onSnapshot(s => { answers = {}; for (const d of s.docs) answers[d.id] = d.data(); changed(); });
+}
+function changed(){ if (mode === "tv") renderTV(); else renderTeam(); }
+
+async function write(fn, label){
+  try { await fn(); return true; }
+  catch (e) {
+    const m = String(e?.message || e);
+    const note = mode === "tv" ? $("msg") : $("phErr");
+    note.textContent = /grant|writer|permission|denied|level/i.test(m) ? "Geen schrijfrechten: " + label + " kan alleen met toegang tot deze pagina." : "Opslaan mislukt (" + label + "): " + m;
+    return false;
+  }
+}
+
+// ---------- TV ----------
+let lastSig = "", boardOn = false, timers = [], spot = null, revealDone = false;
+function initTV(){
+  $("tv").classList.remove("hide");
+  if (host) { $("tv").classList.add("host"); $("bHide").remove(); $("join").remove(); }
+  else $("tv").classList.add("clean");
+  $("variant").innerHTML = Object.entries(VARIANTS).map(([k, v]) => `<option value="${k}">${esc(v.n)}</option>`).join("");
+  const url = JOIN_URL || location.href.split("#")[0] + "#team";
+  if (!host){
+    $("joinUrl").textContent = url;
+    try { new QRCode($("qr"), { text:url, width:240, height:240, correctLevel:QRCode.CorrectLevel.M }); } catch { $("qr").remove(); }
+  }
+  $("bStart").onclick = () => {
+    const dur = +$("dur").value;
+    boardOn = false;
+    write(() => db.doc("game/state").set({ qn:(S.qn|0) + 1, phase:"open", variant:$("variant").value, prov:$("showProv").checked, endsAt: dur ? Date.now() + dur*1000 + 1500 : null }), "ronde starten");
+  };
+  $("bStop").onclick = () => write(() => db.doc("game/state").update({ phase:"closed", endsAt:null }), "stoppen");
+  $("bReveal").onclick = reveal;
+  $("bBoard").onclick = () => { boardOn = !boardOn; lastSig = ""; renderTV(); };
+  $("showProv").onchange = () => { if (S.phase !== "idle") write(() => db.doc("game/state").update({ prov:$("showProv").checked }), "provincies"); };
+  armTwice($("bReset"), "Zeker? Klik nog eens", () => write(async () => { await db.doc("game/scores").set({ rounds:{} }); await db.doc("game/state").set({ qn:(S.qn|0)+1, phase:"idle", variant:S.variant, prov:false, endsAt:null }); }, "scores wissen"));
+  armTwice($("bWipe"), "Alles weg? Klik nog eens", () => write(async () => {
+    for (const t of Object.keys(answers)) await db.doc("answers/" + t).delete();
+    await db.doc("game/scores").set({ rounds:{} });
+    await db.doc("game/state").set({ qn:(S.qn|0)+1, phase:"idle", variant:S.variant, prov:false, endsAt:null });
+  }, "teams wissen"));
+  if (!host) $("bHide").onclick = () => $("tv").classList.add("clean");
+  $("bShow").onclick = () => $("tv").classList.remove("clean");
+  if (host) $("bShow").remove();
+  addEventListener("keydown", e => { if (!host && e.key.toLowerCase() === "h" && !/INPUT|SELECT/.test(e.target.tagName)) $("tv").classList.toggle("clean"); });
+  $("teams").addEventListener("click", e => {
+    const b = e.target.closest("[data-del]"); if (b) { armDel(b); return; }
+    const row = e.target.closest(".team.spot"); if (row && revealDone){ spot = row.dataset.t; drawSpot(); renderTV(); }
+  });
+  setInterval(tick, 250);
+  renderTV();
+}
+function armTwice(btn, text, fn){
+  const orig = btn.textContent; let armed = false, t;
+  btn.onclick = () => {
+    if (!armed){ armed = true; btn.textContent = text; t = setTimeout(() => { armed = false; btn.textContent = orig; }, 3000); return; }
+    clearTimeout(t); armed = false; btn.textContent = orig; fn();
+  };
+}
+function armDel(b){
+  if (b.dataset.armed){ const id = b.dataset.del; write(async () => { await db.doc("teams/" + id).delete(); await db.doc("answers/" + id).delete().catch(() => {}); }, "team verwijderen"); return; }
+  b.dataset.armed = 1; b.textContent = "zeker?"; setTimeout(() => { delete b.dataset.armed; b.textContent = "×"; }, 3000);
+}
+function tick(){
+  const el = mode === "tv" ? $("timer") : $("phTimer");
+  if (S.phase === "open" && S.endsAt){
+    const left = Math.max(0, Math.ceil((S.endsAt - Date.now() - 1500) / 1000));
+    el.textContent = left;
+    if (mode === "tv" && Date.now() > S.endsAt && db && !tick.busy){
+      tick.busy = true; write(() => db.doc("game/state").update({ phase:"closed", endsAt:null }), "tijd om").finally(() => tick.busy = false);
+    }
+  } else el.textContent = "";
+}
+async function reveal(){
+  boardOn = false;
+  const key = "q" + S.qn;
+  if (!(scores.rounds || {})[key]){
+    const pts = {};
+    for (const r of results()) pts[r.t] = { p:r.p, lo:+r.lo.toFixed(2) };
+    const rounds = { ...(scores.rounds || {}), [key]: { variant:S.variant, pts } };
+    await write(() => db.doc("game/scores").set({ rounds }), "punten opslaan");
+  }
+  write(() => db.doc("game/state").update({ phase:"reveal", endsAt:null }), "onthullen");
+}
+function capHtml(r){
+  if (!r) return "";
+  const tm = teams[r.t];
+  return `<div class="who" style="color:${okColor(tm?.color)}">${esc(tm?.name)}</div>`
+    + `<div class="split"><span style="flex-basis:${r.lo}%">${pct(r.lo)}</span><span style="flex-basis:${r.hi}%">${pct(r.hi)}</span></div>`
+    + `<div class="sub">${mln(r.s.a)} tegen ${mln(r.s.b)} · ${r.dev.toLocaleString("nl-NL",{maximumFractionDigits:1})} procentpunt naast 50/50 · <b style="color:var(--acc)">+${r.p}</b></div>`;
+}
+function drawSpot(){
+  const rs = results(), r = rs.find(x => x.t === spot);
+  if (!r) return;
+  $("dots").innerHTML = dotsSvg(r.s.side);
+  for (const g of $("lines").children) g.style.opacity = g.dataset.t === spot ? 1 : .25;
+  $("cap").innerHTML = capHtml(r); $("cap").classList.remove("hide");
+}
+function renderTV(){
+  const ph = S.phase, live = ph !== "idle" && M;
+  $("idleArt").classList.toggle("hide", !!live || boardOn);
+  $("tvMap").classList.toggle("hide", !live || boardOn);
+  $("board").classList.toggle("hide", !boardOn);
+  $("join")?.classList.toggle("hide", ph === "open" || ph === "reveal");
+  const V = VARIANTS[S.variant] || VARIANTS.free;
+  $("tvTitle").textContent = live ? (S.variant === "free" ? "Snij Nederland doormidden" : "Doormidden: " + V.n.toLowerCase()) : "Snij Nederland doormidden";
+  const rs = live ? results() : [], nTeams = Object.keys(teams).length;
+  $("tvSub").textContent = !live ? "" : ph === "open" ? `${rs.length} van ${nTeams} teams hebben een lijn` : ph === "closed" ? "Invoer gesloten" : "Evenveel inwoners aan beide kanten?";
+  if (host && document.activeElement !== $("variant") && ph !== "idle") $("variant").value = S.variant;
+  $("showProv").checked = !!S.prov;
+  $("bStart").textContent = ph === "reveal" ? "Volgende ronde" : "Start ronde";
+  $("bStop").disabled = ph !== "open";
+  $("bReveal").disabled = !(ph === "open" || ph === "closed");
+
+  // teams list
+  const tot = totals(), got = {}; for (const r of rs) got[r.t] = r;
+  const round = (scores.rounds || {})["q" + S.qn];
+  const showGain = ph === "reveal" && round && revealDone;
+  const ids = Object.keys(teams).sort((a,b) => (tot[b] - tot[a]) || String(teams[a].name).localeCompare(teams[b].name));
+  $("teams").innerHTML = ids.length ? ids.map(t => {
+    const tm = teams[t];
+    let st = "";
+    if (ph === "open" || ph === "closed") st = got[t] ? `<span class="st ok">✓ binnen</span>` : `<span class="st">${ph === "open" ? "denkt na…" : "geen lijn"}</span>`;
+    if (ph === "reveal") st = !revealDone ? `<span class="st">…</span>` : round?.pts?.[t] ? `<span class="gain">+${round.pts[t].p} · ${pct(round.pts[t].lo)}</span>` : `<span class="st">—</span>`;
+    const del = ph === "idle" || ph === "reveal" ? `<button class="x" data-del="${esc(t)}" title="Team verwijderen">×</button>` : "";
+    const sp = showGain && got[t] ? " spot" : "", on = showGain && spot === t ? " on" : "";
+    return `<div class="team${sp}${on}" data-t="${esc(t)}"><span class="dot" style="background:${okColor(tm.color)}"></span><b>${esc(tm.name)}</b>${st || "<span></span>"}<span class="pts">${showGain || ph !== "reveal" ? tot[t] : tot[t] - (round?.pts?.[t]?.p || 0)}</span>${del}</div>`;
+  }).join("") : `<p class="mute">Nog geen teams. Scan de QR-code om mee te doen.</p>`;
+
+  if (boardOn){
+    const max = Math.max(1, ...ids.map(t => tot[t]));
+    $("board").innerHTML = `<h1 style="font-size:clamp(32px,4vw,56px);margin-bottom:10px">Tussenstand</h1>` + ids.map(t => `<div class="bar"><span>${esc(teams[t].name)}</span><span><i style="width:${Math.max(1, tot[t]/max*100)}%;background:${okColor(teams[t].color)}"></i></span><span>${tot[t]}</span></div>`).join("");
+  }
+
+  if (!live) { stopTimeline(); $("cap").classList.add("hide"); lastSig = ""; return; }
+  const sig = [S.qn, ph, S.variant, S.prov, boardOn, ph === "reveal" ? rs.map(x => x.t + x.lo + teams[x.t]?.name + teams[x.t]?.color).join() : ""].join("|");
+  if (sig === lastSig) return;
+  lastSig = sig;
+  $("tvMap").setAttribute("viewBox", VB());
+  if (ph !== "reveal"){
+    stopTimeline(); revealDone = false; spot = null; $("cap").classList.add("hide");
+    $("tvMap").innerHTML = baseSvg(S.prov) + (S.variant === "dom" ? domSvg(9) : "");
+    return;
+  }
+  playReveal(rs);
+}
+function stopTimeline(){ timers.forEach(clearTimeout); timers = []; }
+function playReveal(rs){
+  stopTimeline(); revealDone = false; spot = null;
+  $("tvMap").innerHTML = baseSvg(S.prov) + `<g id="dots" class="fade">${dotsSvg(null)}</g><g class="fade" style="animation-delay:.4s">${citiesSvg()}</g><g id="lines"></g>` + (S.variant === "dom" ? domSvg(9) : "");
+  $("cap").innerHTML = ""; $("cap").classList.add("hide");
+  const order = [...rs].reverse(); // furthest from 50/50 first, best last
+  const step = order.length > 6 ? 2.4 : 3.4;
+  order.forEach((r, i) => timers.push(setTimeout(() => {
+    for (const g of $("lines").children) g.style.opacity = .3;
+    $("lines").insertAdjacentHTML("beforeend", lineSvg(r.L, okColor(teams[r.t]?.color), 7, "draw", teams[r.t]?.name).replace("<g ", `<g data-t="${esc(r.t)}" `));
+    $("dots").innerHTML = dotsSvg(r.s.side);
+    $("cap").innerHTML = capHtml(r); $("cap").classList.remove("hide");
+  }, (1.2 + i*step) * 1000)));
+  timers.push(setTimeout(() => {
+    revealDone = true;
+    if (rs[0]) { spot = rs[0].t; drawSpot(); $("tvSub").textContent = `Beste lijn: ${teams[rs[0].t]?.name ?? ""}`; }
+    else $("tvSub").textContent = "Geen lijnen ingestuurd";
+    for (const g of $("lines").children) g.style.opacity = g.dataset.t === spot ? 1 : .55;
+    const keep = lastSig; renderTV(); lastSig = keep;
+  }, (1.2 + order.length*step + 0.6) * 1000));
+}
+
+// ---------- Team phone ----------
+let myId = null, line = null, phSig = "", pickColor = null;
+function myTeams(){ return store.get(QDB.key("teams")) || []; }
+function initTeam(){
+  $("ph").classList.remove("hide");
+  myId = store.get(QDB.key("current"));
+  $("tGo").onclick = joinTeam;
+  $("tName").addEventListener("keydown", e => { if (e.key === "Enter") joinTeam(); });
+  $("tColors").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; pickColor = b.dataset.c; drawColors(); });
+  $("tList").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; myId = b.dataset.t; store.set(QDB.key("current"), myId); line = null; phSig = ""; renderTeam(); });
+  $("phTeam").addEventListener("click", e => { if (e.target.closest("button")) { myId = null; store.set(QDB.key("current"), null); line = null; renderTeam(); } });
+  $("bSend").onclick = sendLine;
+  setInterval(tick, 250);
+  renderTeam();
+}
+function drawColors(){
+  const taken = new Set(Object.entries(teams).filter(([t]) => t !== myId).map(([,v]) => v.color));
+  if (!pickColor || taken.has(pickColor)) pickColor = COLORS.find(c => !taken.has(c)) || COLORS[0];
+  $("tColors").innerHTML = COLORS.map(c => `<button type="button" data-c="${c}" aria-label="kleur ${c}" aria-pressed="${c === pickColor}" style="background:${c}${taken.has(c) ? ";opacity:.25" : ""}"></button>`).join("");
+}
+async function joinTeam(){
+  const name = $("tName").value.trim().slice(0, 24);
+  if (!name){ $("tName").focus(); return; }
+  if (!db){ $("phErr").textContent = "Nog geen verbinding, probeer het zo opnieuw."; return; }
+  const id = "t" + Math.random().toString(36).slice(2, 10);
+  const ok = await write(() => db.doc("teams/" + id).set({ name, color:pickColor, at:Date.now() }), "team aanmaken");
+  if (!ok) return;
+  const list = myTeams(); list.push(id); store.set(QDB.key("teams"), list); store.set(QDB.key("current"), id);
+  myId = id; $("tName").value = ""; renderTeam();
+}
+const r1 = v => Math.round(v*10)/10;
+const sameLine = (a, l) => a && l && ["ax","ay","bx","by"].every(k => (a[k] ?? null) === (l[k] ?? null));
+async function sendLine(){
+  if (!line || !myId || !lineOf(S.variant, line)) return;
+  $("bSend").disabled = true;
+  const l = { ...line };
+  await write(() => db.doc("answers/" + myId).set({ qn:S.qn, ax:l.ax ?? null, ay:l.ay ?? null, bx:l.bx ?? null, by:l.by ?? null, at:Date.now() }), "lijn versturen");
+  renderTeam();
+}
+function renderTeam(){
+  if (!M) return;
+  const me = myId && teams[myId];
+  const show = id => { for (const x of ["phJoin","phWait","phPlay"]) $(x).classList.toggle("hide", x !== id); };
+  $("phTeam").innerHTML = me ? `<span class="chip"><span class="dot" style="background:${okColor(me.color)}"></span>${esc(me.name)}</span> <button style="min-height:36px;padding:0 12px;font-size:14px">wissel</button>` : "";
+  if (!me){
+    show("phJoin"); drawColors();
+    const mine = myTeams().filter(t => teams[t]);
+    $("tOther").classList.toggle("hide", !mine.length);
+    $("tList").innerHTML = mine.map(t => `<button data-t="${esc(t)}" style="margin:4px 4px 0 0"><span class="dot" style="background:${okColor(teams[t].color)};vertical-align:middle"></span> ${esc(teams[t].name)}</button>`).join("");
+    phSig = ""; return;
+  }
+  if (S.phase === "open"){
+    show("phPlay");
+    const a = answers[myId], mineNow = a && a.qn === S.qn;
+    if (phSig !== "play" + S.qn){ phSig = "play" + S.qn; line = mineNow ? { ax:a.ax, ay:a.ay, bx:a.bx, by:a.by } : null; buildPhoneMap(); }
+    const ok = !!lineOf(S.variant, line), sent = mineNow && sameLine(a, line);
+    $("bSend").disabled = !ok || sent;
+    $("bSend").textContent = sent ? "Verstuurd ✓" : mineNow ? "Verstuur nieuwe lijn" : "Verstuur";
+    $("phInfo").textContent = (VARIANTS[S.variant] || VARIANTS.free).hint;
+    return;
+  }
+  show("phWait"); phSig = "";
+  let big = "Wacht op de start", small = "Kijk naar het tv-scherm.", res = "";
+  if (S.phase === "closed"){ big = "Tijd om!"; small = answers[myId]?.qn === S.qn ? "Jullie lijn is binnen. Even wachten op de onthulling." : "Helaas, geen lijn ingestuurd."; }
+  if (S.phase === "reveal"){
+    const rd = (scores.rounds || {})["q" + S.qn]?.pts?.[myId];
+    const a = answers[myId], L = a && a.qn === S.qn ? lineOf(S.variant, a) : null;
+    big = rd ? `${pct(rd.lo)} – ${pct(100 - rd.lo)}` : "Uitslag"; small = "Kijk naar het tv-scherm voor de andere teams.";
+    if (L){
+      const s = split(L);
+      res = `<svg class="map" viewBox="${VB()}" style="max-height:42vh;margin:16px auto">${baseSvg(false)}${dotsSvg(s.side)}${lineSvg(L, okColor(me.color), 8)}</svg>`;
+    }
+    res += rd ? `<p class="result">${(50 - rd.lo).toLocaleString("nl-NL",{maximumFractionDigits:1})} procentpunt naast 50/50 · <b>+${rd.p}</b></p>` : `<p class="result mute">Geen punten deze keer.</p>`;
+    res += `<p class="mute">Totaal: ${totals()[myId] ?? 0} punten</p>`;
+  }
+  $("waitBig").textContent = big; $("waitSmall").textContent = small; $("phRes").innerHTML = res;
+}
+function buildPhoneMap(){
+  $("phMap").innerHTML = `<svg class="map" id="phSvg" viewBox="${VB()}">${baseSvg(S.prov)}<g id="phLine"></g></svg>`;
+  const svg = $("phSvg");
+  const at = e => { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const p = pt.matrixTransform(svg.getScreenCTM().inverse()); return [r1(p.x), r1(p.y)]; };
+  let drag = null;
+  svg.addEventListener("pointerdown", e => {
+    e.preventDefault(); svg.setPointerCapture(e.pointerId);
+    const [x, y] = at(e), v = S.variant;
+    if (v === "free"){
+      const near = k => line && line[k+"x"] != null && Math.hypot(line[k+"x"] - x, line[k+"y"] - y) < 45;
+      if (near("a")) drag = "a"; else if (near("b")) drag = "b";
+      else { line = { ax:x, ay:y, bx:x, by:y }; drag = "b"; }
+    } else { drag = "b"; line = { bx:x, by:y }; }
+    drawPhoneLine();
+  });
+  svg.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const [x, y] = at(e);
+    line = { ...line, [drag+"x"]:x, [drag+"y"]:y };
+    drawPhoneLine();
+  });
+  const end = () => { if (!drag) return; drag = null; if (S.variant === "free" && !lineOf("free", line)) line = null; drawPhoneLine(); renderTeam(); };
+  svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
+  drawPhoneLine();
+}
+function drawPhoneLine(){
+  const g = $("phLine"); if (!g) return;
+  const col = okColor(teams[myId]?.color), v = S.variant, L = lineOf(v, line);
+  let h = L ? lineSvg(L, col, 8) : "";
+  if (v === "dom") h += domSvg(14);
+  if (line && v === "free") for (const k of ["a","b"]) if (line[k+"x"] != null) h += `<circle cx="${line[k+"x"]}" cy="${line[k+"y"]}" r="18" fill="${col}" stroke="#071733" stroke-width="5"/>`;
+  if (line && v === "dom" && L) h += `<circle cx="${line.bx}" cy="${line.by}" r="18" fill="${col}" stroke="#071733" stroke-width="5"/>`;
+  g.innerHTML = h;
+  const a = answers[myId];
+  $("bSend").disabled = !L || (a && a.qn === S.qn && sameLine(a, line));
+}
+}
+</script>
+</body>
+</html>

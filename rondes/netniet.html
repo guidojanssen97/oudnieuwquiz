@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Net niet</title>
+<meta name="claude:search" content="Een quizronde voor op een tv-scherm: teams noemen één ding uit een toplijst en krijgen punten gelijk aan de plek, maar de plekken die net buiten de lijst vallen kosten minpunten. De quizmaster onthult de lijst plek voor plek, met de valkuilen in rood, en houdt per team de score bij. Met voorbeeldvragen, een editor voor eigen lijsten en een donker studio-ontwerp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14101c;--bg2:#211a2e;--line:#3a3050;--ink:#f5f1fa;--mute:#b4a8c8;--gold:#ffc83d;--gink:#2a1d00;--red:#ff4f5e;--rink:#2b0307;--slot:#2a2240}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:radial-gradient(110% 70% at 30% 0%,#3a2350 0%,var(--bg) 62%) fixed,var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit}
+button,select{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);padding:0 14px;font-weight:600}
+button:hover,select:hover{border-color:var(--mute)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.pri{background:var(--gold);border-color:var(--gold);color:var(--gink)}
+button.del{color:var(--red)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:14px max(3vw,16px)}
+h1{font:900 clamp(30px,4.4vw,52px)/1.05 Archivo,sans-serif;font-stretch:112%;margin:0;letter-spacing:-.01em}
+h1 span{color:var(--red)}
+#qnr{color:var(--mute);font-weight:600}
+.nav{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:clamp(16px,2.5vw,32px);padding:0 max(3vw,16px) 24px;align-items:start}
+@media(max-width:880px){main{grid-template-columns:minmax(0,1fr)}}
+#qtitle{font:800 clamp(24px,3.2vw,44px)/1.1 Archivo,sans-serif;font-stretch:96%;margin:0 0 6px}
+#qrule{color:var(--mute);margin:0 0 16px;font-size:clamp(15px,1.3vw,19px)}
+#qrule b{color:var(--gold)}#qrule i{color:var(--red);font-style:normal;font-weight:700}
+#board{display:grid;gap:clamp(5px,.7vw,9px);list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:clamp(40px,4vw,58px) minmax(0,1fr) auto;align-items:center;gap:12px;min-height:clamp(44px,5.4vh,64px);padding:4px 14px 4px 6px;border-radius:12px;background:var(--slot);border:0;color:var(--mute);text-align:left;width:100%;font:800 clamp(17px,2vw,30px)/1.1 Archivo,sans-serif;font-stretch:92%;transition:background .35s,color .35s,transform .35s}
+.row .n{display:grid;place-items:center;height:100%;min-height:38px;border-radius:8px;background:rgba(0,0,0,.25);font-size:.8em}
+.row .t{overflow-wrap:anywhere}
+.row .t small{display:block;font:600 clamp(12px,1vw,15px)/1.3 Inter,sans-serif;opacity:.75}
+.row .p{font-size:.75em;font-variant-numeric:tabular-nums;opacity:.85}
+.row.on{background:var(--gold);color:var(--gink);transform:scale(1.01)}
+.row.trap{background:repeating-linear-gradient(135deg,#3a1520 0 14px,#331220 14px 28px);color:#ff9aa3}
+.row.trap.on{background:var(--red);color:var(--rink)}
+.sep{display:flex;align-items:center;gap:12px;margin:clamp(8px,1.4vh,16px) 0 2px;color:var(--red);font:800 clamp(16px,1.5vw,22px)/1 Archivo,sans-serif}
+.sep::before,.sep::after{content:"";flex:1;height:2px;background:var(--red);opacity:.5}
+@media(prefers-reduced-motion:reduce){.row{transition:none}.row.on{transform:none}}
+.side{display:grid;gap:14px}
+.box{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:10px}
+.box h2{margin:0;font:800 22px/1.1 Archivo,sans-serif}
+.team{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.team b{font:700 18px/1.2 Archivo,sans-serif;overflow-wrap:anywhere}
+.team .tot{font:900 26px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+.team select{grid-column:1/-1;width:100%;font-size:15px}
+.team .pts{grid-column:1/-1;font-size:14px;color:var(--mute)}
+.pos{color:var(--gold)}.neg{color:var(--red)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}.btns>button{flex:1 1 auto}
+.help{color:var(--mute);font-size:14px;margin:0}
+kbd{font:600 13px Inter,sans-serif;background:#0c0912;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--ink)}
+#src{color:var(--mute);font-size:13px;margin:14px 0 0}
+#src a{color:var(--mute)}
+body.tv .side{display:none}body.tv main{grid-template-columns:minmax(0,1fr)}
+/* dialogs */
+.ov{position:fixed;inset:0;background:rgba(8,5,12,.88);display:none;overflow:auto;padding:24px max(3vw,16px);z-index:5}
+.ov.on{display:block}
+.dbox{max-width:1040px;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px);display:grid;gap:14px}
+.dbox h2{font:800 30px/1.1 Archivo,sans-serif;margin:0}
+.q{border-top:1px solid var(--line);padding-top:16px;display:grid;gap:10px}
+.qhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.qhead strong{font:800 20px Archivo,sans-serif;margin-right:auto}
+.grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr);gap:10px}
+@media(max-width:700px){.grid2{grid-template-columns:minmax(0,1fr)}}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:600}
+input,textarea{background:#0c0912;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:16px;width:100%}
+textarea{min-height:150px;resize:vertical;line-height:1.4}
+.trapta textarea{min-height:90px}
+input[type=number]{max-width:110px}
+#json{min-height:160px;font:13px/1.4 ui-monospace,monospace}
+label.use{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);cursor:pointer}
+label.use input{width:20px;height:20px;accent-color:var(--gold)}
+.q.off>:not(.qhead){opacity:.45}
+#msg{color:var(--gold);min-height:1.4em;margin:0}
+</style>
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js"></script>
+<style>body.inquiz #rent,body.inquiz #addt{display:none}</style>
+</head>
+<body>
+<header>
+  <h1>Net <span>niet</span></h1>
+  <span id="qnr"></span>
+  <div class="nav">
+    <button id="prev" aria-label="Vorige vraag">‹ Vorige</button>
+    <button id="next" class="pri">Volgende vraag ›</button>
+    <button id="tvb" title="Verberg het zijpaneel (T)">Tv-weergave</button>
+    <button id="edb">Vragen bewerken</button>
+  </div>
+</header>
+<p id="none" hidden style="padding:0 max(3vw,16px);color:var(--mute);font-size:18px">Alle vragen staan uit. Zet er een aan via "Vragen bewerken".</p>
+<main>
+  <section>
+    <h2 id="qtitle"></h2>
+    <p id="qrule"></p>
+    <ol id="board"></ol>
+    <p id="src"></p>
+  </section>
+  <aside class="side">
+    <div class="box">
+      <div class="btns">
+        <button id="step" class="pri">Onthul volgende</button>
+        <button id="all">Alles</button>
+        <button id="hide">Verberg</button>
+      </div>
+      <p class="help"><kbd>Spatie</kbd> onthult eerst de valkuilen, daarna de lijst van onder naar boven. Klik op een plek om alleen die te tonen. <kbd>←</kbd> <kbd>→</kbd> wisselt van vraag, <kbd>T</kbd> verbergt dit paneel.</p>
+    </div>
+    <div class="box">
+      <h2>Teams</h2>
+      <p class="help">Kies per team welke plek hun antwoord was. Je kunt alleen plekken kiezen die al onthuld zijn, dus er lekt niets uit.</p>
+      <div id="teams"></div>
+      <div class="btns"><button id="addt">+ Team</button><button id="rent">Namen wijzigen</button></div>
+    </div>
+  </aside>
+</main>
+
+<div class="ov" id="ed" role="dialog" aria-modal="true" aria-labelledby="edh">
+  <div class="dbox">
+    <div class="qhead"><h2 id="edh" style="margin-right:auto">Vragen bewerken</h2><button id="edclose" class="pri">Opslaan en sluiten</button></div>
+    <p class="help">Vink "Gebruiken" uit om een vraag over te slaan zonder hem te verwijderen; scores van die vraag tellen dan ook niet mee. Eén item per regel, van plek 1 naar beneden. Zet achter een verticale streep een toelichting die bij het onthullen klein verschijnt, bijvoorbeeld <kbd>Billie Jean | 3,4 mld streams</kbd>. Wijzigingen worden in deze browser bewaard; maak een back-up met de knop onderaan.</p>
+    <div id="qs"></div>
+    <div class="btns"><button id="addq">+ Vraag toevoegen</button><button id="reset" class="del">Terug naar voorbeeldvragen</button></div>
+    <div class="q">
+      <strong style="font:800 20px Archivo,sans-serif">Back-up</strong>
+      <textarea id="json" aria-label="Vragen als JSON"></textarea>
+      <div class="btns"><button id="copy">Kopieer</button><button id="imp">Laad uit tekstvak</button></div>
+      <p id="msg" role="status"></p>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="tn" role="dialog" aria-modal="true" aria-labelledby="tnh">
+  <div class="dbox" style="max-width:560px">
+    <h2 id="tnh">Teamnamen</h2>
+    <div id="tnl" style="display:grid;gap:8px"></div>
+    <div class="btns"><button id="tnreset" class="del">Alle scores op nul</button><button id="tnok" class="pri">Klaar</button></div>
+  </div>
+</div>
+
+<script>
+{
+const DEMO=[
+{titel:"Top 5: de grootste planeten van ons zonnestelsel",vraag:"Gemeten naar diameter.",lijst:["Jupiter | 139.820 km","Saturnus | 116.460 km","Uranus | 50.724 km","Neptunus | 49.244 km","Aarde | 12.742 km"],netniet:["Venus | 12.104 km","Mars | 6.779 km"],min:3,bron:"NASA Planetary Fact Sheet (gemiddelde diameter)"},
+{titel:"Top 5: EU-landen met de meeste inwoners",vraag:"Stand 1 januari 2025.",lijst:["Duitsland | ca. 83,6 mln","Frankrijk | ca. 68,6 mln","Italië | ca. 59 mln","Spanje | ca. 49 mln","Polen | ca. 36,5 mln"],netniet:["Roemenië | ca. 19 mln","Nederland | ca. 18 mln"],min:3,bron:"Eurostat, bevolking op 1 januari 2025"},
+{titel:"Top 5: de grootste steden van Duitsland",vraag:"Op aantal inwoners van de stad zelf.",lijst:["Berlijn | 3,76 mln","Hamburg | 1,89 mln","München | 1,51 mln","Keulen | 1,08 mln","Frankfurt am Main | 773.000"],netniet:["Stuttgart | 633.000","Düsseldorf | 629.000"],min:3,bron:"Statistische Ämter des Bundes und der Länder, stand 31-12-2022 (Leipzig volgt op 8 met 616.000)"},
+{titel:"Top 5: medaillespiegel Olympische Spelen Parijs 2024",vraag:"Volgens de officiële medaillespiegel (eerst goud, dan zilver, dan brons).",lijst:["Verenigde Staten | 40 goud, 44 zilver","China | 40 goud, 27 zilver","Japan | 20 goud","Australië | 18 goud","Frankrijk | 16 goud"],netniet:["Nederland | 15 goud","Groot-Brittannië | 14 goud"],min:3,bron:"IOC, medaillespiegel Parijs 2024"},
+{titel:"Top 10: de hoogste bergen ter wereld",vraag:"Hoogte boven zeeniveau.",lijst:["Mount Everest | 8.849 m","K2 | 8.611 m","Kangchenjunga | 8.586 m","Lhotse | 8.516 m","Makalu | 8.485 m","Cho Oyu | 8.188 m","Dhaulagiri | 8.167 m","Manaslu | 8.163 m","Nanga Parbat | 8.126 m","Annapurna | 8.091 m"],netniet:["Gasherbrum I | 8.080 m","Broad Peak | 8.051 m","Gasherbrum II | 8.035 m"],min:5,bron:"De veertien achtduizenders, gangbare hoogtes"},
+{titel:"Top 10: de grootste eilanden ter wereld",vraag:"Op oppervlakte. Australië telt als continent, niet als eiland.",lijst:["Groenland | 2,13 mln km²","Nieuw-Guinea | 786.000 km²","Borneo | 748.000 km²","Madagaskar | 587.000 km²","Baffineiland | 507.000 km²","Sumatra | 443.000 km²","Honshu | 226.000 km²","Victoria-eiland | 217.000 km²","Groot-Brittannië | 209.000 km²","Ellesmere-eiland | 196.000 km²"],netniet:["Sulawesi | 181.000 km²","Zuidereiland (Nieuw-Zeeland) | 150.000 km²","Java | 139.000 km²"],min:5,bron:"Gangbare lijst van grootste eilanden (o.a. Wikipedia, UNEP Island Directory)"},
+{titel:"Top 10: meest gestreamde nummers van Michael Jackson op Spotify",vraag:"Totaal aantal streams aller tijden.",lijst:["Billie Jean | 3,44 mld streams","Beat It | 2,29 mld","Smooth Criminal | 1,39 mld","Thriller | 1,15 mld","Don't Stop 'Til You Get Enough | 1,09 mld","Rock With You | 1,07 mld","Chicago | 1,02 mld","The Way You Make Me Feel | 928 mln","They Don't Care About Us | 830 mln","P.Y.T. (Pretty Young Thing) | 772 mln"],netniet:["Man in the Mirror | 770 mln","Bad | 757 mln","Remember the Time | 709 mln"],min:5,bron:"kworb.net, stand 19 december 2026"},
+{titel:"Top 10: de Top 2000 van vorig jaar",vraag:"De NPO Radio 2 Top 2000, editie 2025.",lijst:["Queen – Bohemian Rhapsody","Billy Joel – Piano Man","Eagles – Hotel California","Coldplay – Fix You","Danny Vera – Roller Coaster","Pearl Jam – Black","Led Zeppelin – Stairway to Heaven","Boudewijn de Groot – Avond","Golden Earring – Radar Love","Pink Floyd – Wish You Were Here"],netniet:["Metallica – Nothing Else Matters","Dire Straits – Brothers in Arms","Dire Straits – Sultans of Swing"],min:5,bron:"NPO Radio 2 Top 2000, editie 2025"},
+{titel:"Top 5: Nederlandse provincies met de meeste inwoners",vraag:"Stand 2025.",lijst:["Zuid-Holland | ca. 3,8 mln","Noord-Holland | ca. 3 mln","Noord-Brabant | ca. 2,6 mln","Gelderland | ca. 2,2 mln","Utrecht | ca. 1,4 mln"],netniet:["Overijssel | ca. 1,18 mln","Limburg | ca. 1,13 mln"],min:3,bron:"CBS, bevolking per provincie 2025",uit:true},
+{titel:"Top 5: de meeste Formule 1-overwinningen aller tijden",vraag:"Gewonnen Grands Prix, tot en met het seizoen 2026.",lijst:["Lewis Hamilton | 106","Michael Schumacher | 91","Max Verstappen | 76","Sebastian Vettel | 53","Alain Prost | 51"],netniet:["Ayrton Senna | 41","Fernando Alonso | 32"],min:3,bron:"Crash.net, all-time F1 winners list na de GP van Abu Dhabi 2026",uit:true},
+{titel:"Top 5: de hoogste gebouwen ter wereld",vraag:"Opgeleverde gebouwen, architectonische hoogte.",lijst:["Burj Khalifa (Dubai) | 828 m","Merdeka 118 (Kuala Lumpur) | 679 m","Shanghai Tower | 632 m","Abraj Al-Bait / Klokkentoren (Mekka) | 601 m","Ping An Finance Centre (Shenzhen) | 599 m"],netniet:["Lotte World Tower (Seoul) | 555 m","One World Trade Center (New York) | 541 m"],min:3,bron:"Wikipedia, List of tallest buildings (stand november 2026)",uit:true},
+{titel:"Top 5: de grootste meren ter wereld",vraag:"Op oppervlakte. De Kaspische Zee telt als meer.",lijst:["Kaspische Zee | 371.000 km²","Bovenmeer | 82.100 km²","Victoriameer | 68.900 km²","Huronmeer | 59.600 km²","Michiganmeer | 58.000 km²"],netniet:["Tanganyikameer | 32.600 km²","Baikalmeer | 31.500 km²"],min:3,bron:"Gangbare lijst van grootste meren op oppervlakte",uit:true},
+{titel:"Top 5: de kleinste landen ter wereld",vraag:"Op oppervlakte, alleen erkende onafhankelijke landen.",lijst:["Vaticaanstad | 0,44 km²","Monaco | 2 km²","Nauru | 21 km²","Tuvalu | 26 km²","San Marino | 61 km²"],netniet:["Liechtenstein | 160 km²","Marshalleilanden | 181 km²"],min:3,bron:"CIA World Factbook",uit:true},
+{titel:"Top 5: landen met de meeste inwoners",vraag:"Schatting voor 2025.",lijst:["India | ca. 1,46 mld","China | ca. 1,42 mld","Verenigde Staten | ca. 347 mln","Indonesië | ca. 286 mln","Pakistan | ca. 255 mln"],netniet:["Nigeria | ca. 238 mln","Brazilië | ca. 213 mln"],min:3,bron:"Verenigde Naties, World Population Prospects 2024",uit:true},
+{titel:"Top 10: de grootste landen ter wereld",vraag:"Op totale oppervlakte (land en binnenwater).",lijst:["Rusland | 17,1 mln km²","Canada | 9,98 mln km²","Verenigde Staten | 9,83 mln km²","China | 9,60 mln km²","Brazilië | 8,52 mln km²","Australië | 7,74 mln km²","India | 3,29 mln km²","Argentinië | 2,78 mln km²","Kazachstan | 2,72 mln km²","Algerije | 2,38 mln km²"],netniet:["DR Congo | 2,34 mln km²","Saoedi-Arabië | 2,15 mln km²","Mexico | 1,96 mln km²"],min:5,bron:"CIA World Factbook (de volgorde VS/China verschilt per bron)",uit:true},
+{titel:"Top 10: de eerste tien elementen van het periodiek systeem",vraag:"Op atoomnummer. Hier levert een zwaar element juist veel punten op!",lijst:["Waterstof (H)","Helium (He)","Lithium (Li)","Beryllium (Be)","Boor (B)","Koolstof (C)","Stikstof (N)","Zuurstof (O)","Fluor (F)","Neon (Ne)"],netniet:["Natrium (Na)","Magnesium (Mg)","Aluminium (Al)"],min:5,bron:"Periodiek systeem der elementen",uit:true},
+{titel:"Top 10: de eerste tien presidenten van de Verenigde Staten",vraag:"In volgorde van ambtsaanvaarding. Hoe later, hoe meer punten.",lijst:["George Washington | 1789","John Adams | 1797","Thomas Jefferson | 1801","James Madison | 1809","James Monroe | 1817","John Quincy Adams | 1825","Andrew Jackson | 1829","Martin Van Buren | 1837","William Henry Harrison | 1841","John Tyler | 1841"],netniet:["James K. Polk | 1845","Zachary Taylor | 1849","Millard Fillmore | 1850"],min:5,bron:"Lijst van presidenten van de Verenigde Staten",uit:true},
+{titel:"Top 10: de meest gestreamde nummers ooit op Spotify",vraag:"Totaal aantal streams aller tijden. Plek 10 tot 13 liggen heel dicht bij elkaar: controleer vlak voor de quiz even op kworb.net.",lijst:["The Weeknd – Blinding Lights | 5,73 mld","Ed Sheeran – Shape of You | 5,24 mld","The Neighbourhood – Sweater Weather | 5,11 mld","The Weeknd – Starboy | 4,93 mld","Harry Styles – As It Was | 4,76 mld","Drake – One Dance | 4,62 mld","Post Malone – Sunflower | 4,60 mld","Lewis Capaldi – Someone You Loved | 4,53 mld","Ed Sheeran – Perfect | 4,23 mld","Lady Gaga & Bruno Mars – Die With A Smile | 4,22 mld"],netniet:["Arctic Monkeys – I Wanna Be Yours | 4,18 mld","Billie Eilish – BIRDS OF A FEATHER | 4,17 mld","The Kid LAROI & Justin Bieber – STAY | 4,17 mld"],min:5,bron:"kworb.net, stand 20 december 2026",uit:true}
+];
+DEMO.forEach((q,i)=>q.id="d"+(i+1));
+const KEY="netniet-v1",$=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S;
+function fresh(){return{seen:DEMO.map(q=>q.id),qs:clone(DEMO),cur:0,rev:{},teams:["Team 1","Team 2","Team 3","Team 4"],ans:{},tv:false}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.qs)&&s.qs.length)return s}catch(e){}return null}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const split=l=>{const i=l.indexOf("|");return i<0?[l.trim(),""]:[l.slice(0,i).trim(),l.slice(i+1).trim()]};
+const Q=()=>S.qs[S.cur];
+// rows of a question: list items l0.., traps t0..
+function rows(q){return[...q.lijst.map((x,i)=>({id:"l"+i,x,pts:i+1,trap:false,n:i+1})),...q.netniet.map((x,i)=>({id:"t"+i,x,pts:-Math.abs(+q.min||0),trap:true,n:q.lijst.length+i+1}))]}
+function order(q){const r=rows(q);return[...r.filter(x=>x.trap).reverse(),...r.filter(x=>!x.trap).reverse()].map(x=>x.id)}
+const revd=()=>S.rev[S.cur]||(S.rev[S.cur]=[]);
+function ptsOf(qi,v){const q=S.qs[qi];if(!q||!v||v==="-")return 0;if(v==="x")return 0;const r=rows(q).find(r=>r.id===v);return r?r.pts:0}
+let QT=null;const K=i=>QT?QT[i].id:i,TN=()=>QT?QT.map(t=>t.name):S.teams;
+function total(t){let s=0;for(const qi in S.ans){const v=S.ans[qi]?.[t];if(S.qs[qi]&&!S.qs[qi].uit)s+=ptsOf(qi,v)}return s}
+const act=()=>S.qs.map((q,i)=>i).filter(i=>!S.qs[i].uit);
+function fix(){const a=act();if(!a.length||a.includes(S.cur))return;S.cur=a.find(i=>i>S.cur)??a[a.length-1]}
+const sg=n=>n>0?"+"+n:n<0?"−"+Math.abs(n):"0";
+function render(){
+  fix();const a0=act();
+  $("none").hidden=!!a0.length;document.querySelector("main").hidden=!a0.length;
+  if(!a0.length){$("qnr").textContent="Geen vragen geselecteerd";save();return}
+  const q=Q(),rv=revd();
+  $("qnr").textContent=`Vraag ${a0.indexOf(S.cur)+1} van ${a0.length}`;
+  $("qtitle").textContent=q.titel;
+  const m=Math.abs(+q.min||0);
+  $("qrule").innerHTML=`${esc(q.vraag)} Plek 1 = <b>1 punt</b>, plek ${q.lijst.length} = <b>${q.lijst.length} punten</b>.`+(q.netniet.length?` Maar ${q.netniet.length===1?"de plek":"de "+q.netniet.length+" plekken"} net buiten de lijst ${q.netniet.length===1?"kost":"kosten elk"} <i>${m} minpunten</i>.`:"");
+  const r=rows(q);let h="";
+  r.forEach(x=>{
+    if(x.trap&&x.id==="t0")h+=`<li class="sep" aria-hidden="true">Net niet</li>`;
+    const on=rv.includes(x.id),[nm,dt]=split(x.x);
+    h+=`<li><button class="row${x.trap?" trap":""}${on?" on":""}" data-id="${x.id}" aria-label="${on?esc(nm):"Plek "+x.n+", verborgen"}"><span class="n">${x.n}</span><span class="t">${on?esc(nm)+(dt?`<small>${esc(dt)}</small>`:""):"?"}</span><span class="p">${sg(x.pts)}</span></button></li>`;
+  });
+  $("board").innerHTML=h;
+  $("src").innerHTML=q.bron?"Bron: "+esc(q.bron):"";
+  // teams
+  const opts=r.filter(x=>rv.includes(x.id));
+  const a=S.ans[S.cur]||{};
+  $("teams").innerHTML=TN().map((t,i)=>{const v=a[K(i)]||"-",p=ptsOf(S.cur,v),tot=total(K(i));
+    return`<div class="team"><b>${esc(t)}</b><span class="tot ${tot<0?"neg":""}">${tot}</span>
+    <select data-t="${K(i)}" aria-label="Antwoord van ${esc(t)}"><option value="-">Nog niet ingevuld</option>${opts.map(x=>`<option value="${x.id}"${v===x.id?" selected":""}>${x.n}. ${esc(split(x.x)[0])} (${sg(x.pts)})</option>`).join("")}<option value="x"${v==="x"?" selected":""}>Staat er niet in (0)</option>${v!=="-"&&v!=="x"&&!opts.some(o=>o.id===v)?`<option value="${v}" selected>Plek ${(rows(q).find(o=>o.id===v)||{}).n} (verborgen)</option>`:""}</select>
+    <span class="pts">Deze vraag: <span class="${p>0?"pos":p<0?"neg":""}">${sg(p)}</span></span></div>`}).join("");
+  document.body.classList.toggle("tv",!!S.tv);
+  $("tvb").textContent=S.tv?"Paneel tonen":"Tv-weergave";
+  save();window.pushScores?.();
+}
+function toggle(id){const rv=revd(),i=rv.indexOf(id);i<0?rv.push(id):rv.splice(i,1);render()}
+function step(){const rv=revd(),nx=order(Q()).find(id=>!rv.includes(id));if(nx){rv.push(nx);render()}}
+function go(d){const a=act(),i=a.indexOf(S.cur);if(i<0)return;S.cur=a[Math.max(0,Math.min(a.length-1,i+d))];render()}
+$("board").addEventListener("click",e=>{const b=e.target.closest(".row");if(b)toggle(b.dataset.id)});
+$("teams").addEventListener("change",e=>{const s=e.target.closest("select");if(!s)return;(S.ans[S.cur]||(S.ans[S.cur]={}))[s.dataset.t]=s.value;render()});
+$("step").onclick=()=>{if(act().length)step()};
+$("all").onclick=()=>{if(!act().length)return;S.rev[S.cur]=order(Q());render()};
+$("hide").onclick=()=>{S.rev[S.cur]=[];render()};
+$("prev").onclick=()=>go(-1);$("next").onclick=()=>go(1);
+$("tvb").onclick=()=>{S.tv=!S.tv;render()};
+addEventListener("keydown",e=>{
+  if(e.target.closest("input,textarea,select")||$("ed").classList.contains("on")||$("tn").classList.contains("on")){if(e.key==="Escape"){closeEd();closeTn()}return}
+  if(e.key===" "){e.preventDefault();step()}
+  else if(e.key==="ArrowRight")go(1);else if(e.key==="ArrowLeft")go(-1);
+  else if(e.key==="t"||e.key==="T"){S.tv=!S.tv;render()}
+});
+addEventListener("keyup",e=>{if(e.key===" "&&!e.target.closest("input,textarea,select"))e.preventDefault()});
+// teams
+$("addt").onclick=()=>{S.teams.push("Team "+(S.teams.length+1));render()};
+function drawTn(){$("tnl").innerHTML=S.teams.map((t,i)=>`<div class="qhead"><input data-i="${i}" value="${esc(t)}" aria-label="Naam team ${i+1}" style="flex:1"><button class="del" data-del="${i}" aria-label="Verwijder ${esc(t)}">Verwijder</button></div>`).join("")}
+$("rent").onclick=()=>{drawTn();$("tn").classList.add("on");$("tnl").querySelector("input")?.focus()};
+$("tnl").addEventListener("input",e=>{const i=e.target.dataset.i;if(i!=null){S.teams[i]=e.target.value;save()}});
+$("tnl").addEventListener("click",e=>{const d=e.target.dataset.del;if(d==null)return;const i=+d;S.teams.splice(i,1);
+  for(const qi in S.ans){const o=S.ans[qi],n={};for(const k in o){const k2=+k;if(k2<i)n[k2]=o[k];else if(k2>i)n[k2-1]=o[k]}S.ans[qi]=n}drawTn();save()});
+let armed=false;
+$("tnreset").onclick=()=>{if(!armed){armed=true;$("tnreset").textContent="Zeker weten? Klik nog eens";return}S.ans={};armed=false;$("tnreset").textContent="Alle scores op nul";closeTn()};
+function closeTn(){if(!$("tn").classList.contains("on"))return;$("tn").classList.remove("on");armed=false;$("tnreset").textContent="Alle scores op nul";render()}
+$("tnok").onclick=closeTn;
+// editor
+function drawEd(){
+  $("qs").innerHTML=S.qs.map((q,i)=>`<div class="q${q.uit?" off":""}" data-q="${i}">
+  <div class="qhead"><strong>Vraag ${i+1}${q.uit?" (staat uit)":""}</strong><label class="use"><input type="checkbox" data-use ${q.uit?"":"checked"}> Gebruiken</label><button data-act="up" ${i?"":"disabled"} aria-label="Omhoog">↑</button><button data-act="down" ${i<S.qs.length-1?"":"disabled"} aria-label="Omlaag">↓</button><button data-act="del" class="del">Verwijder</button></div>
+  <label>Titel<input data-f="titel" value="${esc(q.titel)}"></label>
+  <label>Toelichting onder de titel<input data-f="vraag" value="${esc(q.vraag)}"></label>
+  <div class="grid2"><label>De lijst (plek 1 bovenaan)<textarea data-f="lijst">${esc(q.lijst.join("\n"))}</textarea></label>
+  <div style="display:grid;gap:10px;align-content:start"><label class="trapta">Net niet (de plekken direct na de lijst)<textarea data-f="netniet">${esc(q.netniet.join("\n"))}</textarea></label>
+  <label>Minpunten per net-niet-plek<input type="number" min="0" data-f="min" value="${esc(q.min)}"></label></div></div>
+  <label>Bron<input data-f="bron" value="${esc(q.bron)}"></label></div>`).join("");
+  $("json").value=JSON.stringify(S.qs,null,1);
+}
+$("qs").addEventListener("change",e=>{if(!e.target.matches("[data-use]"))return;const qi=e.target.closest("[data-q]").dataset.q;if(e.target.checked)delete S.qs[qi].uit;else S.qs[qi].uit=true;drawEd();save()});
+$("qs").addEventListener("input",e=>{const f=e.target.dataset.f,qi=e.target.closest("[data-q]")?.dataset.q;if(!f||qi==null)return;const q=S.qs[qi],v=e.target.value;
+  q[f]=f==="lijst"||f==="netniet"?v.split("\n").map(s=>s.trim()).filter(Boolean):f==="min"?Math.abs(+v||0):v;
+  if(f==="lijst"||f==="netniet")S.rev[qi]=(S.rev[qi]||[]).filter(id=>rows(q).some(r=>r.id===id));
+  $("json").value=JSON.stringify(S.qs,null,1);save()});
+$("qs").addEventListener("click",e=>{const a=e.target.dataset.act,qi=+e.target.closest("[data-q]")?.dataset.q;if(!a)return;
+  const mv=(i,j)=>{[S.qs[i],S.qs[j]]=[S.qs[j],S.qs[i]];for(const o of[S.rev,S.ans]){const x=o[i];o[i]=o[j];o[j]=x;if(o[i]===undefined)delete o[i];if(o[j]===undefined)delete o[j]}};
+  if(a==="up")mv(qi,qi-1);else if(a==="down")mv(qi,qi+1);
+  else if(a==="del"){if(S.qs.length<2)return;S.qs.splice(qi,1);for(const o of[S.rev,S.ans]){const n={};for(const k in o){if(+k<qi)n[k]=o[k];else if(+k>qi)n[k-1]=o[k]}for(const k in o)delete o[k];Object.assign(o,n)}S.cur=Math.min(S.cur,S.qs.length-1)}
+  drawEd();save()});
+$("addq").onclick=()=>{S.qs.push({titel:"Top 10: ...",vraag:"",lijst:[],netniet:[],min:5,bron:""});drawEd();$("qs").lastElementChild.querySelector("input").focus()};
+let rarmed=false;
+$("reset").onclick=()=>{if(!rarmed){rarmed=true;$("reset").textContent="Je eigen vragen gaan verloren. Klik nog eens";return}S.qs=clone(DEMO);S.seen=DEMO.map(q=>q.id);S.rev={};S.ans={};S.cur=0;rarmed=false;$("reset").textContent="Terug naar voorbeeldvragen";drawEd();save()};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("json").value);$("msg").textContent="Gekopieerd."}catch(e){$("json").select();$("msg").textContent="Kopiëren lukte niet automatisch; de tekst is geselecteerd."}};
+$("imp").onclick=()=>{try{const a=JSON.parse($("json").value);if(!Array.isArray(a)||!a.length)throw 0;
+  S.qs=a.map(q=>({titel:String(q.titel||""),vraag:String(q.vraag||""),lijst:(q.lijst||[]).map(String),netniet:(q.netniet||[]).map(String),min:Math.abs(+q.min||0),bron:String(q.bron||""),...(q.id?{id:String(q.id)}:{}),...(q.uit?{uit:true}:{})}));
+  S.rev={};S.ans={};S.cur=0;drawEd();save();$("msg").textContent=`${S.qs.length} vragen geladen.`}catch(e){$("msg").textContent="Dit is geen geldige back-up."}};
+function closeEd(){if(!$("ed").classList.contains("on"))return;$("ed").classList.remove("on");rarmed=false;$("reset").textContent="Terug naar voorbeeldvragen";render()}
+$("edb").onclick=()=>{drawEd();$("msg").textContent="";$("ed").classList.add("on");$("edclose").focus()};
+$("edclose").onclick=closeEd;
+// boot
+function merge(){if(!S.seen)S.seen=["d1","d2","d3","d4","d5","d6","d7","d8"];for(const q of DEMO)if(!S.seen.includes(q.id)){S.seen.push(q.id);if(!S.qs.some(x=>x.id===q.id||x.titel===q.titel))S.qs.push(clone(q))}}
+function start(d){S=(d&&Array.isArray(d.qs)&&d.qs.length?d:null)||load()||fresh();merge();S.cur=Math.min(S.cur|0,S.qs.length-1);render()}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+{
+// Alleen in de samengevoegde quiz: teams komen van de telefoons, punten gaan naar de tussenstand
+let qdb=null,last="";
+window.pushScores=()=>{
+  if(!qdb||!QT)return;
+  const rounds={};
+  for(const qi in S.ans){const q=S.qs[qi];if(!q||q.uit)continue;const pts={};
+    for(const t of QT){const v=S.ans[qi]?.[t.id];if(v&&v!=="-")pts[t.id]={p:ptsOf(qi,v)}}
+    if(Object.keys(pts).length)rounds["q"+qi]={pts}}
+  const sig=JSON.stringify(rounds);if(sig===last)return;last=sig;
+  qdb.doc("game/scores").set({rounds}).catch(()=>{last=""});
+};
+if(QDB.room){
+  document.body.classList.add("inquiz");
+  QDB.open("netniet").then(db=>{qdb=db;
+    db.collection("teams").onSnapshot(s=>{
+      QT=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0)).map(t=>({id:t.id,name:String(t.name||"Team")}));
+      if(!QT.length)QT=null;
+      render();
+    });
+  }).catch(()=>{});
+}
+}
+}
+</script>
+</body>
+</html>

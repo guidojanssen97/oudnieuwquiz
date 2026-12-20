@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hoofdstadronde</title>
+<meta name="claude:search" content="Quizronde voor een feest: op het tv-scherm staat het silhouet van een land en elk team tikt op de eigen telefoon aan waar de hoofdstad ligt. De quizmaster onthult alle gekozen punten tegelijk, met de echte hoofdstad, de afstand in kilometers en de punten per team. Werkt als een soort aardrijkskunde-gokspel met scorebord en QR-code om mee te doen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#3b0d1e;--bg2:#2a0815;--land:#f4ead5;--ink:#fff7ea;--mute:#e8c9c9;--acc:#ff6b4a;--sky:#7cc6fe;--line:rgba(255,247,234,.18)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:transparent;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--ink)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#2a0815}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+select,input{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);padding:0 12px}
+.hide{display:none!important}
+.mute{color:var(--mute)}
+svg.map{display:block;width:100%;height:100%;touch-action:manipulation}
+.land{fill:var(--land);stroke:#fff;stroke-width:1.5;stroke-linejoin:round}
+.pin text,.cap text{font:700 26px Archivo,sans-serif;paint-order:stroke;stroke:#2a0815;stroke-width:7px;stroke-linejoin:round}
+.drop{animation:drop .5s cubic-bezier(.3,1.6,.5,1) both}
+.fade{animation:fade .5s ease both}
+.ring{animation:ring 1.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes drop{from{opacity:0;transform:translateY(-60px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes ring{from{opacity:.9;transform:scale(.4)}to{opacity:0;transform:scale(2.2)}}
+@media(prefers-reduced-motion:reduce){.drop,.fade,.ring{animation:none}}
+
+/* TV */
+#tv{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,26vw);grid-template-rows:auto minmax(0,1fr) auto;height:100vh}
+#tvHead{grid-column:1/-1;display:flex;align-items:baseline;gap:24px;padding:22px 32px 6px;flex-wrap:wrap}
+#tvHead h1{font-size:clamp(32px,4vw,56px)}
+#tvSub{font-size:clamp(18px,2vw,28px);color:var(--sky);font-weight:800}
+#timer{margin-left:auto;font:400 clamp(40px,5vw,72px)/1 "Archivo Black",sans-serif;color:var(--acc)}
+#stage{position:relative;padding:12px 24px}
+#side{background:var(--bg2);padding:20px 22px;overflow:auto;display:flex;flex-direction:column;gap:16px}
+#side h2{font-size:22px}
+.team{display:grid;grid-template-columns:18px minmax(0,1fr) auto auto auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:clamp(16px,1.3vw,22px)}
+.dot{width:18px;height:18px;border-radius:50%}
+.team b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team .st{font-size:14px;color:var(--mute)}
+.team .st.ok{color:var(--sky);font-weight:800}
+.team .pts{font-family:"Archivo Black";font-size:clamp(18px,1.6vw,28px)}
+.team .gain{color:var(--acc);font-weight:800;font-size:15px}
+.team .x{min-height:32px;padding:0 10px;font-size:13px}
+#join{display:flex;gap:16px;align-items:center;background:var(--land);color:#2a0815;border-radius:18px;padding:14px}
+#join img,#join canvas{display:block;width:120px!important;height:120px!important}
+#join p{margin:0;font-size:15px;line-height:1.3}
+#join code{font-size:12px;overflow-wrap:anywhere}
+#ctrl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 24px;background:#000a;border-top:1px solid var(--line)}
+#ctrl label{display:flex;gap:8px;align-items:center;font-size:15px}
+#ctrl .sep{flex:1}
+#msg{font-size:14px;color:var(--mute)}
+#idleArt{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:40px}
+#idleArt .big{font-size:clamp(40px,6vw,96px);color:var(--land)}
+#board{position:absolute;inset:12px 24px;background:var(--bg);display:flex;flex-direction:column;gap:14px;justify-content:center;padding:20px 6%}
+.bar{display:grid;grid-template-columns:minmax(120px,22%) minmax(0,1fr) 70px;gap:16px;align-items:center;font-size:clamp(18px,2vw,30px);font-weight:800}
+.bar i{display:block;height:clamp(22px,3vw,44px);border-radius:8px;transition:width .8s}
+.bar span:last-child{font-family:"Archivo Black";text-align:right}
+#tv.clean #ctrl,#tv.clean .team .x{display:none}
+#bShow{position:fixed;right:10px;bottom:10px;min-height:36px;padding:0 12px;font-size:13px;opacity:.25;display:none}
+#bShow:hover,#bShow:focus-visible{opacity:1}
+#tv.clean #bShow{display:block}
+#tv.host #tvHead h1{font-size:28px}
+#tv.host #idleArt .big{font-size:36px}
+@media(max-width:800px){#tv.host #ctrl{order:-1;grid-row:auto;position:sticky;top:0;z-index:2;background:var(--bg2)}#tv.host #stage{height:45vh}}
+@media(max-width:800px){#tv{grid-template-columns:1fr;height:auto}#stage{height:70vh}}
+
+/* Phone */
+#ph{max-width:640px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:16px}
+#ph header{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:12px}
+#ph header h1{font-size:18px;white-space:nowrap}
+.chip{white-space:nowrap;max-width:52vw;overflow:hidden;text-overflow:ellipsis}
+#phTeam{display:flex;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:8px;font-weight:800;padding:6px 12px;border-radius:999px;background:var(--bg2)}
+.card{background:var(--bg2);border-radius:18px;padding:20px}
+.colors{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 18px}
+.colors button{width:44px;height:44px;padding:0;border-radius:50%;border:3px solid transparent}
+.colors button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px var(--bg2) inset}
+#phMap{flex:1;min-height:55vh;display:flex;align-items:center;justify-content:center;margin:8px 0}
+#phMap svg{max-height:62vh}
+#phBar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#phInfo{font-size:18px;font-weight:600}
+.wait{flex:1;display:grid;place-items:center;text-align:center}
+.wait .big{font-size:clamp(30px,8vw,48px);color:var(--land)}
+.result{font-size:20px;margin:6px 0}
+.result b{font-family:"Archivo Black";font-weight:400;font-size:40px;color:var(--acc)}
+</style>
+<style>#join #qr{flex:none;width:120px;height:120px;overflow:hidden}#join #qr canvas{display:none!important}</style>
+</head>
+<body>
+
+<!-- ============ TV / quizmaster ============ -->
+<div id="tv" class="hide">
+  <div id="tvHead"><h1 id="tvTitle">Waar ligt de hoofdstad?</h1><span id="tvSub"></span><span id="timer"></span></div>
+  <div id="stage">
+    <div id="idleArt"><div><div class="big">Waar ligt de hoofdstad?</div><p class="mute" style="font-size:22px">Scan de QR-code rechts, kies een teamnaam en wacht op het eerste land.</p></div></div>
+    <svg class="map hide" id="tvMap" preserveAspectRatio="xMidYMid meet"></svg>
+    <div id="board" class="hide"></div>
+  </div>
+  <aside id="side">
+    <div id="join"><div id="qr"></div><p><b>Doe mee met je team</b><br>Scan met je telefoon, of open:<br><code id="joinUrl"></code></p></div>
+    <div><h2>Teams</h2><div id="teams"><p class="mute">Nog geen teams. Scan de QR-code om mee te doen.</p></div></div>
+  </aside>
+  <div id="ctrl">
+    <select id="pick" aria-label="Land kiezen"></select>
+    <button id="bRand">Willekeurig</button>
+    <label>Tijd <select id="dur"><option value="0">geen</option><option value="20">20 s</option><option value="30" selected>30 s</option><option value="45">45 s</option><option value="60">60 s</option></select></label>
+    <label><input type="checkbox" id="showName"> Landnaam tonen</label>
+    <button class="pri" id="bStart">Start vraag</button>
+    <button id="bStop">Stop invoer</button>
+    <button class="pri" id="bReveal">Onthul</button>
+    <button id="bBoard">Tussenstand</button>
+    <span class="sep"></span>
+    <span id="msg"></span>
+    <button id="bReset">Scores op 0</button>
+    <button id="bWipe">Ronde wissen</button>
+    <button id="bHide" title="Verberg de bediening (toets H)">Verberg</button>
+  </div>
+  <button id="bShow" title="Bediening tonen (toets H)">bediening</button>
+</div>
+
+<!-- ============ Phone / team ============ -->
+<div id="ph" class="hide">
+  <header><h1>Hoofdstadronde</h1><span id="phTeam"></span></header>
+  <div id="phJoin" class="card hide">
+    <h2 style="font-size:26px;margin-bottom:12px">Jullie teamnaam</h2>
+    <input id="tName" maxlength="24" placeholder="Bijvoorbeeld De Oliebollen" style="width:100%" autocomplete="off">
+    <p class="mute" style="margin:16px 0 0">Kies een kleur</p>
+    <div class="colors" id="tColors"></div>
+    <button class="pri" id="tGo" style="width:100%">Meedoen</button>
+    <p id="tOther" class="hide" style="margin-top:16px"><span class="mute">Of speel verder als:</span> <span id="tList"></span></p>
+  </div>
+  <div id="phWait" class="wait hide"><div><div class="big" id="waitBig">Wacht op het volgende land</div><p class="mute" id="waitSmall">Kijk naar het tv-scherm.</p><div id="phRes"></div></div></div>
+  <div id="phPlay" class="hide" style="display:flex;flex-direction:column;flex:1">
+    <div id="phBar"><span id="phInfo">Tik waar de hoofdstad ligt</span><span id="phTimer" class="big" style="color:var(--acc);font-size:30px"></span></div>
+    <div id="phMap"></div>
+    <button class="pri" id="bSend" disabled style="width:100%;min-height:56px;font-size:19px">Verstuur</button>
+    <p class="mute" id="sendNote" style="text-align:center;margin:10px 0 0">Je kunt je punt aanpassen tot de tijd om is.</p>
+  </div>
+  <p id="phErr" class="mute" style="text-align:center"></p>
+</div>
+
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js"></script>
+<script src="../lib/qrcode.min.js"></script>
+<script>
+{
+const JOIN_URL = QDB.phoneUrl();
+const COLORS = ["#ff6b4a","#7cc6fe","#ffd23f","#6ee7a8","#c792ff","#ff8fc7","#ffffff","#ff9f1c","#2ec4b6","#b5e48c","#a0a0ff","#f15bb5"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okColor = c => COLORS.includes(c) ? c : "#ffffff";
+const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+let C = [], byId = {};
+let db = null, isAdmin = true;
+let S = { qid:null, qn:0, phase:"idle", showName:false, endsAt:null };
+let teams = {}, answers = {}, scores = { rounds:{} };
+
+const mode = location.hash === "#team" ? "team" : "tv";
+const host = location.hash === "#quizmaster";
+addEventListener("hashchange", () => location.reload());
+
+// ---------- geo ----------
+function toLL(c, x, y){ return [ (x - c.ox) / c.s / c.c + c.lon0, c.lat0 - (y - c.oy) / c.s ]; }
+function hav(a, b){
+  const R = 6371, r = Math.PI/180, dLat = (b[1]-a[1])*r, dLon = (b[0]-a[0])*r;
+  const h = Math.sin(dLat/2)**2 + Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function diagKm(c){ return hav(toLL(c, 0, 0), toLL(c, c.vw, c.vh)); }
+// 10 points on the spot, dropping off with distance relative to the country's size
+function score(c, x, y){
+  const km = hav(toLL(c, x, y), toLL(c, c.cx, c.cy));
+  const p = Math.round(10 * Math.exp(-km / (0.15 * diagKm(c))));
+  return { km: Math.round(km), p };
+}
+function results(){
+  const c = byId[S.qid]; if (!c) return [];
+  const rs = Object.entries(answers).filter(([t,a]) => teams[t] && a && a.qn === S.qn && isFinite(a.x) && isFinite(a.y))
+    .map(([t,a]) => ({ t, x:a.x, y:a.y, ...score(c, a.x, a.y) }));
+  rs.sort((a,b) => a.km - b.km);
+  return rs;
+}
+function totals(){
+  const tot = {}; for (const t in teams) tot[t] = 0;
+  for (const r of Object.values(scores.rounds || {})) for (const [t,v] of Object.entries(r.pts || {})) if (t in tot) tot[t] += (+v.p || 0);
+  return tot;
+}
+
+function mapSvg(c, extra = "", pad){
+  pad = pad ?? Math.max(c.vw, c.vh) * 0.06;
+  return { vb: `${-pad} ${-pad} ${c.vw + 2*pad} ${c.vh + 2*pad}`, inner: `<path class="land" d="${c.d}"/>${extra}` };
+}
+function pinSvg(x, y, color, label, r, cls = "", delay = 0){
+  const st = delay ? ` style="animation-delay:${delay}s"` : "";
+  return `<g class="pin ${cls}"${st}><circle cx="${x}" cy="${y}" r="${r}" fill="${color}" stroke="#2a0815" stroke-width="${r*0.3}"/>`
+    + (label ? `<text x="${x + r*1.5}" y="${y - r*0.6}" fill="${color}" font-size="${r*1.9}">${esc(label)}</text>` : "") + `</g>`;
+}
+function capSvg(c, r, delay = 0, label = true){
+  const st = delay ? ` style="animation-delay:${delay}s"` : "";
+  const s = r*1.5, pts = [];
+  for (let i = 0; i < 10; i++){ const a = Math.PI/5*i - Math.PI/2, rr = i % 2 ? s*0.45 : s; pts.push((c.cx + rr*Math.cos(a)).toFixed(1) + "," + (c.cy + rr*Math.sin(a)).toFixed(1)); }
+  return `<g class="cap fade"${st}><circle class="ring" cx="${c.cx}" cy="${c.cy}" r="${s}" fill="none" stroke="#ffd23f" stroke-width="${r*0.4}"/>`
+   + `<polygon points="${pts.join(" ")}" fill="#ffd23f" stroke="#2a0815" stroke-width="${r*0.3}"/>`
+   + (label ? `<text x="${c.cx}" y="${c.cy + s*2.3}" text-anchor="middle" fill="#ffd23f" font-size="${r*2.4}">${esc(c.cap)}</text>` : "") + `</g>`;
+}
+
+// ---------- boot ----------
+fetch("countries.json").then(r => r.json()).then(d => {
+  C = d; for (const c of C) byId[c.id] = c;
+  try { if (mode === "tv") initTV(); else initTeam(); } catch (e) { console.error(e); }
+  connect();
+}, () => { document.body.insertAdjacentHTML("afterbegin", "<p style='padding:20px'>De landkaarten konden niet laden. Vernieuw de pagina.</p>"); });
+
+async function connect(){
+  const note = mode === "tv" ? $("msg") : $("phErr");
+  note.textContent = "Verbinden…";
+  const t = setTimeout(() => { if (!db) note.textContent = "Nog geen verbinding met de quizserver. Controleer de wifi of mobiele data."; }, 10000);
+  db = await QDB.open("hoofdstad").catch(() => null);
+  clearTimeout(t);
+  if (!db){ note.textContent = "Geen verbinding met de quizserver. Open de quiz via de QR-code op het scherm."; return; }
+  note.textContent = "";
+  db.doc("game/state").onSnapshot(s => { if (s.exists) S = { ...S, ...s.data() }; changed(); }, e => note.textContent = "Fout bij lezen: " + (e?.message || e));
+  db.doc("game/scores").onSnapshot(s => { scores = s.exists ? { rounds:{}, ...s.data() } : { rounds:{} }; changed(); });
+  db.collection("teams").onSnapshot(s => { teams = {}; for (const d of s.docs) teams[d.id] = d.data(); changed(); });
+  db.collection("answers").onSnapshot(s => { answers = {}; for (const d of s.docs) answers[d.id] = d.data(); changed(); });
+}
+function changed(){ if (mode === "tv") renderTV(); else renderTeam(); }
+
+async function write(fn, label){
+  try { await fn(); return true; }
+  catch (e) {
+    const m = String(e?.message || e);
+    const note = mode === "tv" ? $("msg") : $("phErr");
+    note.textContent = /grant|writer|permission|denied|level/i.test(m) ? "Geen schrijfrechten: " + label + " kan alleen met toegang tot deze pagina." : "Opslaan mislukt (" + label + "): " + m;
+    return false;
+  }
+}
+
+// ---------- TV ----------
+let lastSig = "", boardOn = false;
+function initTV(){
+  $("tv").classList.remove("hide");
+  if (host) { $("tv").classList.add("host"); $("bHide").remove(); $("join").remove(); }
+  else { $("tv").classList.add("clean"); $("pick").remove(); $("bRand").remove(); }
+  const order = [...C].sort((a,b) => a.n.localeCompare(b.n, "nl"));
+  const tierName = { 1:"makkelijk", 2:"gemiddeld", 3:"moeilijk" };
+  if (host) $("pick").innerHTML = [1,2,3].map(t => `<optgroup label="${tierName[t]}">` + order.filter(c => c.tier === t).map(c => `<option value="${c.id}">${esc(c.n)} (${esc(c.cap)})</option>`).join("") + `</optgroup>`).join("");
+  const url = JOIN_URL || location.href.split("#")[0] + "#team";
+  if (!host){
+    $("joinUrl").textContent = url;
+    try { new QRCode($("qr"), { text:url, width:240, height:240, correctLevel:QRCode.CorrectLevel.M }); } catch { $("qr").remove(); }
+  }
+
+  const randomId = () => {
+    const used = new Set(Object.values(scores.rounds || {}).map(r => r.id));
+    const free = C.filter(c => !used.has(c.id) && c.id !== S.qid);
+    const pool = free.length ? free : C;
+    return pool[Math.floor(Math.random()*pool.length)].id;
+  };
+  if (host) $("bRand").onclick = () => { $("pick").value = randomId(); };
+  $("bStart").onclick = () => {
+    const dur = +$("dur").value;
+    boardOn = false;
+    write(() => db.doc("game/state").set({ qid: host ? $("pick").value : randomId(), qn:(S.qn|0) + 1, phase:"open", showName:$("showName").checked, endsAt: dur ? Date.now() + dur*1000 + 1500 : null }), "vraag starten");
+  };
+  $("bStop").onclick = () => write(() => db.doc("game/state").update({ phase:"closed", endsAt:null }), "stoppen");
+  $("bReveal").onclick = reveal;
+  $("bBoard").onclick = () => { boardOn = !boardOn; lastSig = ""; renderTV(); };
+  $("showName").onchange = () => { if (S.phase !== "idle") write(() => db.doc("game/state").update({ showName:$("showName").checked }), "landnaam"); };
+  armTwice($("bReset"), "Zeker? Klik nog eens", () => write(async () => { await db.doc("game/scores").set({ rounds:{} }); await db.doc("game/state").set({ qid:null, qn:(S.qn|0)+1, phase:"idle", showName:false, endsAt:null }); }, "scores wissen"));
+  armTwice($("bWipe"), "Alles weg? Klik nog eens", () => write(async () => {
+    for (const t of Object.keys(answers)) await db.doc("answers/" + t).delete();
+    await db.doc("game/scores").set({ rounds:{} });
+    await db.doc("game/state").set({ qid:null, qn:(S.qn|0)+1, phase:"idle", showName:false, endsAt:null });
+  }, "teams wissen"));
+  if (!host) $("bHide").onclick = () => $("tv").classList.add("clean");
+  $("bShow").onclick = () => $("tv").classList.remove("clean");
+  if (host) $("bShow").remove();
+  addEventListener("keydown", e => { if (!host && e.key.toLowerCase() === "h" && !/INPUT|SELECT/.test(e.target.tagName)) $("tv").classList.toggle("clean"); });
+  $("teams").addEventListener("click", e => { const b = e.target.closest("[data-del]"); if (b) armDel(b); });
+  setInterval(tick, 250);
+  renderTV();
+}
+function armTwice(btn, text, fn){
+  const orig = btn.textContent; let armed = false, t;
+  btn.onclick = () => {
+    if (!armed){ armed = true; btn.textContent = text; t = setTimeout(() => { armed = false; btn.textContent = orig; }, 3000); return; }
+    clearTimeout(t); armed = false; btn.textContent = orig; fn();
+  };
+}
+function armDel(b){
+  if (b.dataset.armed){ const id = b.dataset.del; write(async () => { await db.doc("teams/" + id).delete(); await db.doc("answers/" + id).delete().catch(() => {}); }, "team verwijderen"); return; }
+  b.dataset.armed = 1; b.textContent = "zeker?"; setTimeout(() => { delete b.dataset.armed; b.textContent = "×"; }, 3000);
+}
+function tick(){
+  const el = mode === "tv" ? $("timer") : $("phTimer");
+  if (S.phase === "open" && S.endsAt){
+    const left = Math.max(0, Math.ceil((S.endsAt - Date.now() - 1500) / 1000));
+    el.textContent = left;
+    if (mode === "tv" && Date.now() > S.endsAt && db && !tick.busy){
+      tick.busy = true; write(() => db.doc("game/state").update({ phase:"closed", endsAt:null }), "tijd om").finally(() => tick.busy = false);
+    }
+  } else el.textContent = "";
+}
+async function reveal(){
+  boardOn = false;
+  const c = byId[S.qid]; if (!c) return;
+  const key = "q" + S.qn;
+  if (!(scores.rounds || {})[key]){
+    const pts = {};
+    for (const r of results()) pts[r.t] = { p:r.p, km:r.km };
+    const rounds = { ...(scores.rounds || {}), [key]: { id:c.id, pts } };
+    await write(() => db.doc("game/scores").set({ rounds }), "punten opslaan");
+  }
+  write(() => db.doc("game/state").update({ phase:"reveal", endsAt:null }), "onthullen");
+}
+function renderTV(){
+  const c = byId[S.qid], ph = S.phase;
+  const live = c && ph !== "idle";
+  $("idleArt").classList.toggle("hide", !!live || boardOn);
+  $("tvMap").classList.toggle("hide", !live || boardOn);
+  $("board").classList.toggle("hide", !boardOn);
+  $("join")?.classList.toggle("hide", ph === "open" || ph === "reveal");
+  $("tvTitle").textContent = live && (S.showName || ph === "reveal") ? c.n : "Waar ligt de hoofdstad?";
+  const nAns = live ? results().length : 0, nTeams = Object.keys(teams).length;
+  $("tvSub").textContent = !live ? "" : ph === "open" ? `${nAns} van ${nTeams} teams hebben geantwoord` : ph === "closed" ? "Invoer gesloten" : `De hoofdstad is ${c.cap}`;
+  if (host && S.qid && S.phase !== "reveal" && $("pick").value !== S.qid && document.activeElement !== $("pick")) $("pick").value = S.qid;
+  $("showName").checked = !!S.showName;
+
+  // buttons
+  $("bStart").textContent = ph === "reveal" ? "Volgende vraag" : "Start vraag";
+  $("bStop").disabled = ph !== "open";
+  $("bReveal").disabled = !(ph === "open" || ph === "closed");
+
+  // teams list
+  const tot = totals(), rs = live ? results() : [], got = {}; for (const r of rs) got[r.t] = r;
+  const round = (scores.rounds || {})["q" + S.qn];
+  const ids = Object.keys(teams).sort((a,b) => (tot[b] - tot[a]) || String(teams[a].name).localeCompare(teams[b].name));
+  $("teams").innerHTML = ids.length ? ids.map(t => {
+    const tm = teams[t];
+    let st = "";
+    if (ph === "open" || ph === "closed") st = got[t] ? `<span class="st ok">✓ binnen</span>` : `<span class="st">${ph === "open" ? "denkt na…" : "geen antwoord"}</span>`;
+    if (ph === "reveal" && round) st = round.pts?.[t] ? `<span class="gain">+${round.pts[t].p} · ${round.pts[t].km} km</span>` : `<span class="st">—</span>`;
+    const del = ph === "idle" || ph === "reveal" ? `<button class="x" data-del="${esc(t)}" title="Team verwijderen">×</button>` : "";
+    return `<div class="team"><span class="dot" style="background:${okColor(tm.color)}"></span><b>${esc(tm.name)}</b>${st || "<span></span>"}<span class="pts">${tot[t]}</span>${del}</div>`;
+  }).join("") : `<p class="mute">Nog geen teams. Scan de QR-code om mee te doen.</p>`;
+
+  // scoreboard
+  if (boardOn){
+    const max = Math.max(1, ...ids.map(t => tot[t]));
+    $("board").innerHTML = `<h1 style="font-size:clamp(32px,4vw,56px);margin-bottom:10px">Tussenstand</h1>` + ids.map(t => `<div class="bar"><span>${esc(teams[t].name)}</span><span><i style="width:${Math.max(1, tot[t]/max*100)}%;background:${okColor(teams[t].color)}"></i></span><span>${tot[t]}</span></div>`).join("");
+  }
+
+  // map
+  if (!live) return;
+  const r = Math.max(c.vw, c.vh) * 0.016;
+  const sig = [S.qid, S.qn, ph, boardOn, ph === "reveal" ? rs.map(x => x.t + x.x + x.y + teams[x.t]?.name).join() : ""].join("|");
+  if (sig === lastSig) return;
+  lastSig = sig;
+  let extra = "";
+  if (ph === "reveal"){
+    const step = Math.min(0.6, 4 / Math.max(1, rs.length));
+    const order = [...rs].reverse(); // furthest first, closest last
+    order.forEach((a, i) => { extra += pinSvg(a.x, a.y, okColor(teams[a.t].color), teams[a.t].name, r, "drop", 0.3 + i*step); });
+    const capAt = 0.6 + order.length*step;
+    order.forEach(a => { extra += `<line class="fade" style="animation-delay:${capAt + 0.6}s" x1="${a.x}" y1="${a.y}" x2="${c.cx}" y2="${c.cy}" stroke="${okColor(teams[a.t].color)}" stroke-width="${r*0.25}" stroke-dasharray="${r*0.6} ${r*0.5}" opacity=".85"/>`; });
+    extra += capSvg(c, r, capAt);
+  }
+  const m = mapSvg(c, extra);
+  $("tvMap").setAttribute("viewBox", m.vb);
+  $("tvMap").innerHTML = m.inner;
+}
+
+// ---------- Team phone ----------
+let myId = null, pin = null, sentFor = null, pickColor = null;
+function myTeams(){ return store.get(QDB.key("teams")) || []; }
+function initTeam(){
+  $("ph").classList.remove("hide");
+  myId = store.get(QDB.key("current"));
+  $("tGo").onclick = joinTeam;
+  $("tName").addEventListener("keydown", e => { if (e.key === "Enter") joinTeam(); });
+  $("tColors").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; pickColor = b.dataset.c; drawColors(); });
+  $("tList").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; myId = b.dataset.t; store.set(QDB.key("current"), myId); pin = null; renderTeam(); });
+  $("phTeam").addEventListener("click", e => { if (e.target.closest("button")) { myId = null; store.set(QDB.key("current"), null); pin = null; renderTeam(); } });
+  $("bSend").onclick = sendPin;
+  setInterval(tick, 250);
+  renderTeam();
+}
+function drawColors(){
+  const taken = new Set(Object.entries(teams).filter(([t]) => t !== myId).map(([,v]) => v.color));
+  if (!pickColor || taken.has(pickColor)) pickColor = COLORS.find(c => !taken.has(c)) || COLORS[0];
+  $("tColors").innerHTML = COLORS.map(c => `<button type="button" data-c="${c}" aria-label="kleur ${c}" aria-pressed="${c === pickColor}" style="background:${c}${taken.has(c) ? ";opacity:.25" : ""}"></button>`).join("");
+}
+async function joinTeam(){
+  const name = $("tName").value.trim().slice(0, 24);
+  if (!name){ $("tName").focus(); return; }
+  if (!db){ $("phErr").textContent = "Nog geen verbinding, probeer het zo opnieuw."; return; }
+  const id = "t" + Math.random().toString(36).slice(2, 10);
+  const ok = await write(() => db.doc("teams/" + id).set({ name, color:pickColor, at:Date.now() }), "team aanmaken");
+  if (!ok) return;
+  const list = myTeams(); list.push(id); store.set(QDB.key("teams"), list); store.set(QDB.key("current"), id);
+  myId = id; $("tName").value = ""; renderTeam();
+}
+async function sendPin(){
+  if (!pin || !myId) return;
+  $("bSend").disabled = true;
+  const p = { ...pin };
+  const ok = await write(() => db.doc("answers/" + myId).set({ qn:S.qn, x:p.x, y:p.y, at:Date.now() }), "antwoord versturen");
+  if (ok) sentFor = S.qn + ":" + p.x + ":" + p.y;
+  renderTeam();
+}
+let phSig = "";
+function renderTeam(){
+  const me = myId && teams[myId];
+  const show = id => { for (const x of ["phJoin","phWait","phPlay"]) $(x).classList.toggle("hide", x !== id); };
+  $("phTeam").innerHTML = me ? `<span class="chip"><span class="dot" style="background:${okColor(me.color)}"></span>${esc(me.name)}</span> <button style="min-height:36px;padding:0 12px;font-size:14px">wissel</button>` : "";
+  if (!me){
+    show("phJoin"); drawColors();
+    const mine = myTeams().filter(t => teams[t]);
+    $("tOther").classList.toggle("hide", !mine.length);
+    $("tList").innerHTML = mine.map(t => `<button data-t="${esc(t)}" style="margin:4px 4px 0 0"><span class="dot" style="display:inline-block;background:${okColor(teams[t].color)};vertical-align:middle"></span> ${esc(teams[t].name)}</button>`).join("");
+    phSig = ""; return;
+  }
+  const c = byId[S.qid];
+  if (S.phase === "open" && c){
+    show("phPlay");
+    const a = answers[myId], mineNow = a && a.qn === S.qn;
+    if (phSig !== "play" + S.qn){ phSig = "play" + S.qn; pin = mineNow ? { x:a.x, y:a.y } : null; drawPhoneMap(); }
+    const sent = mineNow && pin && a.x === pin.x && a.y === pin.y;
+    $("bSend").disabled = !pin || sent;
+    $("bSend").textContent = sent ? "Verstuurd ✓" : mineNow ? "Verstuur nieuw punt" : "Verstuur";
+    $("phInfo").textContent = S.showName ? `${c.n}: tik op de hoofdstad` : "Tik waar de hoofdstad ligt";
+    return;
+  }
+  show("phWait"); phSig = "";
+  let big = "Wacht op het volgende land", small = "Kijk naar het tv-scherm.", res = "";
+  if (S.phase === "closed"){ big = "Tijd om!"; small = answers[myId]?.qn === S.qn ? "Jullie antwoord is binnen. Even wachten op de onthulling." : "Helaas, geen antwoord ingestuurd."; }
+  if (S.phase === "reveal" && c){
+    const rd = (scores.rounds || {})["q" + S.qn]?.pts?.[myId];
+    const a = answers[myId];
+    big = c.cap; small = `De hoofdstad van ${c.n}`;
+    const r = Math.max(c.vw, c.vh) * 0.03;
+    const extra = (a && a.qn === S.qn ? pinSvg(a.x, a.y, okColor(me.color), "", r) : "") + capSvg(c, r, 0, false);
+    const m = mapSvg(c, extra);
+    res = `<svg class="map" viewBox="${m.vb}" style="max-height:40vh;margin:16px auto">${m.inner}</svg>` +
+      (rd ? `<p class="result">${rd.km} km ernaast · <b>+${rd.p}</b></p>` : `<p class="result mute">Geen punten deze keer.</p>`) +
+      `<p class="mute">Totaal: ${totals()[myId] ?? 0} punten</p>`;
+  }
+  $("waitBig").textContent = big; $("waitSmall").textContent = small; $("phRes").innerHTML = res;
+}
+function drawPhoneMap(){
+  const c = byId[S.qid];
+  const r = Math.max(c.vw, c.vh) * 0.028;
+  const m = mapSvg(c, pin ? pinSvg(pin.x, pin.y, okColor(teams[myId]?.color), "", r) : "");
+  $("phMap").innerHTML = `<svg class="map" id="phSvg" viewBox="${m.vb}">${m.inner}</svg>`;
+  $("phSvg").addEventListener("pointerdown", e => {
+    const svg = e.currentTarget, pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    pin = { x: Math.round(p.x*10)/10, y: Math.round(p.y*10)/10 };
+    drawPhoneMap(); renderTeam();
+  });
+}
+}
+</script>
+</body>
+</html>

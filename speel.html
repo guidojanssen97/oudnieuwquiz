@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3b0d1e">
+<title>Doe mee met de quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#3b0d1e;--bg2:#2a0815;--ink:#fff7ea;--mute:#e8c9c9;--acc:#ff6b4a;--sky:#7cc6fe;--gold:#ffd23f;--line:rgba(255,247,234,.18)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input{font:inherit;font-size:17px;color:inherit}
+button{min-height:52px;padding:0 20px;border-radius:999px;border:2px solid var(--line);background:transparent;cursor:pointer;font-weight:700}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--bg2)}
+button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+input{min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);padding:0 14px;width:100%}
+.hide{display:none!important}
+.mute{color:var(--mute)}
+.wrap{min-height:100%;display:flex;flex-direction:column;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}
+.card{background:var(--bg2);border-radius:22px;padding:22px;display:grid;gap:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
+.top .t{font-family:"Archivo Black",sans-serif;font-size:20px}
+.top .y{color:var(--gold)}
+.colors{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.colors button{aspect-ratio:1;min-height:0;padding:0;border-radius:50%;border:3px solid transparent}
+.colors button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--bg2) inset}
+.others{display:flex;flex-wrap:wrap;gap:8px}
+.others button{min-height:44px;font-size:15px}
+.wait{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;text-align:center;align-items:center}
+.wait .big{font-size:clamp(30px,9vw,46px)}
+.me{display:inline-flex;gap:10px;align-items:center;padding:8px 18px;border-radius:999px;background:var(--bg2);font-weight:800}
+.me i{width:14px;height:14px;border-radius:50%}
+.rank{font-family:"Archivo Black",sans-serif;font-size:clamp(60px,22vw,120px);line-height:1;color:var(--gold)}
+#frame{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+#err{text-align:center;margin-top:12px}
+.foot{margin-top:auto;padding-top:20px;text-align:center}
+.foot button{min-height:40px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div class="top"><span class="t">Oud en nieuw quiz <span class="y">2027</span></span><span id="st" class="mute" style="font-size:14px"></span></div>
+
+  <div id="noRoom" class="card hide">
+    <h2>Scan de QR-code op het tv-scherm</h2>
+    <p class="mute" style="margin:0">Of vul de quizcode in die op het scherm staat.</p>
+    <input id="codeIn" maxlength="12" placeholder="Quizcode" autocomplete="off" style="text-transform:uppercase">
+    <button class="pri" id="bCode">Doe mee</button>
+  </div>
+
+  <div id="join" class="card hide">
+    <h2>Jullie teamnaam</h2>
+    <input id="tName" maxlength="24" placeholder="Bijvoorbeeld De Oliebollen" autocomplete="off" enterkeyhint="go">
+    <p class="mute" style="margin:0">Kies een kleur</p>
+    <div class="colors" id="tColors"></div>
+    <button class="pri" id="tGo">Meedoen</button>
+    <div id="tOther" class="hide"><p class="mute" style="margin:0 0 8px">Al aangemeld op een andere telefoon? Speel verder als:</p><div class="others" id="tList"></div></div>
+  </div>
+
+  <div id="wait" class="wait hide"></div>
+  <p id="err" class="mute"></p>
+  <div class="foot hide" id="foot"><button id="bSwitch">Ander team kiezen</button></div>
+</div>
+<iframe id="frame" class="hide" title="Ronde"></iframe>
+
+<script src="lib/mqtt.min.js"></script>
+<script src="qdb.js"></script>
+<script src="rounds.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const COLORS = ["#ff6b4a","#7cc6fe","#ffd23f","#6ee7a8","#c792ff","#ff8fc7","#ffffff","#ff9f1c","#2ec4b6","#b5e48c","#a0a0ff","#f15bb5"];
+const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const { ROUNDS } = QUIZ;
+
+if (!QDB.room){
+  $("noRoom").classList.remove("hide");
+  const go = () => { const c = $("codeIn").value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (c.length >= 4) location.search = "?room=" + c; };
+  $("bCode").onclick = go;
+  $("codeIn").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+} else boot();
+
+function boot(){
+  const db = QDB.db("");
+  let S = { screen:"welkom" }, setup = {}, teams = {}, scores = {}, manual = {}, synced = false;
+  let pickColor = null, frameFor = null;
+  const myId = () => store.get(QDB.key("current"));
+  const setMe = id => store.set(QDB.key("current"), id);
+
+  QDB.onStatus(s => { $("st").textContent = s === "verbonden" ? "" : s === "verbinden" ? "verbinden…" : "geen verbinding"; });
+  QDB.ready().then(() => { synced = true; render(); });
+  db.doc("quiz/state").onSnapshot(s => { S = { screen:"welkom", ...(s.exists ? s.data() : {}) }; render(); });
+  db.doc("quiz/setup").onSnapshot(s => { setup = s.exists ? s.data() : {}; render(); });
+  db.doc("quiz/manual").onSnapshot(s => { manual = s.exists ? s.data() : {}; render(); });
+  db.collection("teams").onSnapshot(s => { teams = {}; for (const d of s.docs) teams[d.id] = d.data(); render(); });
+  for (const id of QUIZ.AUTO) db.doc(id + "/game/scores").onSnapshot(s => { scores[id] = s.exists ? s.data() : null; render(); });
+  addEventListener("storage", () => render()); // een ronde kan het team wisselen
+
+  $("tColors").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ pickColor = b.dataset.c; drawColors(); } });
+  $("tGo").onclick = join;
+  $("tName").addEventListener("keydown", e => { if (e.key === "Enter") join(); });
+  $("tList").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b){ setMe(b.dataset.t); render(); } });
+  $("bSwitch").onclick = () => { setMe(null); render(); };
+
+  function drawColors(){
+    const taken = new Set(Object.values(teams).map(t => t.color));
+    if (!pickColor || taken.has(pickColor)) pickColor = COLORS.find(c => !taken.has(c)) || COLORS[0];
+    $("tColors").innerHTML = COLORS.map(c => `<button type="button" data-c="${c}" aria-label="kleur ${c}" aria-pressed="${c === pickColor}" style="background:${c}${taken.has(c) ? ";opacity:.25" : ""}"></button>`).join("");
+  }
+  async function join(){
+    const name = $("tName").value.trim().slice(0, 24);
+    if (!name){ $("tName").focus(); return; }
+    if (Object.values(teams).some(t => String(t.name).toLowerCase() === name.toLowerCase())){ $("err").textContent = "Die naam is al bezet. Kies hieronder dat team als het jullie team is."; return; }
+    $("tGo").disabled = true; $("err").textContent = "";
+    const id = "t" + Math.random().toString(36).slice(2, 10);
+    try {
+      await db.doc("teams/" + id).set({ name, color:pickColor, at:Date.now() });
+      const mine = store.get(QDB.key("teams")) || []; mine.push(id); store.set(QDB.key("teams"), mine);
+      setMe(id); $("tName").value = "";
+    } catch (e) { $("err").textContent = "Aanmelden lukte niet: " + e.message; }
+    $("tGo").disabled = false; render();
+  }
+
+  function render(){
+    if (!synced){ $("wait").classList.remove("hide"); $("wait").innerHTML = `<div class="big">Verbinden…</div><p class="mute">Even geduld, de quiz wordt geladen.</p>`; return; }
+    const me = teams[myId()];
+    const R = ROUNDS[S.r];
+    const phoneRound = me && R && R.kind === "phone" && (S.screen === "intro" || S.screen === "ronde") && QUIZ.active(setup).includes(S.r);
+    // telefoonronde: de ronde zelf in beeld
+    if (phoneRound){
+      if (frameFor !== S.r){ frameFor = S.r; $("frame").src = "rondes/" + R.file + QDB.qsFor() + "#team"; }
+      $("frame").classList.remove("hide"); $("wrap").classList.add("hide");
+      return;
+    }
+    if (frameFor){ $("frame").src = "about:blank"; frameFor = null; }
+    $("frame").classList.add("hide"); $("wrap").classList.remove("hide");
+
+    if (!me){
+      $("join").classList.remove("hide"); $("wait").classList.add("hide"); $("foot").classList.add("hide");
+      drawColors();
+      const list = QUIZ.teamList(teams);
+      $("tOther").classList.toggle("hide", !list.length);
+      $("tList").innerHTML = list.map(t => `<button data-t="${esc(t.id)}"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${t.color};margin-right:8px"></span>${esc(t.name)}</button>`).join("");
+      return;
+    }
+    $("join").classList.add("hide"); $("wait").classList.remove("hide"); $("foot").classList.remove("hide");
+    const chip = `<span class="me"><i style="background:${QUIZ.okColor(me.color)}"></i>${esc(me.name)}</span>`;
+    let h = "";
+    if (S.screen === "stand" || S.screen === "eind"){
+      const st = QUIZ.standings(teams, setup, scores, manual), mine = st.find(t => t.id === myId());
+      const rk = st.findIndex(t => t.total === mine.total) + 1;
+      h = `${chip}<p class="mute" style="margin:0">${S.screen === "eind" ? "Eindstand" : "Tussenstand"}</p><div class="rank">${rk}e</div><div class="big">${mine.total} ${Math.abs(mine.total) === 1 ? "punt" : "punten"}</div><p class="mute">van de ${st.length} teams</p>`;
+    } else if ((S.screen === "intro" || S.screen === "ronde") && R){
+      h = `${chip}<p class="mute" style="margin:0">Nu: ${esc(R.name)}</p><div class="big">Kijk naar het scherm</div><p class="mute">${R.kind === "fysiek" ? "Deze ronde speel je zonder telefoon. Iedereen staan!" : "Deze ronde speel je zonder telefoon."}</p>`;
+    } else {
+      h = `${chip}<div class="big">Je bent aangemeld!</div><p class="mute">Laat deze pagina open. Zodra er een ronde met de telefoon begint, verschijnt die hier vanzelf.</p>`;
+    }
+    $("wait").innerHTML = h;
+  }
+  render();
+}
+}
+</script>
+</body>
+</html>

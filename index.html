@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oud en nieuw quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#3b0d1e;--bg2:#2a0815;--bg3:#4a1528;--ink:#fff7ea;--mute:#e8c9c9;--acc:#ff6b4a;--sky:#7cc6fe;--gold:#ffd23f;--line:rgba(255,247,234,.18)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:transparent;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--ink)}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--bg2)}
+button.sm{min-height:36px;padding:0 12px;font-size:14px}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+input,select{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);padding:0 12px}
+a{color:var(--sky)}
+.hide{display:none!important}
+.mute{color:var(--mute)}
+code{overflow-wrap:anywhere}
+
+/* start */
+#start{min-height:100vh;display:grid;place-items:center;padding:24px}
+#start .box{max-width:640px;width:100%;display:grid;gap:22px}
+#start h1{font-size:clamp(40px,7vw,80px)}
+#start .yr{color:var(--gold)}
+#start .opts{display:grid;gap:12px}
+#start .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:20px}
+
+/* tv */
+#tv{position:fixed;inset:0}
+#screen{position:absolute;inset:0;display:flex;flex-direction:column;padding:4vh 5vw;overflow:hidden}
+#frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+.sparks{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.sparks i{position:absolute;width:6px;height:6px;border-radius:50%;opacity:.0;animation:spark 4s ease-out infinite}
+@keyframes spark{0%{opacity:0;transform:scale(.2)}15%{opacity:1}100%{opacity:0;transform:translateY(-60px) scale(1.3)}}
+@media(prefers-reduced-motion:reduce){.sparks{display:none}.bar span,.pop{animation:none!important}}
+#screen>*{position:relative;z-index:1}
+
+.welkom{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:5vw;align-items:center;flex:1}
+.welkom h1{font-size:clamp(48px,8.5vw,150px)}
+.welkom .yr{display:block;color:var(--gold);font-size:.55em;margin-top:.15em}
+.welkom .join{background:var(--ink);color:var(--bg2);border-radius:28px;padding:3vh 2.4vw;display:grid;gap:1.4vh;justify-items:center;text-align:center}
+.welkom .join #qr{background:#fff;padding:10px;border-radius:12px}
+.welkom .join #qr img,.welkom .join #qr canvas{display:block;width:min(30vh,24vw)!important;height:auto!important}
+.welkom .join b{font-size:clamp(18px,1.8vw,30px)}
+.welkom .join code{font-size:clamp(13px,1.1vw,18px)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:3vh}
+.chip{display:inline-flex;gap:10px;align-items:center;padding:8px 16px;border-radius:999px;background:var(--bg2);font-weight:800;font-size:clamp(16px,1.5vw,24px)}
+.chip i{width:.8em;height:.8em;border-radius:50%;display:inline-block}
+.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+
+.intro{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3vh}
+.intro .nr{font-size:clamp(22px,2.6vw,44px);color:var(--gold);font-weight:800}
+.intro h1{font-size:clamp(52px,9vw,160px);max-width:14ch}
+.intro ul{margin:0;padding-left:1.1em;font-size:clamp(20px,2.2vw,38px);line-height:1.35;max-width:38ch}
+.intro .tag{align-self:flex-start;padding:8px 20px;border-radius:999px;background:var(--sky);color:var(--bg2);font-weight:800;font-size:clamp(16px,1.6vw,28px)}
+.intro .tag.laptop{background:var(--gold)}
+.intro .tag.fysiek{background:var(--acc)}
+
+.stand{flex:1;display:flex;flex-direction:column;gap:2.5vh;min-height:0}
+.stand h1{font-size:clamp(40px,5.5vw,96px)}
+.rows{display:grid;gap:1.2vh;align-content:start;min-height:0}
+.srow{display:grid;grid-template-columns:2.2em minmax(0,16ch) minmax(0,1fr) 4ch;gap:1.2vw;align-items:center;font-size:clamp(18px,2.1vw,40px)}
+.srow .rk{font-family:"Archivo Black",sans-serif;color:var(--mute)}
+.srow .nm{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .tt{font-family:"Archivo Black",sans-serif;text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:1.1em;background:rgba(255,247,234,.08);border-radius:999px;overflow:hidden}
+.bar span{display:block;height:100%;border-radius:999px;animation:grow 1.2s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
+@keyframes grow{from{transform:scaleX(0)}to{transform:none}}
+.parts{grid-column:3/4;display:flex;gap:6px;flex-wrap:wrap;font-size:.5em;color:var(--mute);margin-top:-.6vh}
+.srow.top .rk{color:var(--gold)}
+.winner{font-size:clamp(26px,3vw,54px);color:var(--gold);font-weight:800}
+.empty{font-size:clamp(20px,2vw,32px)}
+
+/* menu en regie */
+#menuBtn{position:fixed;top:8px;right:8px;z-index:20;opacity:.15;transition:opacity .2s;background:var(--bg2);min-height:36px;padding:0 14px;font-size:14px}
+#tv.moved #menuBtn,#menuBtn:hover,#menuBtn:focus-visible{opacity:.95}
+#menu{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);z-index:30;background:var(--bg2);border-left:1px solid var(--line);overflow:auto;padding:18px 20px 40px;box-shadow:-20px 0 60px rgba(0,0,0,.4)}
+#regie{max-width:1240px;margin:0 auto;padding:16px}
+#regie .cols{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){#regie .cols{grid-template-columns:minmax(0,1fr)}}
+#qmWrap{background:var(--bg2);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+#qmFrame{width:100%;height:80vh;border:0;display:block}
+#qmNote{padding:20px}
+.panel{display:grid;gap:18px}
+.panel h2{font-size:22px}
+.panel h3{font-size:17px;margin-bottom:8px}
+.ph{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ph .code{font-family:"Archivo Black",sans-serif;font-size:26px;letter-spacing:.06em;color:var(--gold)}
+.dot{width:12px;height:12px;border-radius:50%;background:#888;display:inline-block}
+.dot.ok{background:#6ee7a8}.dot.bad{background:var(--acc)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.rl{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.rl li{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--bg3)}
+.rl li.cur{outline:2px solid var(--gold)}
+.rl li.off{opacity:.45}
+.rl .n{font-weight:800;color:var(--mute)}
+.rl .k{font-size:12px;color:var(--mute);display:block}
+.rl .b{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.tl{display:grid;gap:6px}
+.tl .t{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:10px;align-items:center}
+.tl i{width:14px;height:14px;border-radius:50%}
+table.man{border-collapse:collapse;width:100%}
+table.man th,table.man td{padding:4px 6px;text-align:left;border-bottom:1px solid var(--line)}
+table.man input{width:5em;min-height:38px}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg2);padding:10px 18px;border-radius:999px;font-weight:700;z-index:50}
+</style>
+</head>
+<body>
+
+<div id="start" class="hide">
+  <div class="box">
+    <h1>Oud en nieuw quiz <span class="yr">2026 → 2027</span></h1>
+    <p class="mute" style="font-size:18px;margin:0">Open dit op de laptop die aan de tv hangt. Teams doen mee met hun telefoon via de QR-code, zonder account.</p>
+    <div class="card opts">
+      <div class="row" id="resumeRow"></div>
+      <div class="row"><button class="pri" id="bNew">Nieuwe quiz starten</button></div>
+      <div class="row"><input id="codeIn" placeholder="Of vul een quizcode in" maxlength="12" autocomplete="off" style="flex:1;text-transform:uppercase"><button id="bCode">Openen</button></div>
+      <details><summary>Andere server kiezen</summary>
+        <p class="mute" style="margin:6px 0">Alleen nodig als de verbinding niet lukt. Telefoons gebruiken automatisch dezelfde server.</p>
+        <select id="brokerSel"></select>
+      </details>
+    </div>
+    <p class="mute" style="margin:0">Tip: druk op F11 voor volledig scherm. Beweeg de muis om het menu rechtsboven te zien.</p>
+  </div>
+</div>
+
+<div id="tv" class="hide">
+  <div id="screen"></div>
+  <iframe id="frame" class="hide" title="Ronde" allow="fullscreen"></iframe>
+  <button id="menuBtn">Menu</button>
+  <aside id="menu" class="hide"><div class="ph" style="justify-content:space-between;margin-bottom:12px"><h2>Regie</h2><button id="menuClose">Sluiten</button></div><div id="menuPanel" class="panel"></div></aside>
+</div>
+
+<div id="regie" class="hide">
+  <div class="cols">
+    <div id="regiePanel" class="panel"></div>
+    <div id="qmWrap"><div id="qmNote"></div><iframe id="qmFrame" class="hide" title="Bediening van de ronde"></iframe></div>
+  </div>
+</div>
+
+<div id="toast" class="hide"></div>
+
+<script src="lib/mqtt.min.js"></script>
+<script src="qdb.js"></script>
+<script src="lib/qrcode.min.js"></script>
+<script src="rounds.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff";
+const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+const { ROUNDS, DEFAULT_ORDER, KIND, KIND_SHORT, AUTO, MANUAL } = QUIZ;
+const qs = new URLSearchParams(location.search);
+const view = qs.get("v") === "regie" ? "regie" : "tv";
+const room = QDB.room;
+
+// ---------- start ----------
+if (!room){
+  $("start").classList.remove("hide");
+  const last = store.get("quiz-last");
+  if (last && last.room) $("resumeRow").innerHTML = `<button class="pri" id="bResume">Verder met quiz ${esc(last.room)}</button>`;
+  else $("resumeRow").remove();
+  $("brokerSel").innerHTML = QDB.brokers.map((b,i) => `<option value="${i}">${esc(b.name)}</option>`).join("");
+  if (last) $("brokerSel").value = last.b | 0;
+  const open = (code, b) => { store.set("quiz-last", { room:code, b }); location.search = "?room=" + code + (b ? "&b=" + b : ""); };
+  $("bResume")?.addEventListener("click", () => open(last.room, last.b | 0));
+  $("bNew").onclick = () => {
+    const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let c = "";
+    const r = crypto.getRandomValues(new Uint8Array(6)); for (const x of r) c += A[x % A.length];
+    open(c, +$("brokerSel").value);
+  };
+  const byCode = () => { const c = $("codeIn").value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (c.length >= 4) open(c, +$("brokerSel").value); else $("codeIn").focus(); };
+  $("bCode").onclick = byCode;
+  $("codeIn").addEventListener("keydown", e => { if (e.key === "Enter") byCode(); });
+} else {
+  store.set("quiz-last", { room, b: QDB.broker });
+  boot();
+}
+
+function boot(){
+  QDB.keepCache = true; // deze browser bewaart een kopie, voor als de server de stand kwijtraakt
+  const db = QDB.db("");
+  let S = { screen:"welkom", r:null, n:0 };
+  let setup = { order:DEFAULT_ORDER, off:[] };
+  let teams = {}, scores = {}, manual = {};
+  let status = "verbinden";
+
+  const order = () => QUIZ.order(setup);
+  const active = () => QUIZ.active(setup);
+  const roundNo = id => active().indexOf(id) + 1;
+  const teamList = () => QUIZ.teamList(teams);
+  const standings = () => QUIZ.standings(teams, setup, scores, manual);
+
+  // ---------- data ----------
+  db.doc("quiz/state").onSnapshot(s => { S = { screen:"welkom", r:null, n:0, ...(s.exists ? s.data() : {}) }; changed("state"); });
+  db.doc("quiz/setup").onSnapshot(s => { setup = { order:DEFAULT_ORDER, off:[], ...(s.exists ? s.data() : {}) }; changed("setup"); });
+  db.doc("quiz/manual").onSnapshot(s => { manual = s.exists ? s.data() : {}; changed("scores"); });
+  db.collection("teams").onSnapshot(s => { teams = {}; for (const d of s.docs) teams[d.id] = d.data(); changed("teams"); });
+  for (const id of AUTO) db.doc(id + "/game/scores").onSnapshot(s => { scores[id] = s.exists ? s.data() : null; changed("scores"); });
+  QDB.onStatus(st => { status = st; drawStatus(); });
+
+  const setState = patch => db.doc("quiz/state").set({ ...S, ...patch, n:(S.n|0) + 1 }).catch(e => toast("Lukt niet: " + e.message));
+  function toast(m){ const t = $("toast"); t.textContent = m; t.classList.remove("hide"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("hide"), 3500); }
+
+  // volgende stap: welkom → intro → ronde → tussenstand → intro volgende … → eindstand
+  function nextStep(){
+    const a = active(), i = a.indexOf(S.r);
+    if (S.screen === "welkom") return a.length ? setState({ screen:"intro", r:a[0] }) : setState({ screen:"stand" });
+    if (S.screen === "intro") return setState({ screen:"ronde" });
+    if (S.screen === "ronde") return setState({ screen:"stand" });
+    if (S.screen === "stand"){ const nx = a[i + 1]; return nx ? setState({ screen:"intro", r:nx }) : setState({ screen:"eind" }); }
+  }
+  function nextLabel(){
+    const a = active(), i = a.indexOf(S.r);
+    if (S.screen === "welkom") return a.length ? "Intro " + ROUNDS[a[0]].name : "Tussenstand";
+    if (S.screen === "intro") return "Start " + (ROUNDS[S.r]?.name || "ronde");
+    if (S.screen === "ronde") return "Tussenstand";
+    if (S.screen === "stand") return a[i + 1] ? "Intro " + ROUNDS[a[i + 1]].name : "Eindstand";
+    return "";
+  }
+
+  // ---------- tv ----------
+  let frameFor = null, lastScreenSig = "";
+  if (view === "tv"){
+    $("tv").classList.remove("hide");
+    let mt = 0;
+    addEventListener("mousemove", () => { $("tv").classList.add("moved"); clearTimeout(mt); mt = setTimeout(() => $("tv").classList.remove("moved"), 2500); });
+    $("menuBtn").onclick = () => { $("menu").classList.remove("hide"); drawPanel($("menuPanel")); };
+    $("menuClose").onclick = () => $("menu").classList.add("hide");
+    addEventListener("keydown", e => {
+      if (e.target.closest("input,select,textarea")) return;
+      if (e.key === "m" || e.key === "M") $("menu").classList.contains("hide") ? $("menuBtn").click() : $("menuClose").click();
+      else if (e.key === "Escape") $("menuClose").click();
+      else if ((e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") && S.screen !== "ronde"){ e.preventDefault(); nextStep(); }
+    });
+  } else {
+    $("regie").classList.remove("hide");
+  }
+
+  function drawTV(what){
+    const inRound = S.screen === "ronde" && ROUNDS[S.r];
+    if (inRound){
+      if (frameFor !== S.r){ frameFor = S.r; $("frame").src = "rondes/" + ROUNDS[S.r].file + QDB.qsFor() + (ROUNDS[S.r].kind === "phone" ? "#tv" : ""); }
+      $("frame").classList.remove("hide"); $("screen").classList.add("hide");
+      setTimeout(() => { try { $("frame").contentWindow.focus(); } catch {} }, 50);
+      return;
+    }
+    $("frame").classList.add("hide"); $("screen").classList.remove("hide");
+    if (frameFor && S.r !== frameFor){ $("frame").src = "about:blank"; frameFor = null; }
+    const sig = S.screen + "|" + S.r + "|" + (S.screen === "stand" || S.screen === "eind" ? JSON.stringify(standings()) : "") + (S.screen === "welkom" ? JSON.stringify(teamList()) : "");
+    if (sig === lastScreenSig) return; lastScreenSig = sig;
+    const sc = $("screen");
+    if (S.screen === "welkom"){
+      const url = QDB.phoneUrl();
+      sc.innerHTML = sparks() + `<div class="welkom"><div><h1>Oud en nieuw quiz<span class="yr">2026 → 2027</span></h1>
+        <div class="chips">${teamList().map(t => `<span class="chip pop"><i style="background:${t.color}"></i>${esc(t.name)}</span>`).join("") || `<span class="mute empty">Nog geen teams. Scan de QR-code om mee te doen.</span>`}</div></div>
+        <div class="join"><div id="qr"></div><b>Scan en meld je team aan</b><code>${esc(url)}</code></div></div>`;
+      try { new QRCode($("qr"), { text:url, width:360, height:360, correctLevel:QRCode.CorrectLevel.M }); } catch {}
+    } else if (S.screen === "intro" && ROUNDS[S.r]){
+      const R = ROUNDS[S.r];
+      sc.innerHTML = sparks() + `<div class="intro"><div class="nr">Ronde ${roundNo(S.r)} van ${active().length}</div><h1>${esc(R.name)}</h1>
+        <ul>${R.rules.map(r => `<li>${esc(r)}</li>`).join("")}</ul><span class="tag ${R.kind}">${KIND[R.kind]}</span></div>`;
+    } else if (S.screen === "stand" || S.screen === "eind"){
+      const st = standings(), max = Math.max(1, ...st.map(t => t.total));
+      const eind = S.screen === "eind";
+      const lead = st.length && st[0].total > 0 ? st.filter(t => t.total === st[0].total) : [];
+      sc.innerHTML = (eind ? sparks(40) : "") + `<div class="stand"><h1>${eind ? "Eindstand" : "Tussenstand"}</h1>
+        ${eind && lead.length ? `<div class="winner pop">${lead.length > 1 ? "Gedeelde winst" : "Winnaar"}: ${lead.map(t => esc(t.name)).join(" en ")}</div>` : ""}
+        <div class="rows">${st.map((t,i) => { const rk = st.findIndex(x => x.total === t.total) + 1; return `<div class="srow${rk === 1 ? " top" : ""}"><span class="rk">${rk}.</span><span class="nm">${esc(t.name)}</span>
+          <div class="bar"><span style="width:${Math.max(0, t.total) / max * 100}%;background:${t.color};animation-delay:${(st.length - i) * 0.12}s"></span></div><span class="tt">${t.total}</span>
+          ${t.parts.length ? `<div class="parts">${t.parts.map(([id,v]) => `<span>${esc(id === "bonus" ? "bonus" : ROUNDS[id].name)} ${v > 0 ? "+" : ""}${v}</span>`).join(" · ")}</div>` : ""}</div>`; }).join("") || `<p class="mute empty">Nog geen teams.</p>`}</div></div>`;
+    } else sc.innerHTML = "";
+  }
+  function sparks(n = 18){
+    const C = ["#ffd23f","#ff6b4a","#7cc6fe","#fff7ea","#ff8fc7"];
+    let h = ""; for (let i = 0; i < n; i++) h += `<i style="left:${Math.random()*100}%;top:${Math.random()*100}%;background:${C[i % C.length]};animation-delay:${(Math.random()*4).toFixed(2)}s"></i>`;
+    return `<div class="sparks">${h}</div>`;
+  }
+
+  // ---------- regie-paneel (in het menu op de tv, of los op ?v=regie) ----------
+  function drawPanel(el){
+    if (!el || (el.id === "menuPanel" && $("menu").classList.contains("hide"))) return;
+    if (el.contains(document.activeElement) && document.activeElement.matches("input")) return; // niet storen tijdens typen
+    const a = active(), o = order(), tl = teamList(), st = standings();
+    const regieUrl = location.origin + location.pathname + QDB.qsFor() + "&v=regie";
+    el.innerHTML = `
+      <div class="ph"><span class="dot" id="${el.id}Dot"></span><span>Quizcode</span><span class="code">${esc(room)}</span><span class="mute" id="${el.id}St"></span></div>
+      <div class="btns"><button class="pri" data-a="next" ${nextLabel() ? "" : "disabled"}>${esc(nextLabel() || "Klaar")} →</button></div>
+      <div class="btns"><button class="sm" data-a="welkom">Welkom + QR</button><button class="sm" data-a="stand">Tussenstand</button><button class="sm" data-a="eind">Eindstand</button>
+        ${view === "regie" ? "" : `<a class="sm" href="${esc(regieUrl)}" target="_blank" rel="noopener" style="align-self:center">Regie in apart venster</a>`}</div>
+      <div><h3>Rondes</h3><ol class="rl">${o.map(id => { const R = ROUNDS[id], off = (setup.off || []).includes(id), cur = S.r === id && (S.screen === "intro" || S.screen === "ronde");
+        return `<li class="${cur ? "cur" : ""} ${off ? "off" : ""}"><span class="n">${off ? "–" : a.indexOf(id) + 1}</span><span>${esc(R.name)}<span class="k">${KIND_SHORT[R.kind]}${cur ? " · nu: " + (S.screen === "intro" ? "intro" : "bezig") : ""}</span></span>
+        <span class="b">${off ? "" : `<button class="sm" data-a="intro" data-r="${id}">Intro</button><button class="sm" data-a="ronde" data-r="${id}">Start</button>`}
+        <button class="sm" data-a="up" data-r="${id}" aria-label="Omhoog">↑</button><button class="sm" data-a="off" data-r="${id}">${off ? "Aan" : "Uit"}</button></span></li>`; }).join("")}</ol></div>
+      <div><h3>Teams (${tl.length})</h3><div class="tl">${tl.map(t => `<div class="t"><i style="background:${t.color}"></i><span>${esc(t.name)}</span><b>${st.find(x => x.id === t.id)?.total ?? 0}</b><button class="sm" data-a="delteam" data-t="${esc(t.id)}">Verwijder</button></div>`).join("") || `<span class="mute">Nog geen teams. Telefoons scannen de QR-code op het welkomstscherm.</span>`}</div></div>
+      <div><h3>Punten invullen</h3><p class="mute" style="margin:0 0 6px;font-size:14px">De telefoonrondes, Net niet en de letterronde tellen zelf. De puzzelronde en eventuele bonuspunten vul je hier in.</p>
+        <table class="man"><tr><th>Team</th>${MANUAL.map(([,n]) => `<th>${esc(n)}</th>`).join("")}</tr>${tl.map(t => `<tr><td>${esc(t.name)}</td>${MANUAL.map(([m]) => `<td><input type="number" inputmode="numeric" data-m="${m}" data-t="${esc(t.id)}" value="${esc(manual[m]?.[t.id] ?? "")}" aria-label="${esc(m)} ${esc(t.name)}"></td>`).join("")}</tr>`).join("")}</table></div>
+      <details><summary>Telefoonlink en opnieuw beginnen</summary>
+        <p style="margin:8px 0">Link voor telefoons: <code>${esc(QDB.phoneUrl())}</code> <button class="sm" data-a="copy">Kopieer</button></p>
+        <p class="mute" style="font-size:14px">Server: ${esc(QDB.brokers[QDB.broker].name)}. Deze laptop houdt een kopie van de stand bij, voor als de server die kwijtraakt.</p>
+        <div class="btns"><button class="sm" data-a="wipe">Alles wissen (teams, antwoorden, punten)</button><a class="sm" href="${esc(location.pathname)}">Andere quiz openen</a></div></details>`;
+    drawStatus();
+  }
+  function drawStatus(){
+    for (const p of ["menuPanel","regiePanel"]){
+      const d = $(p + "Dot"), s = $(p + "St"); if (!d) continue;
+      d.className = "dot " + (status === "verbonden" ? "ok" : status === "verbinden" ? "" : "bad");
+      s.textContent = status === "verbonden" ? "verbonden" : status === "verbinden" ? "verbinden…" : "geen verbinding";
+    }
+  }
+  function panelClick(e){
+    const b = e.target.closest("[data-a]"); if (!b) return;
+    const a = b.dataset.a, r = b.dataset.r;
+    if (a === "next") nextStep();
+    else if (a === "welkom" || a === "stand" || a === "eind") setState({ screen:a });
+    else if (a === "intro" || a === "ronde") setState({ screen:a, r });
+    else if (a === "up"){ const o = order(), i = o.indexOf(r); if (i > 0){ [o[i-1], o[i]] = [o[i], o[i-1]]; db.doc("quiz/setup").set({ ...setup, order:o }); } }
+    else if (a === "off"){ const off = new Set(setup.off || []); off.has(r) ? off.delete(r) : off.add(r); db.doc("quiz/setup").set({ ...setup, off:[...off] }); }
+    else if (a === "delteam" || a === "wipe"){
+      if (!b.dataset.armed){ b.dataset.armed = 1; const t = b.textContent; b.textContent = "Zeker? Klik nog eens"; setTimeout(() => { if (b.isConnected){ delete b.dataset.armed; b.textContent = t; } }, 4000); return; }
+      if (a === "delteam") db.doc("teams/" + b.dataset.t).delete();
+      else wipe();
+    }
+    else if (a === "copy") navigator.clipboard?.writeText(QDB.phoneUrl()).then(() => toast("Gekopieerd"), () => toast("Kopiëren lukt niet, selecteer de link"));
+  }
+  async function wipe(){
+    const keep = p => p === "quiz/setup" || p === "grafiek/game/custom";
+    await Promise.all(QDB.paths().filter(p => !keep(p)).map(p => db.doc(p).delete().catch(() => {})));
+    toast("Alles gewist");
+  }
+  function panelChange(e){
+    const i = e.target.closest("input[data-m]"); if (!i) return;
+    const m = i.dataset.m, v = i.value.trim();
+    const cur = { ...(manual[m] || {}) };
+    if (v === "") delete cur[i.dataset.t]; else cur[i.dataset.t] = Math.round(+v || 0);
+    manual = { ...manual, [m]:cur };
+    db.doc("quiz/manual").set(manual).catch(e => toast("Opslaan mislukt: " + e.message));
+  }
+  for (const el of [$("menuPanel"), $("regiePanel")]){ el.addEventListener("click", panelClick); el.addEventListener("change", panelChange); }
+
+  // ---------- regie: bediening van de ronde zelf ----------
+  let qmFor = null;
+  function drawRegie(){
+    drawPanel($("regiePanel"));
+    const R = ROUNDS[S.r], inRound = (S.screen === "ronde" || S.screen === "intro") && R;
+    if (inRound && R.kind === "phone"){
+      $("qmNote").innerHTML = `<b>${esc(R.name)}</b> <span class="mute">· bediening voor de quizmaster (met antwoorden, niet op de tv laten zien)</span>`;
+      if (qmFor !== S.r){ qmFor = S.r; $("qmFrame").src = "rondes/" + R.file + QDB.qsFor() + "#quizmaster"; }
+      $("qmFrame").classList.remove("hide");
+    } else {
+      $("qmFrame").classList.add("hide");
+      if (qmFor){ $("qmFrame").src = "about:blank"; qmFor = null; }
+      $("qmNote").innerHTML = inRound ? `<b>${esc(R.name)}</b><p class="mute">Deze ronde bedien je op de laptop bij de tv: klik in het scherm en gebruik spatie en de pijltjestoetsen. Met H verberg je de knoppen.</p>`
+        : `<p class="mute">Kies een ronde of druk op de oranje knop. Tijdens een telefoonronde verschijnt hier de bediening met antwoorden, handig op een tweede scherm of tablet.</p>`;
+    }
+  }
+
+  function changed(){
+    if (view === "tv"){ drawTV(); drawPanel($("menuPanel")); }
+    else drawRegie();
+  }
+  changed();
+}
+}
+</script>
+</body>
+</html>
