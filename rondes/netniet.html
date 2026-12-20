@@ -81,7 +81,12 @@ label.use input{width:20px;height:20px;accent-color:var(--gold)}
 <script src="../qdb.js?v=3"></script>
 <style>
 body.inquiz #rent,body.inquiz #addt{display:none}
-body:not(.inquiz) #showans{display:none}
+body:not(.inquiz):not(.qm) #showans{display:none}
+body.inquiz.tv .nav{visibility:hidden}
+body.qm #rent,body.qm #addt,body.qm #tvb{display:none}
+body.qm .tvnote{display:block!important}
+body.qm #qpick{display:block!important;max-width:100%;min-height:44px;background:#0c0912;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px}
+body.qm main{grid-template-columns:minmax(0,1fr)}body.qm .side{order:-1}
 /* in de quiz: alles past op één scherm, zonder scrollen */
 html:has(body.inquiz),body.inquiz{height:100vh;overflow:hidden}
 body.inquiz main{height:calc(100vh - var(--hh,90px));align-items:stretch;padding-bottom:12px}
@@ -119,6 +124,7 @@ body.inquiz .side{overflow:auto;max-height:100%}
   <h1>Net <span>niet</span></h1>
   <span id="qnr"></span>
   <div class="nav">
+    <select id="qpick" aria-label="Kies een vraag" style="display:none"></select>
     <button id="prev" aria-label="Vorige vraag">‹ Vorige</button>
     <button id="next" class="pri">Volgende vraag ›</button>
     <button id="tvb" title="Verberg het zijpaneel (T)">Tv-weergave</button>
@@ -142,6 +148,7 @@ body.inquiz .side{overflow:auto;max-height:100%}
         <button id="hide">Verberg</button>
         <button id="showans">Toon antwoorden</button>
       </div>
+      <p class="help tvnote" style="display:none;color:var(--gold)">Wat je hier doet, verschijnt meteen op het tv-scherm.</p>
       <p class="help"><kbd>Spatie</kbd> onthult de lijst van plek 1 naar beneden, daarna de net-niet-plekken. Klik op een plek om alleen die te tonen. <kbd>←</kbd> <kbd>→</kbd> wisselt van vraag, <kbd>T</kbd> verbergt dit paneel.</p>
     </div>
     <div class="box">
@@ -210,7 +217,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 let S;
 function fresh(){return{seen:DEMO.map(q=>q.id),qs:clone(DEMO),cur:0,rev:{},teams:["Team 1","Team 2","Team 3","Team 4"],ans:{},tv:false}}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.qs)&&s.qs.length)return s}catch(e){}return null}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}window.syncHook?.()}
 const split=l=>{const i=l.indexOf("|");return i<0?[l.trim(),""]:[l.slice(0,i).trim(),l.slice(i+1).trim()]};
 const Q=()=>S.qs[S.cur];
 // rows of a question: list items l0.., traps t0..
@@ -230,6 +237,7 @@ function render(){
   if(!a0.length){$("qnr").textContent="Geen vragen geselecteerd";save();return}
   const q=Q(),rv=revd();
   $("qnr").textContent=`Vraag ${a0.indexOf(S.cur)+1} van ${a0.length}`;
+  $("qpick").innerHTML=a0.map((i,n)=>`<option value="${i}"${i===S.cur?" selected":""}>${n+1}. ${esc(S.qs[i].titel)}</option>`).join("");
   $("qtitle").textContent=q.titel;
   const m=Math.abs(+q.min||0);
   $("qrule").innerHTML=`${esc(q.vraag)} Plek 1 = <b>1 punt</b>, plek ${q.lijst.length} = <b>${q.lijst.length} punten</b>.`+(q.netniet.length?` Maar ${q.netniet.length===1?"de plek":"de "+q.netniet.length+" plekken"} net buiten de lijst ${q.netniet.length===1?"kost":"kosten elk"} <i>${m} minpunten</i>.`:"");
@@ -260,6 +268,7 @@ $("teams").addEventListener("change",e=>{const s=e.target.closest("select");if(!
 $("step").onclick=()=>{if(act().length)step()};
 $("all").onclick=()=>{if(!act().length)return;S.rev[S.cur]=order(Q());render()};
 $("hide").onclick=()=>{S.rev[S.cur]=[];render()};
+$("qpick").onchange=e=>{S.cur=+e.target.value;render()};
 $("prev").onclick=()=>go(-1);$("next").onclick=()=>go(1);
 $("tvb").onclick=()=>{S.tv=!S.tv;render()};
 addEventListener("keydown",e=>{
@@ -319,7 +328,10 @@ window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 {
 // Alleen in de samengevoegde quiz: teams komen van de telefoons, antwoorden ook, punten gaan naar de tussenstand
-const PHONE=location.hash==="#team";
+const PHONE=location.hash==="#team",QM=location.hash==="#quizmaster";
+let syncDoc=null,lastSync=null,sendT=0;
+const strip=()=>{const o={...S};delete o.tv;return JSON.stringify(o)};
+window.syncHook=()=>{if(!syncDoc)return;const j=strip();if(j===lastSync)return;lastSync=j;clearTimeout(sendT);sendT=setTimeout(()=>syncDoc.set({s:j,at:Date.now()}).catch(()=>{lastSync=null}),120)};
 let qdb=null,last="",A={},lastState="";
 const N=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g," en ").replace(/[^a-z0-9]+/g," ").trim();
 function lev(a,b){if(a===b)return 0;if(Math.abs(a.length-b.length)>2)return 9;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
@@ -399,9 +411,17 @@ function phone(){
 }
 
 if(QDB.room){
-  if(!PHONE)document.body.classList.add("inquiz");
+  if(QM)document.body.classList.add("qm");else if(!PHONE){document.body.classList.add("inquiz");S.tv=true;render()}
   if(PHONE)phone();
   else QDB.open("netniet").then(db=>{qdb=db;
+    // tv en regie delen dezelfde stand (vragen, huidige vraag, onthulde plekken, antwoorden)
+    const sd=db.doc("game/nn");
+    sd.onSnapshot(d=>{
+      const j=d.exists?d.data()?.s:null;
+      if(!syncDoc){syncDoc=sd;if(!j){lastSync=null;window.syncHook();return}}
+      if(!j||j===lastSync)return;
+      let n;try{n=JSON.parse(j)}catch(e){return}if(!n||!Array.isArray(n.qs)||!n.qs.length)return;
+      lastSync=j;const tv=S.tv;S=n;S.tv=tv;render()});
     db.collection("teams").onSnapshot(s=>{
       QT=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0)).map(t=>({id:t.id,name:String(t.name||"Team"),color:/^#[0-9a-f]{6}$/i.test(t.color)?t.color:"#ffffff"}));
       if(!QT.length)QT=null;
