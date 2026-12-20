@@ -4,10 +4,10 @@
 // binnenkomt meteen de laatste stand krijgt. De API lijkt op die van de oude rondes:
 // db.doc(pad).set/update/delete/get/onSnapshot en db.collection(naam).onSnapshot.
 (function () {
+  // Getest 20-12-2026: HiveMQ en Mosquitto bewaren berichten voor nieuwkomers, de openbare EMQX-server niet.
   const BROKERS = [
-    { name: "EMQX", url: "wss://broker.emqx.io:8084/mqtt" },
     { name: "HiveMQ", url: "wss://broker.hivemq.com:8884/mqtt" },
-    { name: "Mosquitto", url: "wss://test.mosquitto.org:8081/mqtt" }
+    { name: "Mosquitto", url: "wss://test.mosquitto.org:8081" }
   ];
   const qs = new URLSearchParams(location.search);
   const room = (qs.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);

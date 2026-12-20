@@ -6,4 +6,4 @@ Alle rondes van de quiz in één site. Teams doen mee met hun telefoon, zonder a
 - `index.html?room=CODE&v=regie`: losse regie, bijvoorbeeld op een tablet of tweede scherm.
 - `speel.html`: de telefoonpagina; teams komen hier via de QR-code.
 
-De schermen praten met elkaar via een openbare MQTT-server (standaard broker.emqx.io), zie `qdb.js`.
+De schermen praten met elkaar via een openbare MQTT-server (standaard broker.hivemq.com, reserve test.mosquitto.org), zie `qdb.js`.
