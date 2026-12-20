@@ -16,7 +16,7 @@
   const mq = qs.get("mq");
   if (mq && /^(wss:\/\/|ws:\/\/(localhost|127\.0\.0\.1)[:/])/.test(mq)) BROKERS[bi] = { name: "eigen", url: mq };
   const BASE = "oudnieuwquiz/v1/" + room + "/d/";
-  const SHARED = ["teams", "quiz"];
+  const SHARED = ["players", "quiz"];
 
   const data = new Map();          // volledig pad -> waarde
   const docL = new Map();          // pad -> Set(cb)

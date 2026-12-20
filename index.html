@@ -65,6 +65,17 @@ code{overflow-wrap:anywhere}
 .intro .tag{align-self:flex-start;padding:8px 20px;border-radius:999px;background:var(--sky);color:var(--bg2);font-weight:800;font-size:clamp(16px,1.6vw,28px)}
 .intro .tag.laptop{background:var(--gold)}
 .intro .tag.fysiek{background:var(--acc)}
+.intro .tags{display:flex;gap:12px;flex-wrap:wrap}
+.intro .tag.size{background:var(--ink)}
+.intro .chips{margin-top:0}
+.tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.tcard{border-left:8px solid;background:var(--bg2);border-radius:14px;padding:10px 16px;display:grid;gap:2px;font-size:clamp(16px,1.4vw,26px)}
+.tcard b{font-size:1.1em}
+.tcards.small .tcard{font-size:clamp(13px,1vw,18px);padding:6px 12px}
+.rows.many{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4vw}
+.rows.many .srow{font-size:clamp(15px,1.5vw,28px)}
+.rl .cfg{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:6px}
+.rl .cfg select{min-height:36px;font-size:14px}
 
 .stand{flex:1;display:flex;flex-direction:column;gap:2.5vh;min-height:0}
 .stand h1{font-size:clamp(40px,5.5vw,96px)}
@@ -121,7 +132,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <div id="start" class="hide">
   <div class="box">
     <h1>Oud en nieuw quiz <span class="yr">2026 → 2027</span></h1>
-    <p class="mute" style="font-size:18px;margin:0">Open dit op de laptop die aan de tv hangt. Teams doen mee met hun telefoon via de QR-code, zonder account.</p>
+    <p class="mute" style="font-size:18px;margin:0">Open dit op de laptop die aan de tv hangt. Iedereen doet mee met de eigen telefoon via de QR-code, zonder account. Per ronde maakt de quiz zelf de teams.</p>
     <div class="card opts">
       <div class="row" id="resumeRow"></div>
       <div class="row"><button class="pri" id="bNew">Nieuwe quiz starten</button></div>
@@ -152,9 +163,9 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <div id="toast" class="hide"></div>
 
 <script src="lib/mqtt.min.js"></script>
-<script src="qdb.js?v=2"></script>
+<script src="qdb.js?v=3"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="rounds.js?v=2"></script>
+<script src="rounds.js?v=3"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -162,7 +173,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const okColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff";
 const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
-const { ROUNDS, DEFAULT_ORDER, KIND, KIND_SHORT, AUTO, MANUAL } = QUIZ;
+const { ROUNDS, DEFAULT_ORDER, KIND, KIND_SHORT, AUTO } = QUIZ;
 const qs = new URLSearchParams(location.search);
 const view = qs.get("v") === "regie" ? "regie" : "tv";
 const room = QDB.room;
@@ -194,26 +205,64 @@ function boot(){
   QDB.keepCache = true; // deze browser bewaart een kopie, voor als de server de stand kwijtraakt
   const db = QDB.db("");
   let S = { screen:"welkom", r:null, n:0 };
-  let setup = { order:DEFAULT_ORDER, off:[] };
-  let teams = {}, scores = {}, manual = {};
+  let setup = { order:DEFAULT_ORDER, off:[], teams:{} };
+  let players = {}, scores = {}, manual = {}, rteams = {};
   let status = "verbinden";
 
   const order = () => QUIZ.order(setup);
   const active = () => QUIZ.active(setup);
   const roundNo = id => active().indexOf(id) + 1;
-  const teamList = () => QUIZ.teamList(teams);
-  const standings = () => QUIZ.standings(teams, setup, scores, manual);
+  const playerList = () => QUIZ.playerList(players);
+  const standings = () => QUIZ.standings(players, setup, scores, manual, rteams);
+  const teamsOf = id => QUIZ.teamList(rteams[id]);
 
   // ---------- data ----------
-  db.doc("quiz/state").onSnapshot(s => { S = { screen:"welkom", r:null, n:0, ...(s.exists ? s.data() : {}) }; changed("state"); });
-  db.doc("quiz/setup").onSnapshot(s => { setup = { order:DEFAULT_ORDER, off:[], ...(s.exists ? s.data() : {}) }; changed("setup"); });
-  db.doc("quiz/manual").onSnapshot(s => { manual = s.exists ? s.data() : {}; changed("scores"); });
-  db.collection("teams").onSnapshot(s => { teams = {}; for (const d of s.docs) teams[d.id] = d.data(); changed("teams"); });
-  for (const id of AUTO) db.doc(id + "/game/scores").onSnapshot(s => { scores[id] = s.exists ? s.data() : null; changed("scores"); });
+  db.doc("quiz/state").onSnapshot(s => { S = { screen:"welkom", r:null, n:0, ...(s.exists ? s.data() : {}) }; changed(); });
+  db.doc("quiz/setup").onSnapshot(s => { setup = { order:DEFAULT_ORDER, off:[], teams:{}, ...(s.exists ? s.data() : {}) }; changed(); });
+  db.doc("quiz/manual").onSnapshot(s => { manual = s.exists ? s.data() : {}; changed(); });
+  db.collection("players").onSnapshot(s => { players = {}; for (const d of s.docs) players[d.id] = d.data(); changed(); fillLate(); });
+  for (const id of Object.keys(ROUNDS)){
+    db.collection(id + "/teams").onSnapshot(s => { rteams[id] = {}; for (const d of s.docs) rteams[id][d.id] = d.data(); changed(); });
+    if (AUTO.includes(id)) db.doc(id + "/game/scores").onSnapshot(s => { scores[id] = s.exists ? s.data() : null; changed(); });
+  }
   QDB.onStatus(st => { status = st; drawStatus(); });
 
-  const setState = patch => db.doc("quiz/state").set({ ...S, ...patch, n:(S.n|0) + 1 }).catch(e => toast("Lukt niet: " + e.message));
   function toast(m){ const t = $("toast"); t.textContent = m; t.classList.remove("hide"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("hide"), 3500); }
+
+  // ---------- teams per ronde ----------
+  async function formTeams(rid){
+    const made = QUIZ.makeTeams(rid, players, QUIZ.teamCfg(setup, rid), QUIZ.totalsMap(standings()));
+    await Promise.all(Object.keys(rteams[rid] || {}).map(t => db.doc(rid + "/teams/" + t).delete()));
+    await Promise.all(made.map(t => db.doc(rid + "/teams/" + t.id).set(t.doc)));
+    rteams[rid] = Object.fromEntries(made.map(t => [t.id, t.doc]));
+  }
+  async function ensureTeams(rid){ if (rid && !Object.keys(rteams[rid] || {}).length && playerList().length) await formTeams(rid); }
+  // nieuwe spelers tijdens een ronde komen er vanzelf bij (alleen de tv doet dit, om dubbel werk te voorkomen)
+  let lateBusy = false;
+  async function fillLate(){
+    if (view !== "tv" || lateBusy || !QDB.synced) return;
+    const rid = S.r; if (!rid || !(S.screen === "intro" || S.screen === "ronde")) return;
+    const tl = teamsOf(rid); if (!tl.length) return;
+    const inTeam = new Set(tl.flatMap(t => t.members));
+    const missing = playerList().filter(p => !inTeam.has(p.id));
+    if (!missing.length) return;
+    lateBusy = true;
+    try {
+      let cur = tl;
+      for (const p of missing){
+        const r = QUIZ.addLate(rid, cur, p, QUIZ.teamCfg(setup, rid), players);
+        await db.doc(rid + "/teams/" + r.id).set(r.doc);
+        cur = QUIZ.teamList({ ...Object.fromEntries(cur.map(t => [t.id, t])), [r.id]: r.doc });
+      }
+    } finally { lateBusy = false; }
+  }
+
+  async function setState(patch){
+    try {
+      if (patch.r && (patch.screen === "intro" || patch.screen === "ronde")) await ensureTeams(patch.r);
+      await db.doc("quiz/state").set({ ...S, ...patch, n:(S.n|0) + 1 });
+    } catch (e) { toast("Lukt niet: " + e.message); }
+  }
 
   // volgende stap: welkom → intro → ronde → tussenstand → intro volgende … → eindstand
   function nextStep(){
@@ -250,7 +299,16 @@ function boot(){
     $("regie").classList.remove("hide");
   }
 
-  function drawTV(what){
+  const chip = (p, cls = "") => `<span class="chip ${cls}"><i style="background:${p.color}"></i>${esc(p.name)}</span>`;
+  function teamCards(rid){
+    const tl = teamsOf(rid), cfg = QUIZ.teamCfg(setup, rid);
+    if (!tl.length) return "";
+    if (cfg.size === 1) return `<div class="chips">${tl.map(t => chip(t)).join("")}</div>`;
+    const big = tl.length > 8;
+    return `<div class="tcards${big ? " small" : ""}">${tl.map(t => `<div class="tcard pop" style="border-color:${t.color}"><b style="color:${t.color}">${esc(t.name)}</b><span>${t.members.map(m => esc(players[m]?.name || "?")).join(" · ")}</span></div>`).join("")}</div>`;
+  }
+
+  function drawTV(){
     const inRound = S.screen === "ronde" && ROUNDS[S.r];
     if (inRound){
       if (frameFor !== S.r){ frameFor = S.r; $("frame").src = "rondes/" + ROUNDS[S.r].file + QDB.qsFor() + (ROUNDS[S.r].kind === "phone" ? "#tv" : ""); }
@@ -260,28 +318,30 @@ function boot(){
     }
     $("frame").classList.add("hide"); $("screen").classList.remove("hide");
     if (frameFor && S.r !== frameFor){ $("frame").src = "about:blank"; frameFor = null; }
-    const sig = S.screen + "|" + S.r + "|" + (S.screen === "stand" || S.screen === "eind" ? JSON.stringify(standings()) : "") + (S.screen === "welkom" ? JSON.stringify(teamList()) : "");
+    const sig = S.screen + "|" + S.r + "|" + JSON.stringify(S.screen === "stand" || S.screen === "eind" ? standings() : S.screen === "intro" ? [rteams[S.r], players, setup.teams?.[S.r]] : playerList());
     if (sig === lastScreenSig) return; lastScreenSig = sig;
     const sc = $("screen");
     if (S.screen === "welkom"){
       const url = QDB.phoneUrl();
       sc.innerHTML = sparks() + `<div class="welkom"><div><h1>Oud en nieuw quiz<span class="yr">2026 → 2027</span></h1>
-        <div class="chips">${teamList().map(t => `<span class="chip pop"><i style="background:${t.color}"></i>${esc(t.name)}</span>`).join("") || `<span class="mute empty">Nog geen teams. Scan de QR-code om mee te doen.</span>`}</div></div>
-        <div class="join"><div id="qr"></div><b>Scan en meld je team aan</b><code>${esc(url)}</code></div></div>`;
+        <div class="chips">${playerList().map(p => chip(p, "pop")).join("") || `<span class="mute empty">Nog niemand. Scan de QR-code om mee te doen.</span>`}</div></div>
+        <div class="join"><div id="qr"></div><b>Scan en doe mee</b><code>${esc(url)}</code></div></div>`;
       try { new QRCode($("qr"), { text:url, width:360, height:360, correctLevel:QRCode.CorrectLevel.M }); } catch {}
     } else if (S.screen === "intro" && ROUNDS[S.r]){
-      const R = ROUNDS[S.r];
+      const R = ROUNDS[S.r], cfg = QUIZ.teamCfg(setup, S.r);
       sc.innerHTML = sparks() + `<div class="intro"><div class="nr">Ronde ${roundNo(S.r)} van ${active().length}</div><h1>${esc(R.name)}</h1>
-        <ul>${R.rules.map(r => `<li>${esc(r)}</li>`).join("")}</ul><span class="tag ${R.kind}">${KIND[R.kind]}</span></div>`;
+        <ul>${R.rules.map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+        <div class="tags"><span class="tag ${R.kind}">${KIND[R.kind]}</span><span class="tag size">${esc(QUIZ.sizeLabel(cfg.size))}${cfg.size > 1 ? ", " + esc(QUIZ.howLabel(cfg.how)) : ""}</span></div>
+        ${teamCards(S.r)}</div>`;
     } else if (S.screen === "stand" || S.screen === "eind"){
       const st = standings(), max = Math.max(1, ...st.map(t => t.total));
-      const eind = S.screen === "eind";
+      const eind = S.screen === "eind", many = st.length > 10;
       const lead = st.length && st[0].total > 0 ? st.filter(t => t.total === st[0].total) : [];
       sc.innerHTML = (eind ? sparks(40) : "") + `<div class="stand"><h1>${eind ? "Eindstand" : "Tussenstand"}</h1>
         ${eind && lead.length ? `<div class="winner pop">${lead.length > 1 ? "Gedeelde winst" : "Winnaar"}: ${lead.map(t => esc(t.name)).join(" en ")}</div>` : ""}
-        <div class="rows">${st.map((t,i) => { const rk = st.findIndex(x => x.total === t.total) + 1; return `<div class="srow${rk === 1 ? " top" : ""}"><span class="rk">${rk}.</span><span class="nm">${esc(t.name)}</span>
-          <div class="bar"><span style="width:${Math.max(0, t.total) / max * 100}%;background:${t.color};animation-delay:${(st.length - i) * 0.12}s"></span></div><span class="tt">${t.total}</span>
-          ${t.parts.length ? `<div class="parts">${t.parts.map(([id,v]) => `<span>${esc(id === "bonus" ? "bonus" : ROUNDS[id].name)} ${v > 0 ? "+" : ""}${v}</span>`).join(" · ")}</div>` : ""}</div>`; }).join("") || `<p class="mute empty">Nog geen teams.</p>`}</div></div>`;
+        <div class="rows${many ? " many" : ""}">${st.map((t,i) => { const rk = st.findIndex(x => x.total === t.total) + 1; return `<div class="srow${rk === 1 ? " top" : ""}"><span class="rk">${rk}.</span><span class="nm">${esc(t.name)}</span>
+          <div class="bar"><span style="width:${Math.max(0, t.total) / max * 100}%;background:${t.color};animation-delay:${(st.length - i) * 0.08}s"></span></div><span class="tt">${t.total}</span>
+          ${t.parts.length && !many ? `<div class="parts">${t.parts.map(([id,v]) => `<span>${esc(id === "bonus" ? "bonus" : ROUNDS[id].name)} ${v > 0 ? "+" : ""}${v}</span>`).join(" · ")}</div>` : ""}</div>`; }).join("") || `<p class="mute empty">Nog geen spelers.</p>`}</div></div>`;
     } else sc.innerHTML = "";
   }
   function sparks(n = 18){
@@ -291,27 +351,34 @@ function boot(){
   }
 
   // ---------- regie-paneel (in het menu op de tv, of los op ?v=regie) ----------
+  const openRound = new Set();
   function drawPanel(el){
     if (!el || (el.id === "menuPanel" && $("menu").classList.contains("hide"))) return;
-    if (el.contains(document.activeElement) && document.activeElement.matches("input")) return; // niet storen tijdens typen
-    const a = active(), o = order(), tl = teamList(), st = standings();
+    if (el.contains(document.activeElement) && document.activeElement.matches("input,select")) return; // niet storen tijdens invullen
+    const a = active(), o = order(), pl = playerList(), st = standings();
     const regieUrl = location.origin + location.pathname + QDB.qsFor() + "&v=regie";
+    const puzTeams = teamsOf("puzzel");
     el.innerHTML = `
       <div class="ph"><span class="dot" id="${el.id}Dot"></span><span>Quizcode</span><span class="code">${esc(room)}</span><span class="mute" id="${el.id}St"></span></div>
       <div class="btns"><button class="pri" data-a="next" ${nextLabel() ? "" : "disabled"}>${esc(nextLabel() || "Klaar")} →</button></div>
       <div class="btns"><button class="sm" data-a="welkom">Welkom + QR</button><button class="sm" data-a="stand">Tussenstand</button><button class="sm" data-a="eind">Eindstand</button>
         ${view === "regie" ? "" : `<a class="sm" href="${esc(regieUrl)}" target="_blank" rel="noopener" style="align-self:center">Regie in apart venster</a>`}</div>
-      <div><h3>Rondes</h3><ol class="rl">${o.map(id => { const R = ROUNDS[id], off = (setup.off || []).includes(id), cur = S.r === id && (S.screen === "intro" || S.screen === "ronde");
-        return `<li class="${cur ? "cur" : ""} ${off ? "off" : ""}"><span class="n">${off ? "–" : a.indexOf(id) + 1}</span><span>${esc(R.name)}<span class="k">${KIND_SHORT[R.kind]}${cur ? " · nu: " + (S.screen === "intro" ? "intro" : "bezig") : ""}</span></span>
+      <div><h3>Rondes</h3><ol class="rl">${o.map(id => { const R = ROUNDS[id], off = (setup.off || []).includes(id), cur = S.r === id && (S.screen === "intro" || S.screen === "ronde"), cfg = QUIZ.teamCfg(setup, id), tl = teamsOf(id);
+        return `<li class="${cur ? "cur" : ""} ${off ? "off" : ""}"><span class="n">${off ? "–" : a.indexOf(id) + 1}</span><span>${esc(R.name)}<span class="k">${KIND_SHORT[R.kind]} · ${cfg.size === 1 ? "solo" : cfg.size === 2 ? "duo's" : "teams van " + cfg.size}${cfg.size > 1 ? (cfg.how === "punten" ? ", op stand" : ", willekeurig") : ""}${tl.length ? " · " + tl.length + (tl.length === 1 ? " team" : " teams") : ""}${cur ? " · nu: " + (S.screen === "intro" ? "intro" : "bezig") : ""}</span></span>
         <span class="b">${off ? "" : `<button class="sm" data-a="intro" data-r="${id}">Intro</button><button class="sm" data-a="ronde" data-r="${id}">Start</button>`}
-        <button class="sm" data-a="up" data-r="${id}" aria-label="Omhoog">↑</button><button class="sm" data-a="off" data-r="${id}">${off ? "Aan" : "Uit"}</button></span></li>`; }).join("")}</ol></div>
-      <div><h3>Teams (${tl.length})</h3><div class="tl">${tl.map(t => `<div class="t"><i style="background:${t.color}"></i><span>${esc(t.name)}</span><b>${st.find(x => x.id === t.id)?.total ?? 0}</b><button class="sm" data-a="delteam" data-t="${esc(t.id)}">Verwijder</button></div>`).join("") || `<span class="mute">Nog geen teams. Telefoons scannen de QR-code op het welkomstscherm.</span>`}</div></div>
-      <div><h3>Punten invullen</h3><p class="mute" style="margin:0 0 6px;font-size:14px">De telefoonrondes, Net niet en de letterronde tellen zelf. De puzzelronde en eventuele bonuspunten vul je hier in.</p>
-        <table class="man"><tr><th>Team</th>${MANUAL.map(([,n]) => `<th>${esc(n)}</th>`).join("")}</tr>${tl.map(t => `<tr><td>${esc(t.name)}</td>${MANUAL.map(([m]) => `<td><input type="number" inputmode="numeric" data-m="${m}" data-t="${esc(t.id)}" value="${esc(manual[m]?.[t.id] ?? "")}" aria-label="${esc(m)} ${esc(t.name)}"></td>`).join("")}</tr>`).join("")}</table></div>
+        <button class="sm" data-a="cfg" data-r="${id}" aria-expanded="${openRound.has(id)}">Teams</button><button class="sm" data-a="up" data-r="${id}" aria-label="Omhoog">↑</button><button class="sm" data-a="off" data-r="${id}">${off ? "Aan" : "Uit"}</button></span>
+        ${openRound.has(id) ? `<div class="cfg"><label>Grootte <select data-cfg="size" data-r="${id}">${[1,2,3,4,5,6].map(n => `<option value="${n}"${n === cfg.size ? " selected" : ""}>${n === 1 ? "iedereen alleen" : n === 2 ? "tweetallen" : "teams van " + n}</option>`).join("")}</select></label>
+          <label>Indeling <select data-cfg="how" data-r="${id}"><option value="random"${cfg.how === "random" ? " selected" : ""}>willekeurig</option><option value="punten"${cfg.how === "punten" ? " selected" : ""}>eerlijk op de stand</option></select></label>
+          <button class="sm" data-a="form" data-r="${id}">${tl.length ? "Opnieuw indelen" : "Nu indelen"}</button>
+          <div class="mute" style="font-size:13px;flex-basis:100%">${tl.length ? tl.map(t => esc(t.name) + (t.name.startsWith("Team ") ? " (" + t.members.map(m => esc(players[m]?.name || "?")).join(", ") + ")" : "")).join(" · ") : "Nog niet ingedeeld. Dat gebeurt vanzelf bij de intro of de start."}</div></div>` : ""}</li>`; }).join("")}</ol></div>
+      <div><h3>Spelers (${pl.length})</h3><div class="tl">${pl.map(t => `<div class="t"><i style="background:${t.color}"></i><span>${esc(t.name)}</span><b>${st.find(x => x.id === t.id)?.total ?? 0}</b><button class="sm" data-a="delplayer" data-t="${esc(t.id)}">Verwijder</button></div>`).join("") || `<span class="mute">Nog niemand. Telefoons scannen de QR-code op het welkomstscherm.</span>`}</div></div>
+      <div><h3>Punten invullen</h3><p class="mute" style="margin:0 0 6px;font-size:14px">De telefoonrondes, Net niet en de letterronde tellen zelf. De puzzelronde (per team) en bonuspunten (per speler) vul je hier in.</p>
+        ${puzTeams.length ? `<table class="man"><tr><th>Puzzelronde</th><th>Punten</th></tr>${puzTeams.map(t => `<tr><td>${esc(t.name)}<div class="mute" style="font-size:12px">${t.members.map(m => esc(players[m]?.name || "?")).join(", ")}</div></td><td><input type="number" inputmode="numeric" data-m="puzzel" data-t="${esc(t.id)}" value="${esc(manual.puzzel?.[t.id] ?? "")}" aria-label="Puzzelronde ${esc(t.name)}"></td></tr>`).join("")}</table>` : `<p class="mute" style="font-size:14px">De puzzelteams verschijnen hier zodra die ronde is ingedeeld.</p>`}
+        <details style="margin-top:8px"><summary>Bonus of correctie per speler</summary><table class="man">${pl.map(t => `<tr><td>${esc(t.name)}</td><td><input type="number" inputmode="numeric" data-m="bonus" data-t="${esc(t.id)}" value="${esc(manual.bonus?.[t.id] ?? "")}" aria-label="Bonus ${esc(t.name)}"></td></tr>`).join("")}</table></details></div>
       <details><summary>Telefoonlink en opnieuw beginnen</summary>
         <p style="margin:8px 0">Link voor telefoons: <code>${esc(QDB.phoneUrl())}</code> <button class="sm" data-a="copy">Kopieer</button></p>
         <p class="mute" style="font-size:14px">Server: ${esc(QDB.brokers[QDB.broker].name)}. Deze laptop houdt een kopie van de stand bij, voor als de server die kwijtraakt.</p>
-        <div class="btns"><button class="sm" data-a="wipe">Alles wissen (teams, antwoorden, punten)</button><a class="sm" href="${esc(location.pathname)}">Andere quiz openen</a></div></details>`;
+        <div class="btns"><button class="sm" data-a="wipe">Alles wissen (spelers, teams, antwoorden, punten)</button><a class="sm" href="${esc(location.pathname)}">Andere quiz openen</a></div></details>`;
     drawStatus();
   }
   function drawStatus(){
@@ -321,19 +388,28 @@ function boot(){
       s.textContent = status === "verbonden" ? "verbonden" : status === "verbinden" ? "verbinden…" : "geen verbinding";
     }
   }
+  function armed(b){
+    if (b.dataset.armed) return true;
+    b.dataset.armed = 1; const t = b.textContent; b.textContent = "Zeker? Klik nog eens";
+    setTimeout(() => { if (b.isConnected){ delete b.dataset.armed; b.textContent = t; } }, 4000);
+    return false;
+  }
   function panelClick(e){
     const b = e.target.closest("[data-a]"); if (!b) return;
     const a = b.dataset.a, r = b.dataset.r;
     if (a === "next") nextStep();
     else if (a === "welkom" || a === "stand" || a === "eind") setState({ screen:a });
     else if (a === "intro" || a === "ronde") setState({ screen:a, r });
+    else if (a === "cfg"){ openRound.has(r) ? openRound.delete(r) : openRound.add(r); changed(); }
+    else if (a === "form"){
+      const hasPts = Object.keys(scores[r]?.rounds || {}).length || Object.keys(manual[r] || {}).length;
+      if (teamsOf(r).length && hasPts && !armed(b)) return;
+      formTeams(r).then(() => toast("Opnieuw ingedeeld"), e => toast("Lukt niet: " + e.message));
+    }
     else if (a === "up"){ const o = order(), i = o.indexOf(r); if (i > 0){ [o[i-1], o[i]] = [o[i], o[i-1]]; db.doc("quiz/setup").set({ ...setup, order:o }); } }
     else if (a === "off"){ const off = new Set(setup.off || []); off.has(r) ? off.delete(r) : off.add(r); db.doc("quiz/setup").set({ ...setup, off:[...off] }); }
-    else if (a === "delteam" || a === "wipe"){
-      if (!b.dataset.armed){ b.dataset.armed = 1; const t = b.textContent; b.textContent = "Zeker? Klik nog eens"; setTimeout(() => { if (b.isConnected){ delete b.dataset.armed; b.textContent = t; } }, 4000); return; }
-      if (a === "delteam") db.doc("teams/" + b.dataset.t).delete();
-      else wipe();
-    }
+    else if (a === "delplayer"){ if (armed(b)) db.doc("players/" + b.dataset.t).delete(); }
+    else if (a === "wipe"){ if (armed(b)) wipe(); }
     else if (a === "copy") navigator.clipboard?.writeText(QDB.phoneUrl()).then(() => toast("Gekopieerd"), () => toast("Kopiëren lukt niet, selecteer de link"));
   }
   async function wipe(){
@@ -342,6 +418,12 @@ function boot(){
     toast("Alles gewist");
   }
   function panelChange(e){
+    const sel = e.target.closest("select[data-cfg]");
+    if (sel){
+      const r = sel.dataset.r, cur = { ...QUIZ.teamCfg(setup, r), [sel.dataset.cfg]: sel.dataset.cfg === "size" ? +sel.value : sel.value };
+      db.doc("quiz/setup").set({ ...setup, teams:{ ...(setup.teams || {}), [r]:cur } }).then(() => toast(teamsOf(r).length ? "Opgeslagen. Klik op Opnieuw indelen om de teams aan te passen." : "Opgeslagen"));
+      sel.blur(); return;
+    }
     const i = e.target.closest("input[data-m]"); if (!i) return;
     const m = i.dataset.m, v = i.value.trim();
     const cur = { ...(manual[m] || {}) };
@@ -369,7 +451,7 @@ function boot(){
   }
 
   function changed(){
-    if (view === "tv"){ drawTV(); drawPanel($("menuPanel")); }
+    if (view === "tv"){ drawTV(); drawPanel($("menuPanel")); fillLate(); }
     else drawRegie();
   }
   changed();

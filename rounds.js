@@ -1,6 +1,6 @@
-// rounds.js: de rondes van de quiz en de tussenstand, gedeeld door tv, regie en telefoon
+// rounds.js: de rondes, de teamindeling per ronde en de stand per speler.
+// Gedeeld door tv, regie en telefoon.
 (function(){
-// ---------- de rondes ----------
 const ROUNDS = {
   hoofdstad: { name:"Waar ligt de hoofdstad?", kind:"phone", file:"hoofdstad.html", rules:["Je ziet het silhouet van een land.","Tik op je telefoon aan waar volgens jullie de hoofdstad ligt.","Hoe dichterbij, hoe meer punten: maximaal 10."] },
   netniet: { name:"Net niet", kind:"laptop", file:"netniet.html", rules:["Een toplijst: noem één ding dat erin staat.","Plek 1 is 1 punt, de laatste plek de meeste punten.","Maar wie net buiten de lijst valt, krijgt minpunten."] },
@@ -8,31 +8,96 @@ const ROUNDS = {
   puzzel: { name:"Puzzelronde", kind:"laptop", file:"puzzelronde.html", manual:true, rules:["Twaalf woorden, drie verbanden van vier.","Noem de verbanden voordat de tijd op is.","Elk gevonden verband levert punten op."] },
   doormidden: { name:"Nederland doormidden", kind:"phone", file:"doormidden.html", rules:["Trek op je telefoon één rechte lijn door Nederland.","Aan beide kanten moeten evenveel mensen wonen.","Precies 50/50 is 10 punten, elk procent ernaast kost een punt."] },
   letter: { name:"Letterronde", kind:"fysiek", file:"letterronde.html", rules:["Iedereen draagt vier letters: buik, rug en twee schouders.","Spel samen het antwoord, ieder laat één letter zien.","Hoe sneller het woord staat, hoe meer punten."] },
+  opschaal: { name:"Op schaal", kind:"phone", file:"opschaal.html", rules:["Twee dingen, allebei even groot getekend.","Schuif op je telefoon het oranje ding naar zijn echte grootte.","Hoe dichter bij de echte verhouding, hoe meer punten: maximaal 10."] },
   tekenduel: { name:"Tekenduel", kind:"phone", file:"tekenduel.html", rules:["Twee teams tekenen hetzelfde, uit het hoofd.","De tekeningen komen naast elkaar op de tv.","De andere teams stemmen op hun telefoon welke beter is."] }
 };
-const DEFAULT_ORDER = ["hoofdstad","netniet","grafiek","puzzel","doormidden","letter","tekenduel"];
+const DEFAULT_ORDER = ["hoofdstad","netniet","grafiek","opschaal","puzzel","doormidden","letter","tekenduel"];
+// teamgrootte per ronde: 1 = iedereen alleen; how: "random" of "punten" (eerlijk verdeeld op de stand)
+const TEAMS = { hoofdstad:{size:1,how:"random"}, netniet:{size:2,how:"random"}, grafiek:{size:1,how:"random"}, opschaal:{size:2,how:"punten"},
+  puzzel:{size:3,how:"punten"}, doormidden:{size:1,how:"random"}, letter:{size:4,how:"random"}, tekenduel:{size:2,how:"punten"} };
 const KIND = { phone:"Pak je telefoon erbij", laptop:"Op het grote scherm", fysiek:"Iedereen staan!" };
 const KIND_SHORT = { phone:"telefoon", laptop:"laptop", fysiek:"fysiek" };
-const AUTO = ["hoofdstad","netniet","grafiek","doormidden","letter","tekenduel"];
-const MANUAL = [["puzzel","Puzzelronde"],["bonus","Bonus of correctie"]];
+const AUTO = ["hoofdstad","netniet","grafiek","opschaal","doormidden","letter","tekenduel"];
 
+const GROUPNAMES = ["Oliebollen","Vuurpijlen","Knalerwten","Sterretjes","Appelflappen","Champagne","Rotjes","Gourmetters","Aftellers","Klokkenluiders","Nieuwjaarsduikers","Confetti"];
+const COLORS = ["#ff6b4a","#7cc6fe","#ffd23f","#6ee7a8","#c792ff","#ff8fc7","#ffffff","#ff9f1c","#2ec4b6","#b5e48c","#a0a0ff","#f15bb5"];
 const okColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff";
+
 function order(setup){ const o = (setup?.order || []).filter(id => ROUNDS[id]); for (const id of DEFAULT_ORDER) if (!o.includes(id)) o.push(id); return o; }
 function active(setup){ return order(setup).filter(id => !(setup?.off || []).includes(id)); }
-function teamList(teams){ return Object.entries(teams || {}).map(([id,t]) => ({ id, name:String(t?.name || "Team"), color:okColor(t?.color), at:t?.at || 0 })).sort((a,b) => a.at - b.at); }
-function roundTotals(id, scores, manual){
+function teamCfg(setup, id){ const c = { ...TEAMS[id], ...(setup?.teams?.[id] || {}) }; c.size = Math.max(1, Math.min(8, c.size | 0 || 1)); if (c.how !== "punten") c.how = "random"; return c; }
+const sizeLabel = n => n === 1 ? "Iedereen speelt alleen" : n === 2 ? "In tweetallen" : "In teams van " + n;
+const howLabel = h => h === "punten" ? "eerlijk verdeeld op de stand" : "willekeurig ingedeeld";
+
+// spelers: [{id,name,color,at}]
+function playerList(players){ return Object.entries(players || {}).map(([id,t]) => ({ id, name:String(t?.name || "Speler"), color:okColor(t?.color), at:+t?.at || 0 })).sort((a,b) => a.at - b.at); }
+// teams van één ronde: [{id,name,color,at,members:[spelerId],cap}]
+function teamList(teams){ return Object.entries(teams || {}).map(([id,t]) => ({ id, name:String(t?.name || "Team"), color:okColor(t?.color), at:+t?.at || 0, members:Array.isArray(t?.members) ? t.members.map(String) : [id], cap:t?.cap ? String(t.cap) : null })).sort((a,b) => a.at - b.at); }
+
+function shuffle(a){ a = [...a]; for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function nameFor(members, i, players, size){
+  const names = members.map(m => players.find(p => p.id === m)?.name || "?");
+  if (members.length === 1) return names[0];
+  if (members.length <= 2 || (size <= 2 && members.length === 3)) return names.slice(0, -1).join(", ") + " & " + names[names.length - 1];
+  return "Team " + GROUPNAMES[i % GROUPNAMES.length];
+}
+// maak teams voor een ronde. totals: {spelerId: punten}. Geeft [{id, doc}]
+function makeTeams(rid, players, cfg, totals){
+  const ps = playerList(players);
+  if (!ps.length) return [];
+  let k = cfg.size === 1 ? ps.length : Math.max(1, Math.floor(ps.length / cfg.size));
+  if (cfg.size > 2 && ps.length - k * cfg.size >= Math.ceil(cfg.size / 2)) k++;
+  // grotere teams eerst: k teams, de eerste (n % k) krijgen er één extra
+  const cap = Array.from({ length:k }, (_,i) => Math.floor(ps.length / k) + (i < ps.length % k ? 1 : 0));
+  const groups = Array.from({ length:k }, () => []);
+  if (cfg.how === "punten" && k > 1){
+    // sterkste speler eerst, steeds naar het team met de minste punten dat nog plek heeft
+    const sum = Array(k).fill(0);
+    for (const p of shuffle(ps).sort((a,b) => (totals[b.id] || 0) - (totals[a.id] || 0))){
+      let best = -1;
+      for (let i = 0; i < k; i++) if (groups[i].length < cap[i] && (best < 0 || sum[i] < sum[best] || (sum[i] === sum[best] && cap[i] - groups[i].length > cap[best] - groups[best].length))) best = i;
+      groups[best].push(p.id); sum[best] += totals[p.id] || 0;
+    }
+  } else { let i = 0; for (const p of shuffle(ps)){ while (groups[i].length >= cap[i]) i++; groups[i].push(p.id); } }
+  const stamp = Date.now().toString(36).slice(-4);
+  return groups.filter(g => g.length).map((members,i) => {
+    const solo = members.length === 1 && cfg.size === 1;
+    const color = solo ? ps.find(p => p.id === members[0]).color : COLORS[i % COLORS.length];
+    return { id: rid.slice(0,3) + stamp + i, doc: { name:nameFor(members, i, ps, cfg.size), color, at:i + 1, members, cap:members[0] } };
+  });
+}
+// laat een nieuwe speler aansluiten bij een ronde die al teams heeft
+function addLate(rid, teamsArr, player, cfg, players){
+  if (cfg.size === 1 || !teamsArr.length) return { id: rid.slice(0,3) + Date.now().toString(36).slice(-4) + "x", doc:{ name:player.name, color:player.color, at:teamsArr.length + 1, members:[player.id], cap:player.id } };
+  const t = [...teamsArr].sort((a,b) => a.members.length - b.members.length || a.at - b.at)[0];
+  const members = [...t.members, player.id];
+  const ps = playerList(players), i = teamsArr.indexOf(t);
+  return { id:t.id, doc:{ name: t.name.startsWith("Team ") ? t.name : nameFor(members, i, ps, cfg.size), color:t.color, at:t.at, members, cap:t.cap || members[0] } };
+}
+
+// punten per team van een ronde
+function roundTeamTotals(id, scores, manual){
   const tot = {};
-  if (ROUNDS[id]?.manual || id === "bonus"){ for (const [t,v] of Object.entries(manual?.[id] || {})) tot[t] = +v || 0; return tot; }
+  if (ROUNDS[id]?.manual){ for (const [t,v] of Object.entries(manual?.[id] || {})) tot[t] = +v || 0; return tot; }
   for (const r of Object.values(scores?.[id]?.rounds || {})) for (const [t,v] of Object.entries(r?.pts || {})) tot[t] = (tot[t] || 0) + (typeof v === "number" ? v : (+v?.p || 0));
   return tot;
 }
-function standings(teams, setup, scores, manual){
-  const ids = [...active(setup), "bonus"];
-  const per = Object.fromEntries(ids.map(id => [id, roundTotals(id, scores, manual)]));
-  return teamList(teams).map(t => {
-    const parts = ids.map(id => [id, per[id][t.id]]).filter(([,v]) => v);
-    return { ...t, parts, total: parts.reduce((s,[,v]) => s + v, 0) };
+// stand per speler: elke speler krijgt de punten van zijn team in die ronde
+function standings(players, setup, scores, manual, rteams){
+  const ids = active(setup);
+  const per = {};
+  for (const id of ids){
+    const tt = roundTeamTotals(id, scores, manual), m = {};
+    for (const t of teamList(rteams?.[id])) if (tt[t.id]) for (const p of t.members) m[p] = (m[p] || 0) + tt[t.id];
+    per[id] = m;
+  }
+  per.bonus = {}; for (const [p,v] of Object.entries(manual?.bonus || {})) per.bonus[p] = +v || 0;
+  return playerList(players).map(p => {
+    const parts = [...ids, "bonus"].map(id => [id, per[id][p.id]]).filter(([,v]) => v);
+    return { ...p, parts, total: parts.reduce((s,[,v]) => s + v, 0) };
   }).sort((a,b) => b.total - a.total || a.at - b.at);
 }
-window.QUIZ = { ROUNDS, DEFAULT_ORDER, KIND, KIND_SHORT, AUTO, MANUAL, order, active, teamList, standings, okColor };
+const totalsMap = st => Object.fromEntries(st.map(p => [p.id, p.total]));
+
+window.QUIZ = { ROUNDS, DEFAULT_ORDER, KIND, KIND_SHORT, AUTO, TEAMS, COLORS, order, active, teamCfg, sizeLabel, howLabel, playerList, teamList, makeTeams, addLate, standings, totalsMap, okColor };
 })();
