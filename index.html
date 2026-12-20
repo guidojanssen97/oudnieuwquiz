@@ -165,7 +165,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <script src="lib/mqtt.min.js"></script>
 <script src="qdb.js?v=3"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="rounds.js?v=3"></script>
+<script src="rounds.js?v=5"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -236,11 +236,17 @@ function boot(){
     await Promise.all(made.map(t => db.doc(rid + "/teams/" + t.id).set(t.doc)));
     rteams[rid] = Object.fromEntries(made.map(t => [t.id, t.doc]));
   }
-  async function ensureTeams(rid){ if (rid && !Object.keys(rteams[rid] || {}).length && playerList().length) await formTeams(rid); }
+  async function ensureTeams(rid){
+    if (!rid || !playerList().length) return;
+    // geen teams, of alleen oude teams (zonder leden of zonder één van de huidige spelers): opnieuw indelen
+    const docs = Object.values(rteams[rid] || {}), ids = new Set(playerList().map(p => p.id));
+    const real = docs.filter(t => Array.isArray(t?.members) && t.members.some(m => ids.has(String(m))));
+    if (!real.length) await formTeams(rid);
+  }
   // nieuwe spelers tijdens een ronde komen er vanzelf bij (alleen de tv doet dit, om dubbel werk te voorkomen)
   let lateBusy = false;
   async function fillLate(){
-    if (view !== "tv" || lateBusy || !QDB.synced) return;
+    if (view === "speel" || lateBusy || !QDB.synced) return;
     const rid = S.r; if (!rid || !(S.screen === "intro" || S.screen === "ronde")) return;
     const tl = teamsOf(rid); if (!tl.length) return;
     const inTeam = new Set(tl.flatMap(t => t.members));
@@ -438,7 +444,7 @@ function boot(){
   function drawRegie(){
     drawPanel($("regiePanel"));
     const R = ROUNDS[S.r], inRound = (S.screen === "ronde" || S.screen === "intro") && R;
-    if (inRound && R.kind === "phone"){
+    if (inRound && R.kind === "phone" && R.ctrl !== "laptop"){
       $("qmNote").innerHTML = `<b>${esc(R.name)}</b> <span class="mute">· bediening voor de quizmaster (met antwoorden, niet op de tv laten zien)</span>`;
       if (qmFor !== S.r){ qmFor = S.r; $("qmFrame").src = "rondes/" + R.file + QDB.qsFor() + "#quizmaster"; }
       $("qmFrame").classList.remove("hide");
@@ -451,8 +457,9 @@ function boot(){
   }
 
   function changed(){
-    if (view === "tv"){ drawTV(); drawPanel($("menuPanel")); fillLate(); }
+    if (view === "tv"){ drawTV(); drawPanel($("menuPanel")); }
     else drawRegie();
+    fillLate();
   }
   changed();
 }

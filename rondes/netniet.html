@@ -79,7 +79,40 @@ label.use input{width:20px;height:20px;accent-color:var(--gold)}
 </style>
 <script src="../lib/mqtt.min.js"></script>
 <script src="../qdb.js?v=3"></script>
-<style>body.inquiz #rent,body.inquiz #addt{display:none}</style>
+<style>
+body.inquiz #rent,body.inquiz #addt{display:none}
+body:not(.inquiz) #showans{display:none}
+/* in de quiz: alles past op één scherm, zonder scrollen */
+html:has(body.inquiz),body.inquiz{height:100vh;overflow:hidden}
+body.inquiz main{height:calc(100vh - var(--hh,90px));align-items:stretch;padding-bottom:12px}
+body.inquiz section{display:flex;flex-direction:column;min-height:0}
+body.inquiz #qtitle{font-size:clamp(20px,2.6vw,40px)}
+body.inquiz #qrule{margin-bottom:8px}
+body.inquiz #board{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);gap:var(--gap,6px)}
+body.inquiz #board li{min-height:0}
+body.inquiz .row{min-height:0;height:100%;font-size:var(--fs,20px);padding-block:0}
+body.inquiz .row .n{min-height:0;height:90%}
+body.inquiz .row .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.inquiz .row .t small{display:inline;margin-left:.7em;font-size:.6em}
+body.inquiz .sep{margin:0;font-size:min(var(--fs,20px),20px)}
+body.inquiz #src{margin:6px 0 0}
+body.inquiz .side{overflow:auto;max-height:100%}
+#answers{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ans{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);font:700 clamp(14px,1.3vw,21px)/1.2 Archivo,sans-serif}
+.ans i{width:12px;height:12px;border-radius:50%;flex:none}
+.ans .tx{font-weight:900}
+.ans .pt{font:900 1.15em Archivo,sans-serif;min-width:2em;text-align:center;padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.25)}
+.ans.hit{background:var(--gold);color:var(--gink);border-color:var(--gold)}
+.ans.trap{background:var(--red);color:var(--rink);border-color:var(--red)}
+.ans.wait{opacity:.55}
+.said{display:block;color:var(--ink);font-weight:600}
+/* telefoon */
+#phone{max-width:520px;margin:0 auto;padding:16px;display:grid;gap:14px}
+[hidden]{display:none!important}
+#phone h2{font:900 26px/1.1 Archivo,sans-serif;margin:0}
+#phone input{font-size:18px;min-height:52px}
+#phone button{min-height:52px;font-size:18px}
+</style>
 </head>
 <body>
 <header>
@@ -99,6 +132,7 @@ label.use input{width:20px;height:20px;accent-color:var(--gold)}
     <p id="qrule"></p>
     <ol id="board"></ol>
     <p id="src"></p>
+    <div id="answers" hidden></div>
   </section>
   <aside class="side">
     <div class="box">
@@ -106,8 +140,9 @@ label.use input{width:20px;height:20px;accent-color:var(--gold)}
         <button id="step" class="pri">Onthul volgende</button>
         <button id="all">Alles</button>
         <button id="hide">Verberg</button>
+        <button id="showans">Toon antwoorden</button>
       </div>
-      <p class="help"><kbd>Spatie</kbd> onthult eerst de valkuilen, daarna de lijst van onder naar boven. Klik op een plek om alleen die te tonen. <kbd>←</kbd> <kbd>→</kbd> wisselt van vraag, <kbd>T</kbd> verbergt dit paneel.</p>
+      <p class="help"><kbd>Spatie</kbd> onthult de lijst van plek 1 naar beneden, daarna de net-niet-plekken. Klik op een plek om alleen die te tonen. <kbd>←</kbd> <kbd>→</kbd> wisselt van vraag, <kbd>T</kbd> verbergt dit paneel.</p>
     </div>
     <div class="box">
       <h2>Teams</h2>
@@ -117,6 +152,11 @@ label.use input{width:20px;height:20px;accent-color:var(--gold)}
     </div>
   </aside>
 </main>
+
+<div id="phone" hidden>
+  <div style="display:flex;justify-content:space-between;align-items:center"><h1 style="font-size:24px">Net <span>niet</span></h1><b id="phT"></b></div>
+  <div id="phBody"></div>
+</div>
 
 <div class="ov" id="ed" role="dialog" aria-modal="true" aria-labelledby="edh">
   <div class="dbox">
@@ -175,11 +215,12 @@ const split=l=>{const i=l.indexOf("|");return i<0?[l.trim(),""]:[l.slice(0,i).tr
 const Q=()=>S.qs[S.cur];
 // rows of a question: list items l0.., traps t0..
 function rows(q){return[...q.lijst.map((x,i)=>({id:"l"+i,x,pts:i+1,trap:false,n:i+1})),...q.netniet.map((x,i)=>({id:"t"+i,x,pts:-Math.abs(+q.min||0),trap:true,n:q.lijst.length+i+1}))]}
-function order(q){const r=rows(q);return[...r.filter(x=>x.trap).reverse(),...r.filter(x=>!x.trap).reverse()].map(x=>x.id)}
+function order(q){const r=rows(q);return[...r.filter(x=>!x.trap),...r.filter(x=>x.trap)].map(x=>x.id)}
 const revd=()=>S.rev[S.cur]||(S.rev[S.cur]=[]);
 function ptsOf(qi,v){const q=S.qs[qi];if(!q||!v||v==="-")return 0;if(v==="x")return 0;const r=rows(q).find(r=>r.id===v);return r?r.pts:0}
 let QT=null;const K=i=>QT?QT[i].id:i,TN=()=>QT?QT.map(t=>t.name):S.teams;
-function total(t){let s=0;for(const qi in S.ans){const v=S.ans[qi]?.[t];if(S.qs[qi]&&!S.qs[qi].uit)s+=ptsOf(qi,v)}return s}
+const seen=(qi,v)=>!QT||(S.rev[qi]||[]).includes(v);
+function total(t){let s=0;for(const qi in S.ans){const v=S.ans[qi]?.[t];if(S.qs[qi]&&!S.qs[qi].uit&&seen(qi,v))s+=ptsOf(qi,v)}return s}
 const act=()=>S.qs.map((q,i)=>i).filter(i=>!S.qs[i].uit);
 function fix(){const a=act();if(!a.length||a.includes(S.cur))return;S.cur=a.find(i=>i>S.cur)??a[a.length-1]}
 const sg=n=>n>0?"+"+n:n<0?"−"+Math.abs(n):"0";
@@ -203,19 +244,19 @@ function render(){
   // teams
   const opts=r.filter(x=>rv.includes(x.id));
   const a=S.ans[S.cur]||{};
-  $("teams").innerHTML=TN().map((t,i)=>{const v=a[K(i)]||"-",p=ptsOf(S.cur,v),tot=total(K(i));
+  $("teams").innerHTML=TN().map((t,i)=>{const v=a[K(i)]||"-",p=seen(S.cur,v)?ptsOf(S.cur,v):0,tot=total(K(i));
     return`<div class="team"><b>${esc(t)}</b><span class="tot ${tot<0?"neg":""}">${tot}</span>
-    <select data-t="${K(i)}" aria-label="Antwoord van ${esc(t)}"><option value="-">Nog niet ingevuld</option>${opts.map(x=>`<option value="${x.id}"${v===x.id?" selected":""}>${x.n}. ${esc(split(x.x)[0])} (${sg(x.pts)})</option>`).join("")}<option value="x"${v==="x"?" selected":""}>Staat er niet in (0)</option>${v!=="-"&&v!=="x"&&!opts.some(o=>o.id===v)?`<option value="${v}" selected>Plek ${(rows(q).find(o=>o.id===v)||{}).n} (verborgen)</option>`:""}</select>
-    <span class="pts">Deze vraag: <span class="${p>0?"pos":p<0?"neg":""}">${sg(p)}</span></span></div>`}).join("");
+    <select data-t="${K(i)}" aria-label="Antwoord van ${esc(t)}"><option value="-">Nog niet ingevuld</option>${opts.map(x=>`<option value="${x.id}"${v===x.id?" selected":""}>${x.n}. ${esc(split(x.x)[0])} (${sg(x.pts)})</option>`).join("")}<option value="x"${v==="x"?" selected":""}>Staat er niet in (0)</option>${v!=="-"&&v!=="x"&&!opts.some(o=>o.id===v)?`<option value="${v}" selected>Gevonden in de lijst (nog verborgen)</option>`:""}</select>
+    <span class="pts">${QT?window.saidBy?.(K(i))||"":""}Deze vraag: <span class="${p>0?"pos":p<0?"neg":""}">${sg(p)}</span></span></div>`}).join("");
   document.body.classList.toggle("tv",!!S.tv);
   $("tvb").textContent=S.tv?"Paneel tonen":"Tv-weergave";
-  save();window.pushScores?.();
+  save();window.quizHook?.();
 }
 function toggle(id){const rv=revd(),i=rv.indexOf(id);i<0?rv.push(id):rv.splice(i,1);render()}
 function step(){const rv=revd(),nx=order(Q()).find(id=>!rv.includes(id));if(nx){rv.push(nx);render()}}
 function go(d){const a=act(),i=a.indexOf(S.cur);if(i<0)return;S.cur=a[Math.max(0,Math.min(a.length-1,i+d))];render()}
 $("board").addEventListener("click",e=>{const b=e.target.closest(".row");if(b)toggle(b.dataset.id)});
-$("teams").addEventListener("change",e=>{const s=e.target.closest("select");if(!s)return;(S.ans[S.cur]||(S.ans[S.cur]={}))[s.dataset.t]=s.value;render()});
+$("teams").addEventListener("change",e=>{const s=e.target.closest("select");if(!s)return;(S.ans[S.cur]||(S.ans[S.cur]={}))[s.dataset.t]=s.value;(S.man||(S.man={}))[S.cur+":"+s.dataset.t]=1;render()});
 $("step").onclick=()=>{if(act().length)step()};
 $("all").onclick=()=>{if(!act().length)return;S.rev[S.cur]=order(Q());render()};
 $("hide").onclick=()=>{S.rev[S.cur]=[];render()};
@@ -277,25 +318,96 @@ function start(d){S=(d&&Array.isArray(d.qs)&&d.qs.length?d:null)||load()||fresh(
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 {
-// Alleen in de samengevoegde quiz: teams komen van de telefoons, punten gaan naar de tussenstand
-let qdb=null,last="";
-window.pushScores=()=>{
+// Alleen in de samengevoegde quiz: teams komen van de telefoons, antwoorden ook, punten gaan naar de tussenstand
+const PHONE=location.hash==="#team";
+let qdb=null,last="",A={},lastState="";
+const N=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g," en ").replace(/[^a-z0-9]+/g," ").trim();
+function lev(a,b){if(a===b)return 0;if(Math.abs(a.length-b.length)>2)return 9;let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
+function cands(x){const nm=split(x)[0],o=new Set([nm,nm.replace(/\(.*?\)/g,"")]);for(const part of nm.split(/\s+[–-]\s+|\s*\/\s*|,\s*/))o.add(part);return[...o].map(N).filter(Boolean)}
+// antwoord van een team vergelijken met de lijst en de net-niet-plekken
+function match(q,text){const g=N(text);if(!g)return"x";let best=null,bd=9;
+  for(const r of rows(q))for(const c of cands(r.x)){if(c===g)return r.id;const tol=c.length>=8?2:c.length>=5?1:0,d=lev(c,g);if(d<=tol&&d<bd){bd=d;best=r.id}}
+  if(best)return best;
+  if(g.length>=4)for(const r of rows(q))for(const c of cands(r.x))if(c.split(" ").includes(g)||(g.length>=6&&c.includes(g)))return r.id;
+  return"x"}
+const key=()=>"k"+S.cur+"_"+(Q()?.id||"");
+const phase=()=>(S.qph||{})[S.cur]||"open";
+window.saidBy=t=>{const a=A[t];return a&&a.key===key()?`<span class="said">“${esc(a.text)}”</span>`:""};
+function autoMatch(){
+  if(!QT||!Q())return false;let ch=false;const k=key(),qi=S.cur;
+  for(const t of QT){const a=A[t.id];if(!a||a.key!==k||(S.man||{})[qi+":"+t.id])continue;const v=match(Q(),a.text);if((S.ans[qi]||{})[t.id]!==v){(S.ans[qi]||(S.ans[qi]={}))[t.id]=v;ch=true}}
+  if(phase()==="open"&&QT.length&&QT.every(t=>A[t.id]?.key===k)){(S.qph||(S.qph={}))[S.cur]="show";ch=true}
+  return ch}
+function drawAnswers(){
+  const el=$("answers");if(!QT||!Q()){el.hidden=true;return}
+  el.hidden=false;const k=key(),rv=revd(),ph=phase(),all=order(Q()).every(id=>rv.includes(id));
+  el.innerHTML=QT.map(t=>{const a=A[t.id],has=a&&a.key===k,v=(S.ans[S.cur]||{})[t.id];
+    if(ph==="open")return`<div class="ans${has?"":" wait"}"><i style="background:${esc(t.color)}"></i>${esc(t.name)}<span class="pt">${has?"✓":"…"}</span></div>`;
+    const shown=v&&v!=="-"&&v!=="x"&&rv.includes(v),p=shown?ptsOf(S.cur,v):0,trap=shown&&p<0;
+    const badge=!has&&!(v&&v!=="-")?"—":shown?sg(p):all||v==="x"&&all?"0":"?";
+    return`<div class="ans${shown?(trap?" trap":" hit"):""}"><i style="background:${esc(t.color)}"></i>${esc(t.name)}<span class="tx">${has?"“"+esc(a.text)+"”":"geen antwoord"}</span><span class="pt">${badge}</span></div>`}).join("");
+  $("showans").textContent=ph==="open"?"Toon antwoorden":"Antwoorden verbergen"}
+function fit(){
+  if(!document.body.classList.contains("inquiz")||PHONE)return;
+  document.documentElement.style.setProperty("--hh",(document.querySelector("header").offsetHeight+4)+"px");
+  const b=$("board"),n=b.children.length||1,h=b.clientHeight/n;
+  document.documentElement.style.setProperty("--fs",Math.max(12,Math.min(28,h*0.5))+"px");
+  document.documentElement.style.setProperty("--gap",Math.max(2,Math.min(8,h*0.12))+"px")}
+addEventListener("resize",fit);
+function publish(){
+  if(!qdb||!Q())return;const q=Q();
+  const st={key:key(),titel:q.titel,vraag:q.vraag,phase:phase()};const sig=JSON.stringify(st);if(sig===lastState)return;lastState=sig;
+  qdb.doc("game/state").set(st).catch(()=>{lastState=""})}
+function pushScores(){
   if(!qdb||!QT)return;
   const rounds={};
   for(const qi in S.ans){const q=S.qs[qi];if(!q||q.uit)continue;const pts={};
-    for(const t of QT){const v=S.ans[qi]?.[t.id];if(v&&v!=="-")pts[t.id]={p:ptsOf(qi,v)}}
+    for(const t of QT){const v=S.ans[qi]?.[t.id];if(v&&v!=="-"&&seen(qi,v))pts[t.id]={p:ptsOf(qi,v)}}
     if(Object.keys(pts).length)rounds["q"+qi]={pts}}
   const sig=JSON.stringify(rounds);if(sig===last)return;last=sig;
-  qdb.doc("game/scores").set({rounds}).catch(()=>{last=""});
-};
-if(QDB.room){
-  document.body.classList.add("inquiz");
+  qdb.doc("game/scores").set({rounds}).catch(()=>{last=""})}
+let hookBusy=false;
+window.quizHook=()=>{if(PHONE||hookBusy)return;hookBusy=true;let again=false;try{again=autoMatch();if(again)save()}finally{hookBusy=false}if(again){render();return}drawAnswers();publish();pushScores();fit()};
+$("showans").onclick=()=>{(S.qph||(S.qph={}))[S.cur]=phase()==="open"?"show":"open";render()};
+
+// ---------- telefoon ----------
+function phone(){
+  document.querySelector("header").hidden=true;document.querySelector("main").hidden=true;$("none").hidden=true;$("phone").hidden=false;
+  const me=(()=>{try{return JSON.parse(localStorage.getItem(QDB.key("current")))}catch{return null}})();
+  let st=null,mine=null,teams={},editing=false;
+  const draw=()=>{
+    const t=teams[me];$("phT").textContent=t?t.name:"";
+    const B=$("phBody");
+    if(!t){B.innerHTML=`<p class="help">Kijk naar het scherm. Je team speelt mee op een andere telefoon.</p>`;return}
+    if(!st){B.innerHTML=`<h2>Wacht op de eerste vraag</h2>`;return}
+    const has=mine&&mine.key===st.key;
+    if(st.phase!=="open"){B.innerHTML=`<h2>${esc(st.titel)}</h2><p class="help">De antwoorden staan op het scherm.</p>${has?`<p style="font-size:20px">Jullie antwoord: <b>“${esc(mine.text)}”</b></p>`:`<p>Geen antwoord ingestuurd.</p>`}`;return}
+    if(editing&&document.activeElement===$("phIn"))return;
+    B.innerHTML=`<h2>${esc(st.titel)}</h2><p class="help" style="font-size:16px">${esc(st.vraag||"")} Noem één ding uit de lijst.</p>
+      <input id="phIn" maxlength="60" autocomplete="off" enterkeyhint="send" placeholder="Jullie antwoord" value="${has?esc(mine.text):""}">
+      <button class="pri" id="phGo">${has?"Wijzig antwoord":"Verstuur"}</button>
+      <p class="help" id="phMsg">${has?"Verstuurd: “"+esc(mine.text)+"”. Je kunt het nog wijzigen tot alle antwoorden op het scherm staan.":"Spelfouten zijn niet erg: de quizmaster kijkt mee."}</p>`;
+    const go=async()=>{const v=$("phIn").value.trim().slice(0,60);if(!v){$("phIn").focus();return}$("phGo").disabled=true;editing=false;
+      try{await qdb.doc("answers/"+me).set({key:st.key,text:v,at:Date.now()});mine={key:st.key,text:v};draw()}catch(e){$("phMsg").textContent="Versturen lukte niet: "+e.message;$("phGo").disabled=false}};
+    $("phGo").onclick=go;$("phIn").addEventListener("keydown",e=>{if(e.key==="Enter")go()});$("phIn").addEventListener("input",()=>editing=true)};
+  draw();
   QDB.open("netniet").then(db=>{qdb=db;
+    db.doc("game/state").onSnapshot(s=>{st=s.exists?s.data():null;draw()});
+    db.collection("teams").onSnapshot(s=>{teams={};for(const d of s.docs)teams[d.id]=d.data();draw()});
+    if(me)db.doc("answers/"+me).onSnapshot(s=>{if(s.exists)mine=s.data();draw()});
+  }).catch(()=>{$("phBody").textContent="Geen verbinding met de quizserver."});
+}
+
+if(QDB.room){
+  if(!PHONE)document.body.classList.add("inquiz");
+  if(PHONE)phone();
+  else QDB.open("netniet").then(db=>{qdb=db;
     db.collection("teams").onSnapshot(s=>{
-      QT=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0)).map(t=>({id:t.id,name:String(t.name||"Team")}));
+      QT=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0)).map(t=>({id:t.id,name:String(t.name||"Team"),color:/^#[0-9a-f]{6}$/i.test(t.color)?t.color:"#ffffff"}));
       if(!QT.length)QT=null;
       render();
     });
+    db.collection("answers").onSnapshot(s=>{A={};for(const d of s.docs){const v=d.data();if(v&&typeof v.text==="string")A[d.id]={key:String(v.key),text:v.text.slice(0,60)}}render()});
   }).catch(()=>{});
 }
 }

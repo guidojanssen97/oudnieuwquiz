@@ -2,8 +2,8 @@
 // Gedeeld door tv, regie en telefoon.
 (function(){
 const ROUNDS = {
-  hoofdstad: { name:"Waar ligt de hoofdstad?", kind:"phone", file:"hoofdstad.html", rules:["Je ziet het silhouet van een land.","Tik op je telefoon aan waar volgens jullie de hoofdstad ligt.","Hoe dichterbij, hoe meer punten: maximaal 10."] },
-  netniet: { name:"Net niet", kind:"laptop", file:"netniet.html", rules:["Een toplijst: noem één ding dat erin staat.","Plek 1 is 1 punt, de laatste plek de meeste punten.","Maar wie net buiten de lijst valt, krijgt minpunten."] },
+  hoofdstad: { name:"Waar ligt de hoofdstad?", kind:"phone", file:"hoofdstad.html", rules:["Je ziet het silhouet van een land. Raad eerst welk land het is: goed is 5 punten.","Daarna zie je meteen het goede land en tik je aan waar de hoofdstad ligt.","Hoe dichterbij, hoe meer punten: maximaal 10."] },
+  netniet: { name:"Net niet", kind:"phone", ctrl:"laptop", file:"netniet.html", rules:["Een toplijst: typ op je telefoon één ding dat erin staat.","Plek 1 is 1 punt, de laatste plek de meeste punten.","Maar wie net buiten de lijst valt, krijgt minpunten."] },
   grafiek: { name:"Teken de grafiek", kind:"phone", file:"grafiek.html", rules:["Het begin van een grafiek staat er al.","Teken op je telefoon hoe het verder ging.","Hoe dichter bij de echte lijn, hoe meer punten: maximaal 10."] },
   puzzel: { name:"Puzzelronde", kind:"laptop", file:"puzzelronde.html", manual:true, rules:["Twaalf woorden, drie verbanden van vier.","Noem de verbanden voordat de tijd op is.","Elk gevonden verband levert punten op."] },
   doormidden: { name:"Nederland doormidden", kind:"phone", file:"doormidden.html", rules:["Trek op je telefoon één rechte lijn door Nederland.","Aan beide kanten moeten evenveel mensen wonen.","Precies 50/50 is 10 punten, elk procent ernaast kost een punt."] },
@@ -68,7 +68,7 @@ function makeTeams(rid, players, cfg, totals){
 }
 // laat een nieuwe speler aansluiten bij een ronde die al teams heeft
 function addLate(rid, teamsArr, player, cfg, players){
-  if (cfg.size === 1 || !teamsArr.length) return { id: rid.slice(0,3) + Date.now().toString(36).slice(-4) + "x", doc:{ name:player.name, color:player.color, at:teamsArr.length + 1, members:[player.id], cap:player.id } };
+  if (cfg.size === 1 || !teamsArr.length) return { id: rid.slice(0,3) + "_" + player.id, doc:{ name:player.name, color:player.color, at:teamsArr.length + 1, members:[player.id], cap:player.id } };
   const t = [...teamsArr].sort((a,b) => a.members.length - b.members.length || a.at - b.at)[0];
   const members = [...t.members, player.id];
   const ps = playerList(players), i = teamsArr.indexOf(t);
