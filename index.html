@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Oud en nieuw quiz</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&family=Pacifico&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#3b0d1e;--bg2:#2a0815;--bg3:#4a1528;--ink:#fff7ea;--mute:#e8c9c9;--acc:#ff6b4a;--sky:#7cc6fe;--gold:#ffd23f;--line:rgba(255,247,234,.18)}
+:root{color-scheme:dark;--bg:#0b1630;--bg2:#081126;--bg3:#16284d;--ink:#fff7ea;--mute:#c9d4ea;--acc:#ff4d5e;--sky:#7cc6fe;--gold:#ffcf3f;--pine:#2f9e6f;--line:rgba(255,247,234,.18)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:radial-gradient(ellipse 90% 60% at 50% -15%,#24467f 0%,transparent 62%),radial-gradient(ellipse 55% 45% at 105% 105%,rgba(255,77,94,.2),transparent 70%),radial-gradient(ellipse 50% 40% at -5% 100%,rgba(47,158,111,.22),transparent 70%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.big{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
 button,select,input{font:inherit;font-size:16px;color:inherit}
 button{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:transparent;cursor:pointer;font-weight:600}
@@ -99,12 +99,32 @@ code{overflow-wrap:anywhere}
 .winner{font-size:clamp(26px,3vw,54px);color:var(--gold);font-weight:800}
 .empty{font-size:clamp(20px,2vw,32px)}
 
+/* feestelijk */
+.shine{background:linear-gradient(100deg,#fff7ea 0%,#fff7ea 38%,#ffcf3f 46%,#fff 50%,#ffcf3f 54%,#fff7ea 62%,#fff7ea 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{from{background-position:120% 0}to{background-position:-130% 0}}
+.yrs{display:flex;align-items:baseline;gap:.35em;margin-top:.15em;font-size:.55em}
+.yrs .old{color:var(--mute);opacity:.6;text-decoration:line-through;text-decoration-color:var(--acc);text-decoration-thickness:.08em;font-size:.6em}
+.yrs .ar{color:var(--mute);font-size:.5em}
+.yrs .new{color:var(--gold);text-shadow:0 0 .35em rgba(255,207,63,.55);animation:glow 2.4s ease-in-out infinite alternate}
+@keyframes glow{from{text-shadow:0 0 .15em rgba(255,207,63,.35)}to{text-shadow:0 0 .5em rgba(255,207,63,.8),0 0 1.2em rgba(255,77,94,.35)}}
+.tagline{font-family:Pacifico,cursive;color:var(--acc);font-size:clamp(22px,2.6vw,46px);margin:2vh 0 0;transform:rotate(-3deg);transform-origin:left;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.welkom .join{box-shadow:0 0 0 6px rgba(255,207,63,.35),0 0 0 12px rgba(230,57,70,.25),0 30px 80px rgba(0,0,0,.45);position:relative}
+.welkom .join::before{content:"";position:absolute;left:50%;top:-22px;width:46px;height:30px;margin-left:-23px;background:radial-gradient(circle at 30% 60%,#e63946 0 9px,transparent 10px),radial-gradient(circle at 70% 60%,#e63946 0 9px,transparent 10px),radial-gradient(circle at 50% 70%,#b81d2b 0 6px,transparent 7px)}
+.intro .nr{display:inline-flex;align-self:flex-start;align-items:center;gap:.5em;padding:.25em .8em .25em .35em;border-radius:999px;background:rgba(255,207,63,.12);border:1px solid rgba(255,207,63,.35)}
+.intro .nr::before{content:"";width:1.1em;height:1.1em;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6 0 18%,transparent 20%),radial-gradient(circle,#ff4d5e,#a3162a);box-shadow:0 0 .5em rgba(255,77,94,.6)}
+.intro h1{text-shadow:0 6px 0 rgba(0,0,0,.25)}
+.srow.top .nm::before{content:"👑 "}
+.winner::before{content:"🏆 "}
+.stand h1,.intro h1{position:relative}
+.kr{border:1px solid rgba(255,207,63,.25);background:linear-gradient(90deg,rgba(255,207,63,.12),rgba(255,255,255,.04))}
+#start h1 .yr{display:block}
+
 /* menu en regie */
 #menuBtn{position:fixed;top:8px;right:8px;z-index:20;opacity:.15;transition:opacity .2s;background:var(--bg2);min-height:36px;padding:0 14px;font-size:14px}
 #tv.moved #menuBtn,#menuBtn:hover,#menuBtn:focus-visible{opacity:.95}
 #menu{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);z-index:30;background:var(--bg2);border-left:1px solid var(--line);overflow:auto;padding:18px 20px 40px;box-shadow:-20px 0 60px rgba(0,0,0,.4)}
 /* regie: twee kolommen die elk zelf scrollen, zodat de rondes altijd in beeld blijven */
-#regie{max-width:1400px;margin:0 auto;padding:12px 16px;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
+#regie{max-width:1400px;margin:0 auto;padding:28px 16px 12px;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
 #regie .cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:20px}
 #regiePanel{overflow:auto;min-height:0;padding-right:6px;align-content:start}
 #qmWrap{background:var(--bg2);border-radius:16px;overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
@@ -183,6 +203,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <script src="qdb.js?v=3"></script>
 <script src="lib/qrcode.min.js"></script>
 <script src="rounds.js?v=7"></script>
+<script src="feest.js?v=1"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -345,6 +366,7 @@ function boot(){
 
   function drawTV(){
     const inRound = S.screen === "ronde" && ROUNDS[S.r];
+    window.FEEST?.scene(inRound ? "ronde" : S.screen);
     if (inRound){
       if (frameFor !== S.r){ frameFor = S.r; $("frame").src = "rondes/" + ROUNDS[S.r].file + QDB.qsFor() + (ROUNDS[S.r].kind === "phone" ? "#tv" : ""); }
       $("frame").classList.remove("hide"); $("screen").classList.add("hide");
@@ -358,7 +380,7 @@ function boot(){
     const sc = $("screen");
     if (S.screen === "welkom"){
       const url = QDB.phoneUrl();
-      sc.innerHTML = sparks() + `<div class="welkom"><div><h1>Oud en nieuw quiz<span class="yr">2026 → 2027</span></h1>
+      sc.innerHTML = sparks() + `<div class="welkom"><div><h1><span class="shine">Oud en nieuw quiz</span><span class="yrs"><span class="old">2026</span><span class="ar">→</span><span class="new">2027</span></span></h1><p class="tagline">Proost op het nieuwe jaar!</p>
         <div class="chips">${playerList().map(p => chip(p, "pop")).join("") || `<span class="mute empty">Nog niemand. Scan de QR-code om mee te doen.</span>`}</div></div>
         <div class="join"><div id="qr"></div><b>Scan en doe mee</b><code>${esc(url)}</code></div></div>`;
       try { new QRCode($("qr"), { text:url, width:360, height:360, correctLevel:QRCode.CorrectLevel.M }); } catch {}
@@ -404,7 +426,7 @@ function boot(){
       <div class="ph"><span class="dot" id="${el.id}Dot"></span><span>Quizcode</span><span class="code">${esc(room)}</span><span class="mute" id="${el.id}St"></span></div>
       <div class="nowbox"><span class="lbl">Nu op de tv</span><b>${esc(nowLabel())}</b>
         <div class="btns" style="margin-top:6px"><button class="pri" data-a="next" ${nextLabel() ? "" : "disabled"}>Volgende: ${esc(nextLabel() || "klaar")} →</button></div>
-        <p class="flow">De oranje knop zet de quiz één stap verder: uitleg → ronde → einde ronde → tussenstand → volgende ronde. De vragen van een ronde start je rechts, in de bediening van die ronde.</p></div>
+        <p class="flow">De rode knop zet de quiz één stap verder: uitleg → ronde → einde ronde → tussenstand → volgende ronde. De vragen van een ronde start je rechts, in de bediening van die ronde.</p></div>
       <div class="btns"><button class="sm" data-a="welkom">Welkom + QR</button><button class="sm" data-a="stand">Tussenstand</button><button class="sm" data-a="eind">Eindstand</button>
         ${view === "regie" ? "" : `<a class="sm" href="${esc(regieUrl)}" target="_blank" rel="noopener" style="align-self:center">Regie in apart venster</a>`}</div>
       <div><h3>Rondes</h3><ol class="rl">${o.map(id => { const R = ROUNDS[id], off = (setup.off || []).includes(id), cur = S.r === id && (S.screen === "intro" || S.screen === "ronde" || S.screen === "klaar"), cfg = QUIZ.teamCfg(setup, id), tl = teamsOf(id);
@@ -486,14 +508,14 @@ function boot(){
     drawPanel($("regiePanel"));
     const R = ROUNDS[S.r], inRound = (S.screen === "ronde" || S.screen === "intro") && R;
     if (inRound){ // elke ronde wordt vanaf hier bediend; de tv toont alleen het beeld
-      $("qmNote").innerHTML = `<b>Bediening: ${esc(R.name)}</b> <span class="mute">· ${S.screen === "intro" ? "de tv toont nu de uitleg. Klik links op de oranje knop om de ronde te beginnen; daarna start je hier de vragen." : "start en onthul hier de vragen. Klik links op de oranje knop als de ronde klaar is."}${R.kind === "phone" || R.manual ? " Niet op de tv laten zien: hier staan de antwoorden." : ""}</span>`;
+      $("qmNote").innerHTML = `<b>Bediening: ${esc(R.name)}</b> <span class="mute">· ${S.screen === "intro" ? "de tv toont nu de uitleg. Klik links op de rode knop om de ronde te beginnen; daarna start je hier de vragen." : "start en onthul hier de vragen. Klik links op de rode knop als de ronde klaar is."}${R.kind === "phone" || R.manual ? " Niet op de tv laten zien: hier staan de antwoorden." : ""}</span>`;
       if (qmFor !== S.r){ qmFor = S.r; $("qmFrame").src = "rondes/" + R.file + QDB.qsFor() + "#quizmaster"; if (S.screen === "ronde") regieTab("bediening"); }
       $("qmFrame").classList.remove("hide");
     } else {
       $("qmFrame").classList.add("hide");
       if (qmFor){ $("qmFrame").src = "about:blank"; qmFor = null; }
       $("qmNote").innerHTML = inRound ? `<b>${esc(R.name)}</b><p class="mute">Deze ronde bedien je op de laptop bij de tv: klik in het scherm en gebruik spatie en de pijltjestoetsen. Met H verberg je de knoppen.</p>`
-        : `<p class="mute">Kies een ronde of druk op de oranje knop. Tijdens een telefoonronde verschijnt hier de bediening met antwoorden, handig op een tweede scherm of tablet.</p>`;
+        : `<p class="mute">Kies een ronde of druk op de rode knop. Tijdens een telefoonronde verschijnt hier de bediening met antwoorden, handig op een tweede scherm of tablet.</p>`;
     }
   }
 
