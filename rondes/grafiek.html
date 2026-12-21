@@ -137,7 +137,7 @@ svg.chart{display:block;width:100%;height:100%;touch-action:none;user-select:non
   </aside>
   <div id="ctrl">
     <select id="pick" aria-label="Vraag kiezen"></select>
-    <label>Tijd <select id="dur"><option value="0">geen</option><option value="30">30 s</option><option value="45" selected>45 s</option><option value="60">60 s</option><option value="90">90 s</option></select></label>
+    <label hidden>Tijd <select id="dur"><option value="0" selected>geen</option></select></label>
     <button class="pri" id="bStart">Start vraag</button>
     <button id="bStop">Stop invoer</button>
     <button class="pri" id="bReveal">Onthul</button>
@@ -194,7 +194,7 @@ svg.chart{display:block;width:100%;height:100%;touch-action:none;user-select:non
     <div id="phBar"><span id="phInfo">Teken met je vinger van links naar rechts</span><span id="phTimer" class="big" style="color:var(--acc);font-size:30px"></span></div>
     <div id="phChart"></div>
     <div id="phBtns"><button id="bClear">Opnieuw</button><button class="pri" id="bSend" disabled style="min-height:56px;font-size:19px">Verstuur</button></div>
-    <p class="mute" id="sendNote" style="text-align:center;margin:4px 0 0">Je kunt je lijn aanpassen en opnieuw versturen tot de tijd om is.</p>
+    <p class="mute" id="sendNote" style="text-align:center;margin:4px 0 0">Je kunt je lijn aanpassen en opnieuw versturen tot de quizmaster de invoer stopt.</p>
   </div>
   <p id="phErr" class="mute" style="text-align:center"></p>
 </div>
@@ -680,7 +680,7 @@ function renderTeam(){
   show("phWait"); lineFor = null;
   let big = "Wacht op de volgende grafiek", small = "Kijk naar het tv-scherm.", res = "";
   const a = answers[myId], mine = q && a && a.qn === S.qn && Array.isArray(a.ys);
-  if (S.phase === "closed"){ big = "Tijd om!"; small = mine ? "Jullie lijn is binnen. Even wachten op de onthulling." : "Helaas, geen lijn ingestuurd."; }
+  if (S.phase === "closed"){ big = "Invoer gesloten"; small = mine ? "Jullie lijn is binnen. Even wachten op de onthulling." : "Helaas, geen lijn ingestuurd."; }
   if (S.phase === "reveal" && q){
     const rd = (scores.rounds || {})["q" + S.qn]?.pts?.[myId];
     big = rd ? `+${rd.p} punten` : "Geen punten";
@@ -699,6 +699,6 @@ try { if (mode === "tv") initTV(); else initTeam(); } catch (e) { console.error(
 connect();
 }
 </script>
-<script src="../feest.js?v=2"></script>
+<script src="../feest.js?v=3"></script>
 </body>
 </html>

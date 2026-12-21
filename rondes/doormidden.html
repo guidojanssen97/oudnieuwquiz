@@ -121,7 +121,7 @@ svg.map{display:block;width:100%;height:100%}
     <select id="variant" aria-label="Vorm"></select>
     <select id="measure" aria-label="Wat telt"><option value="pop">Inwoners</option><option value="area">Oppervlakte</option></select>
     <select id="target" aria-label="Verhouding"></select>
-    <label>Tijd <select id="dur"><option value="0">geen</option><option value="30">30 s</option><option value="45">45 s</option><option value="60" selected>60 s</option><option value="90">90 s</option></select></label>
+    <label hidden>Tijd <select id="dur"><option value="0" selected>geen</option></select></label>
     <label><input type="checkbox" id="showProv"> Provinciegrenzen</label>
     <button class="pri" id="bStart">Start vraag</button>
     <button id="bStop">Stop invoer</button>
@@ -152,7 +152,7 @@ svg.map{display:block;width:100%;height:100%}
     <div id="phBar"><span id="phInfo"></span><span id="phTimer" class="big" style="color:var(--acc);font-size:30px"></span></div>
     <div id="phMap"></div>
     <button class="pri" id="bSend" disabled style="width:100%;min-height:56px;font-size:19px">Verstuur</button>
-    <p class="mute" id="sendNote" style="text-align:center;margin:10px 0 0">Je kunt het nog aanpassen tot de tijd om is.</p>
+    <p class="mute" id="sendNote" style="text-align:center;margin:10px 0 0">Je kunt het nog aanpassen tot de quizmaster de invoer stopt.</p>
   </div>
   <p id="phErr" class="mute" style="text-align:center"></p>
 </div>
@@ -572,7 +572,7 @@ function renderTeam(){
   }
   show("phWait"); phSig = "";
   let big = "Wacht op de start", small = "Kijk naar het tv-scherm.", res = "";
-  if (S.phase === "closed"){ big = "Tijd om!"; small = answers[myId]?.qn === S.qn ? "Jullie lijn is binnen. Even wachten op de onthulling." : "Helaas, geen lijn ingestuurd."; }
+  if (S.phase === "closed"){ big = "Invoer gesloten"; small = answers[myId]?.qn === S.qn ? "Jullie lijn is binnen. Even wachten op de onthulling." : "Helaas, geen lijn ingestuurd."; }
   if (S.phase === "reveal"){
     const rd = (scores.rounds || {})["q" + S.qn]?.pts?.[myId];
     const a = answers[myId], L = a && a.qn === S.qn ? shapeOf(S.variant, a) : null;
@@ -625,6 +625,6 @@ function drawPhoneLine(){
 }
 }
 </script>
-<script src="../feest.js?v=2"></script>
+<script src="../feest.js?v=3"></script>
 </body>
 </html>

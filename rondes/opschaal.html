@@ -82,7 +82,7 @@ svg.scene{display:block;width:100%;height:100%}
   <aside id="side"><div><h2>Teams</h2></div><div id="teams"></div><p id="msg" class="mute"></p></aside>
   <div id="ctrl">
     <select id="pick" aria-label="Vraag kiezen"></select>
-    <label>Tijd <select id="dur"><option value="0">geen</option><option value="20">20 s</option><option value="30" selected>30 s</option><option value="45">45 s</option></select></label>
+    <label hidden>Tijd <select id="dur"><option value="0" selected>geen</option></select></label>
     <button class="pri" id="bStart">Start vraag</button>
     <button id="bStop">Stop invoer</button>
     <button class="pri" id="bReveal">Onthul</button>
@@ -101,7 +101,7 @@ svg.scene{display:block;width:100%;height:100%}
     <p style="margin:0;font-weight:700" id="phQ"></p>
     <div id="phScene"><svg id="phSvg" class="scene" preserveAspectRatio="xMidYMax meet"></svg></div>
     <button class="pri" id="bSend" style="min-height:56px;font-size:19px">Verstuur</button>
-    <p class="mute" id="sendNote" style="text-align:center;margin:0">Je kunt het aanpassen tot de tijd om is.</p>
+    <p class="mute" id="sendNote" style="text-align:center;margin:0">Je kunt het aanpassen tot de quizmaster de invoer stopt.</p>
   </div>
   <p id="phErr" class="mute" style="text-align:center;margin:0"></p>
 </div>
@@ -319,7 +319,7 @@ function initTeam(){
     $("bSend").disabled = true;
     const ok = await write(() => db.doc("answers/" + myId).set({ qn:S.qn, g, at:Date.now() }), "versturen");
     $("bSend").disabled = false;
-    if (ok) $("sendNote").textContent = "Verstuurd! Je kunt het nog aanpassen tot de tijd om is.";
+    if (ok) $("sendNote").textContent = "Verstuurd! Je kunt het nog aanpassen tot de quizmaster de invoer stopt.";
   };
   setInterval(tick, 250);
   renderTeam();
@@ -337,7 +337,7 @@ function renderTeam(){
   const q = Q[S.qi];
   if (S.phase === "open" && q){
     $("phWait").classList.add("hide"); $("phPlay").classList.remove("hide");
-    if (gFor !== S.qn){ gFor = S.qn; const a = answers[myId]; g = a && a.qn === S.qn ? a.g : 1; $("sendNote").textContent = "Je kunt het aanpassen tot de tijd om is."; }
+    if (gFor !== S.qn){ gFor = S.qn; const a = answers[myId]; g = a && a.qn === S.qn ? a.g : 1; $("sendNote").textContent = "Je kunt het aanpassen tot de quizmaster de invoer stopt."; }
     $("phQ").textContent = `Maak ${O[q.b].n} (oranje) even groot als in het echt, naast ${O[q.a].n}. Sleep omhoog of omlaag, of knijp met twee vingers.`;
     drawPhone();
   } else if (S.phase === "reveal" && q){
@@ -346,7 +346,7 @@ function renderTeam(){
     wait(r ? "+" + r.p + (r.p === 1 ? " punt" : " punten") : "Geen antwoord", "");
     $("phWait").classList.add("withres"); $("phRes").classList.remove("hide");
     const rs = resultScene(q, truth(q), mine, okColor(me.color)); $("phResSvg").setAttribute("viewBox", rs.vb); $("phResSvg").innerHTML = rs.inner;
-  } else if (S.phase === "closed") wait("Tijd is om", "Kijk naar het scherm.");
+  } else if (S.phase === "closed") wait("Invoer gesloten", "Kijk naar het scherm.");
   else wait("Wacht op de volgende vraag", "Kijk naar het tv-scherm.");
 }
 
@@ -354,6 +354,6 @@ try { mode === "tv" ? initTV() : initTeam(); } catch (e) { console.error(e); }
 connect();
 }
 </script>
-<script src="../feest.js?v=2"></script>
+<script src="../feest.js?v=3"></script>
 </body>
 </html>

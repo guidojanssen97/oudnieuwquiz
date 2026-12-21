@@ -157,7 +157,7 @@ canvas.pad{display:block;width:100%;aspect-ratio:1;background:#fff;border-radius
       <button id="bDuo">Willekeurig duo</button>
     </span>
     <span class="grp">
-      <label>Tijd <select id="dur"><option value="0">geen</option><option value="30">30 s</option><option value="45">45 s</option><option value="60" selected>60 s</option><option value="90">90 s</option><option value="120">2 min</option></select></label>
+      <label hidden>Tijd <select id="dur"><option value="0" selected>geen</option></select></label>
       <label>Winnaar <select id="win"><option value="1">1 punt</option><option value="2">2 punten</option><option value="3" selected>3 punten</option><option value="5">5 punten</option></select></label>
       <label><input type="checkbox" id="live" checked> Live meekijken</label>
       <label><input type="checkbox" id="orig" checked> Origineel tonen</label>
@@ -594,7 +594,7 @@ async function save(){
 function lockPad(){
   if (locked) return;
   locked = true; cur = null; save();
-  $("drawNote").textContent = "Tijd om! Je tekening is binnen.";
+  $("drawNote").textContent = "Klaar! Je tekening is binnen.";
 }
 async function castVote(v){
   if (!db || !myId || S.phase !== "vote") return;
@@ -635,7 +635,7 @@ function renderTeam(){
       phSig = "draw" + S.qn; cur = null;
       strokes = strokesOf(myId); fresh = !strokes.length; // pick up after a reload
       locked = !!(S.endsAt && Date.now() > S.endsAt - 1500);
-      $("drawNote").textContent = locked ? "Tijd om! Je tekening is binnen." : "Alles wat je tekent wordt meteen opgeslagen.";
+      $("drawNote").textContent = locked ? "Klaar! Je tekening is binnen." : "Alles wat je tekent wordt meteen opgeslagen.";
       $("phTopic").textContent = topic;
     }
     if (fresh && !cur){ const s = strokesOf(myId); if (s.length){ strokes = s; fresh = false; } }
@@ -672,6 +672,6 @@ function renderTeam(){
 }
 }
 </script>
-<script src="../feest.js?v=2"></script>
+<script src="../feest.js?v=3"></script>
 </body>
 </html>

@@ -67,8 +67,8 @@ td.l{font-family:"Archivo Black",sans-serif}
     <button id="bPrev">← Vorige</button>
     <button id="bNext">Volgende →</button>
     <select id="jump" aria-label="Spring naar"></select>
-    <button class="pri" id="bClock">Start tijd (spatie)</button>
-    <button id="bReset">Tijd opnieuw</button>
+    <button class="pri hide" id="bClock">Start tijd (spatie)</button>
+    <button id="bReset" class="hide">Tijd opnieuw</button>
     <button class="pri" id="bAns">Toon antwoord (Enter)</button>
     <span class="sep"></span>
     <span class="mute" id="msg"></span>
@@ -150,7 +150,7 @@ function render(){
   $("jump").value = cur;
   $("sub").textContent = label(s);
   const q = s.k === "q";
-  for (const id of ["bClock","bReset","bAns"]) $(id).classList.toggle("hide", !q);
+  for (const id of ["bAns"]) $(id).classList.toggle("hide", !q);
   let h = "";
   if (s.k === "uitleg") h = `<div id="rules"><ul>
     <li>Spel het antwoord door naast elkaar te gaan staan; ieder laat <b>één letter</b> zien.</li>
@@ -158,8 +158,8 @@ function render(){
     <li>Het woord moet voor de quizmaster van links naar rechts te lezen zijn. Pas als iedereen stilstaat, telt het.</li>
     <li>Per team is één speler <b>blind</b>, één <b>doof</b> en één <b>stom</b>. Na elke vraag wisselen.</li>
     <li>Oneven teams hebben letters A, even teams letters B.</li></ul>
-    <div><h2 style="font-size:clamp(22px,2.4vw,36px);margin-bottom:.4em">Punten op tijd</h2>
-    <table><tr><th>Tijd</th><th>Solo</th><th>Samen</th></tr><tr><td>≤ 15 s</td><td>3</td><td>5</td></tr><tr><td>≤ 30 s</td><td>2</td><td>3</td></tr><tr><td>≤ 60 s</td><td>1</td><td>2</td></tr><tr><td>daarna</td><td>0</td><td>0</td></tr></table></div></div>`;
+    <div><h2 style="font-size:clamp(22px,2.4vw,36px);margin-bottom:.4em">Punten</h2>
+    <table><tr><th></th><th>Punten</th></tr><tr><td>Solo goed</td><td>3</td></tr><tr><td>Samen goed</td><td>5</td></tr></table></div></div>`;
   else if (s.k === "letters") h = `<table><tr><th>Speler</th><th>Buik</th><th>Rug</th><th>Links</th><th>Rechts</th></tr>`
     + Object.entries(LET).map(([p,l]) => `<tr class="${p[0] === "B" ? "b" : ""}"><td>${p}</td>${[...l].map(c => `<td class="l">${c}</td>`).join("")}</tr>`).join("") + `</table>`;
   else if (s.k === "samenuitleg") h = `<div class="big" style="font-size:clamp(34px,5vw,80px);max-width:18ch">Team A en team B spellen samen één woord</div>
@@ -169,7 +169,7 @@ function render(){
     const samen = s.set === "S";
     h = `<span id="who" class="${s.set === "B" ? "b" : samen ? "s" : ""}">${samen ? "Samen · " + ans.length + " letters" : "Team " + s.set}</span>
       <div id="q">${esc(qq)}</div>
-      <div id="row"><div><div id="clock">0,0</div><div id="band" class="mute"></div></div>
+      <div id="row"><div hidden><div id="clock">0,0</div><div id="band" class="mute"></div></div>
       <div id="ansWrap">${shown ? `<div id="ans">${[...ans].map((c,i) => `<span style="animation-delay:${i*0.07}s">${c}</span>`).join("")}</div><div id="how" class="mute">${esc(how)}</div>` : ""}</div></div>
       ${teamButtons(s)}`;
   }
@@ -181,7 +181,7 @@ function teamButtons(s){
   const r = scores.rounds?.[key(s)]?.pts || {};
   const list = s.set === "S" ? teams : teams.filter((t,i) => (i % 2 === 0) === (s.set === "A"));
   if (!list.length) return "";
-  return `<div><p class="mute" style="margin:0 0 8px">Geef punten (huidige tijd telt):</p><div id="teams">` + list.map(t => {
+  return `<div><p class="mute" style="margin:0 0 8px">Geef punten aan het team dat het goed spelde:</p><div id="teams">` + list.map(t => {
     const got = r[t.id];
     return `<button data-t="${esc(t.id)}" aria-pressed="${got ? "true" : "false"}"><i style="background:${esc(t.color)}"></i>Team ${t.n} · ${esc(t.name)}${got ? ` <b>+${got.p}</b>` : ""}</button>`;
   }).join("") + `<button data-t="" title="Wis de punten van deze vraag">Wis</button></div></div>`;
@@ -219,7 +219,7 @@ $("main").addEventListener("click", e => {
   if (!b.dataset.t) delete rounds[k];
   else {
     if (pts[b.dataset.t]) delete pts[b.dataset.t];
-    else pts[b.dataset.t] = { p: ptsFor(elapsed(), s.set === "S") };
+    else pts[b.dataset.t] = { p: s.set === "S" ? 5 : 3 };
     rounds[k] = { pts };
   }
   scores = { rounds }; render();
@@ -227,7 +227,7 @@ $("main").addEventListener("click", e => {
 });
 addEventListener("keydown", e => {
   if (e.target.closest("select,input")) return;
-  if (e.key === " "){ e.preventDefault(); clock(); }
+  if (e.key === " "){ e.preventDefault(); }
   else if (e.key === "Enter"){ e.preventDefault(); if (STEPS[cur].k === "q"){ shown = !shown; render(); } }
   else if (e.key === "ArrowRight") go(1);
   else if (e.key === "ArrowLeft") go(-1);
@@ -254,6 +254,6 @@ if (QDB.room) QDB.open("letter").then(d => {
 }).catch(() => {});
 }
 </script>
-<script src="../feest.js?v=2"></script>
+<script src="../feest.js?v=3"></script>
 </body>
 </html>
