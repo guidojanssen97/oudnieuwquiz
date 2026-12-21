@@ -93,7 +93,7 @@ svg.map{display:block;width:100%;height:100%}
 .colors button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px var(--bg2) inset}
 #phMap{flex:1;min-height:55vh;display:flex;align-items:center;justify-content:center;margin:8px 0}
 #phMap svg{max-height:64vh;touch-action:none;user-select:none;-webkit-user-select:none}
-#phBar{display:flex;gap:10px;align-items:center;justify-content:space-between}
+#phBar{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}#phInfo{flex:1;min-width:0}#phTimer{flex:none;min-width:1.6em;text-align:right}
 #phInfo{font-size:17px;font-weight:600;line-height:1.3}
 .wait{flex:1;display:grid;place-items:center;text-align:center}
 .wait .big{font-size:clamp(30px,8vw,48px);color:var(--land)}
@@ -118,7 +118,9 @@ svg.map{display:block;width:100%;height:100%}
     <div><h2>Teams</h2><div id="teams"><p class="mute">Nog geen teams. Scan de QR-code om mee te doen.</p></div></div>
   </aside>
   <div id="ctrl">
-    <select id="variant" aria-label="Variant"></select>
+    <select id="variant" aria-label="Vorm"></select>
+    <select id="measure" aria-label="Wat telt"><option value="pop">Inwoners</option><option value="area">Oppervlakte</option></select>
+    <select id="target" aria-label="Verhouding"></select>
     <label>Tijd <select id="dur"><option value="0">geen</option><option value="30">30 s</option><option value="45">45 s</option><option value="60" selected>60 s</option><option value="90">90 s</option></select></label>
     <label><input type="checkbox" id="showProv"> Provinciegrenzen</label>
     <button class="pri" id="bStart">Start ronde</button>
@@ -150,7 +152,7 @@ svg.map{display:block;width:100%;height:100%}
     <div id="phBar"><span id="phInfo"></span><span id="phTimer" class="big" style="color:var(--acc);font-size:30px"></span></div>
     <div id="phMap"></div>
     <button class="pri" id="bSend" disabled style="width:100%;min-height:56px;font-size:19px">Verstuur</button>
-    <p class="mute" id="sendNote" style="text-align:center;margin:10px 0 0">Je kunt je lijn aanpassen tot de tijd om is.</p>
+    <p class="mute" id="sendNote" style="text-align:center;margin:10px 0 0">Je kunt het nog aanpassen tot de tijd om is.</p>
   </div>
   <p id="phErr" class="mute" style="text-align:center"></p>
 </div>
@@ -166,9 +168,10 @@ const VARIANTS = {
   free: { n:"Vrije lijn", hint:"Sleep met je vinger een rechte lijn over de kaart. Versleep de bolletjes om bij te stellen." },
   hor:  { n:"Alleen horizontaal", hint:"Tik of sleep: waar leg je de horizontale lijn?" },
   ver:  { n:"Alleen verticaal", hint:"Tik of sleep: waar leg je de verticale lijn?" },
-  dom:  { n:"Door de Domtoren", hint:"De lijn gaat door de Domtoren in Utrecht. Tik of sleep om de richting te kiezen." }
+  dom:  { n:"Door de Domtoren", hint:"De lijn gaat door de Domtoren in Utrecht. Tik of sleep om de richting te kiezen." },
+  circle: { n:"Cirkel", hint:"Tik waar het midden komt en sleep naar buiten voor de grootte. Versleep de bolletjes om bij te stellen." }
 };
-// Points: 10 for a perfect split, one point off per percentage point away from 50/50.
+// Punten: 10 voor precies goed, één punt eraf per procentpunt naast het doel (50/50, 30/70, 10% in de cirkel, ...).
 const points = dev => Math.max(0, Math.round(10 - dev));
 
 const $ = id => document.getElementById(id);
@@ -178,9 +181,10 @@ const pct = v => v.toLocaleString("nl-NL", { minimumFractionDigits:1, maximumFra
 const mln = v => (v/1e6).toLocaleString("nl-NL", { minimumFractionDigits:1, maximumFractionDigits:1 }) + " mln";
 const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
-let M = null, SEG = [], DOM = null;
+let M = null, SEG = [], DOM = null, AREA = [], SEGA = [], KM2 = 0;
+const LAND_KM2 = 33670; // landoppervlakte NL volgens CBS, zonder water
 let db = null;
-let S = { qn:0, phase:"idle", variant:"free", prov:false, endsAt:null };
+let S = { qn:0, phase:"idle", variant:"free", measure:"pop", target:50, prov:false, endsAt:null };
 let teams = {}, answers = {}, scores = { rounds:{} };
 
 const mode = location.hash === "#team" ? "team" : "tv";
@@ -199,10 +203,45 @@ function lineOf(v, a){ // answer -> two points
   if (![...A, ...B].every(isFinite) || Math.hypot(B[0]-A[0], B[1]-A[1]) < 0.5) return null;
   return [A, B];
 }
-function split(L){ // -> { a, b, side:Int8Array } populations on each side
-  const [A, B] = L, dx = B[0]-A[0], dy = B[1]-A[1];
-  let a = 0, b = 0; const side = new Int8Array(M.pts.length);
-  M.pts.forEach((p, i) => { const c = dx*(p[1]-A[1]) - dy*(p[0]-A[0]); if (c > 0){ a += p[2]; side[i] = 1; } else { b += p[2]; side[i] = -1; } });
+const isArea = () => S.measure === "area";
+const PTS = () => isArea() ? AREA : M.pts;
+const SEGS = () => isArea() ? SEGA : SEG;
+const TGT = () => Math.min(99, Math.max(1, Math.round(+S.target || 50)));
+const goal = () => S.variant === "circle" ? TGT() : Math.min(TGT(), 100 - TGT()); // bij een lijn telt de kleinste kant
+const goalTxt = () => S.variant === "circle" ? TGT() + "% binnen de cirkel" : goal() + "/" + (100 - goal());
+const noun = () => isArea() ? "oppervlakte" : "inwoners";
+const amt = v => isArea() ? Math.round(v * KM2).toLocaleString("nl-NL") + " km²" : mln(v);
+function goalTitle(){
+  if (S.variant === "circle") return `Cirkel met ${TGT()}% van de ${noun()}`;
+  let t = goal() === 50 ? "Snij Nederland doormidden" : `Snij Nederland ${goal()}/${100 - goal()}`;
+  if (S.variant !== "free") t += ": " + (VARIANTS[S.variant] || VARIANTS.free).n.toLowerCase();
+  return t + (isArea() ? " (oppervlakte)" : "");
+}
+function goalSub(){
+  if (S.variant === "circle") return `Binnen de cirkel moet ${TGT()}% van de ${noun()} liggen`;
+  return goal() === 50 ? `Aan beide kanten evenveel ${noun()}` : `Aan de ene kant ${goal()}%, aan de andere kant ${100 - goal()}% van de ${noun()}`;
+}
+// antwoord -> vorm: een lijn (L) of een cirkel (c, r; ax/ay is het midden, bx/by een punt op de rand)
+function shapeOf(v, a){
+  if (!a) return null;
+  if (v === "circle"){
+    const c = [+a.ax, +a.ay], e = [+a.bx, +a.by];
+    if (a.ax == null || a.bx == null || ![...c, ...e].every(isFinite)) return null;
+    const r = Math.hypot(e[0] - c[0], e[1] - c[1]);
+    return r < 4 ? null : { circle:true, c, r };
+  }
+  const L = lineOf(v, a); return L ? { L } : null;
+}
+function split(sh){ // -> { a, b, side:Int8Array }: a = kleinste kant (lijn) of binnen de cirkel
+  const P = PTS();
+  if (sh.circle){
+    const [cx, cy] = sh.c, r2 = sh.r * sh.r, side = new Int8Array(P.length); let a = 0, b = 0;
+    P.forEach((p, i) => { if ((p[0]-cx)**2 + (p[1]-cy)**2 <= r2){ a += p[2]; side[i] = 1; } else { b += p[2]; side[i] = -1; } });
+    return { a, b, side };
+  }
+  const [A, B] = sh.L, dx = B[0]-A[0], dy = B[1]-A[1];
+  let a = 0, b = 0; const side = new Int8Array(P.length);
+  P.forEach((p, i) => { const c = dx*(p[1]-A[1]) - dy*(p[0]-A[0]); if (c > 0){ a += p[2]; side[i] = 1; } else { b += p[2]; side[i] = -1; } });
   // put the smaller half first, so the colours read the same way for every team
   if (a > b){ for (let i = 0; i < side.length; i++) side[i] = -side[i]; [a, b] = [b, a]; }
   return { a, b, side };
@@ -223,9 +262,9 @@ function results(){
   const rs = [];
   for (const [t, a] of Object.entries(answers)){
     if (!teams[t] || !a || a.qn !== S.qn) continue;
-    const L = lineOf(v, a); if (!L) continue;
-    const s = split(L), tot = s.a + s.b, lo = s.a / tot * 100;
-    rs.push({ t, L, s, lo, hi:100 - lo, dev:50 - lo, p:points(50 - lo) });
+    const sh = shapeOf(v, a); if (!sh) continue;
+    const s = split(sh), tot = s.a + s.b, lo = s.a / tot * 100, dev = Math.abs(lo - goal());
+    rs.push({ t, sh, s, lo, hi:100 - lo, dev, p:points(dev) });
   }
   rs.sort((x, y) => x.dev - y.dev);
   return rs;
@@ -241,9 +280,10 @@ const PAD = 40;
 const VB = () => `${-PAD} ${-PAD} ${M.vw + 2*PAD} ${M.vh + 2*PAD}`;
 function baseSvg(prov){ return `<path class="land" d="${M.d}"/>` + (prov ? `<path class="prov" d="${M.prov}"/>` : ""); }
 function dotsSvg(side){
-  if (!side) return `<path d="${SEG.join("")}" fill="#071733" opacity=".55"/>`;
+  const SG = SEGS();
+  if (!side) return `<path d="${SG.join("")}" fill="#071733" opacity="${isArea() ? ".3" : ".55"}"/>`;
   let a = "", b = "";
-  for (let i = 0; i < SEG.length; i++){ if (side[i] > 0) a += SEG[i]; else b += SEG[i]; }
+  for (let i = 0; i < SG.length; i++){ if (side[i] > 0) a += SG[i]; else b += SG[i]; }
   return `<path d="${a}" fill="var(--sa)"/><path d="${b}" fill="var(--sb)"/>`;
 }
 function citiesSvg(){ return M.cities.map(c => `<circle cx="${c.x}" cy="${c.y}" r="3" fill="#071733" opacity=".7"/><text class="city" x="${c.x + 6}" y="${c.y - 5}">${esc(c.n)}</text>`).join(""); }
@@ -258,6 +298,13 @@ function lineSvg(L, color, w, cls = "", label = "", delay = 0){
   }
   return `<g class="${cls}"${st}><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#071733" stroke-width="${w + 5}" stroke-linecap="round" opacity=".6" stroke-dasharray="3000"/><line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="3000"/>${lab}</g>`;
 }
+function shapeSvg(sh, color, w, cls = "", label = "", delay = 0){
+  if (!sh) return "";
+  if (!sh.circle) return lineSvg(sh.L, color, w, cls, label, delay);
+  const st = delay ? ` style="animation-delay:${delay}s"` : "", [cx, cy] = sh.c, r = sh.r;
+  const lab = label ? `<text class="lbl" x="${cx}" y="${Math.max(-PAD*0.2, cy - r - 12)}" text-anchor="middle" fill="${color}">${esc(label)}</text>` : "";
+  return `<g class="${cls}"${st}><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#071733" stroke-width="${w + 5}" opacity=".6" stroke-dasharray="7000"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${w}" stroke-dasharray="7000"/>${lab}</g>`;
+}
 function domSvg(r){ return `<g><circle cx="${DOM.x}" cy="${DOM.y}" r="${r}" fill="#ffd23f" stroke="#071733" stroke-width="${r*0.35}"/></g>`; }
 
 // ---------- boot ----------
@@ -266,6 +313,11 @@ fetch("nl.json").then(r => r.json()).then(d => {
   const max = Math.max(...M.pts.map(p => p[2]));
   SEG = M.pts.map(([x, y, p]) => { const r = +(0.6 + Math.sqrt(p / max) * 7.5).toFixed(2); return `M${(x - r).toFixed(1)} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`; });
   const u = M.cities.find(c => c.n === "Utrecht"); DOM = { x:u.x, y:u.y };
+  // oppervlakte: een regelmatig raster van punten op het land, elk punt even zwaar
+  const cx = document.createElement("canvas").getContext("2d"), land = new Path2D(M.d), stp = 6;
+  for (let y = stp/2; y < M.vh; y += stp) for (let x = stp/2; x < M.vw; x += stp) if (cx.isPointInPath(land, x, y, "evenodd")) AREA.push([x, y, 1]);
+  KM2 = LAND_KM2 / Math.max(1, AREA.length);
+  SEGA = AREA.map(([x, y]) => `M${x - 2.6} ${y - 2.6}h5.2v5.2h-5.2z`);
   try { if (mode === "tv") initTV(); else initTeam(); } catch (e) { console.error(e); }
   connect();
 }, () => { document.body.insertAdjacentHTML("afterbegin", "<p style='padding:20px'>De kaart kon niet laden. Vernieuw de pagina.</p>"); });
@@ -302,6 +354,7 @@ function initTV(){
   if (host) { $("tv").classList.add("host"); $("bHide").remove(); $("join").remove(); }
   else $("tv").classList.add("clean");
   $("variant").innerHTML = Object.entries(VARIANTS).map(([k, v]) => `<option value="${k}">${esc(v.n)}</option>`).join("");
+  fillTarget(); $("variant").addEventListener("change", fillTarget);
   const url = JOIN_URL || location.href.split("#")[0] + "#team";
   if (!host){
     $("joinUrl").textContent = url;
@@ -310,7 +363,7 @@ function initTV(){
   $("bStart").onclick = () => {
     const dur = +$("dur").value;
     boardOn = false;
-    write(() => db.doc("game/state").set({ qn:(S.qn|0) + 1, phase:"open", variant:$("variant").value, prov:$("showProv").checked, endsAt: dur ? Date.now() + dur*1000 + 1500 : null }), "ronde starten");
+    write(() => db.doc("game/state").set({ qn:(S.qn|0) + 1, phase:"open", variant:$("variant").value, measure:$("measure").value, target:+$("target").value || 50, prov:$("showProv").checked, endsAt: dur ? Date.now() + dur*1000 + 1500 : null }), "ronde starten");
   };
   $("bStop").onclick = () => write(() => db.doc("game/state").update({ phase:"closed", endsAt:null }), "stoppen");
   $("bReveal").onclick = reveal;
@@ -332,6 +385,13 @@ function initTV(){
   });
   setInterval(tick, 250);
   renderTV();
+}
+function fillTarget(){
+  const circ = $("variant").value === "circle", cur = +$("target").value || 50;
+  const vals = circ ? [5,10,15,20,25,30,33,40,50,60,67,70,75,80,90] : [50,45,40,35,30,25,20,15,10,5];
+  $("target").innerHTML = vals.map(v => `<option value="${v}">${circ ? v + "% binnen" : v + "/" + (100 - v)}</option>`).join("");
+  const want = circ ? cur : Math.min(cur, 100 - cur);
+  $("target").value = vals.includes(want) ? want : 50;
 }
 function armTwice(btn, text, fn){
   const orig = btn.textContent; let armed = false, t;
@@ -369,8 +429,8 @@ function capHtml(r){
   if (!r) return "";
   const tm = teams[r.t];
   return `<div class="who" style="color:${okColor(tm?.color)}">${esc(tm?.name)}</div>`
-    + `<div class="split"><span style="flex-basis:${r.lo}%">${pct(r.lo)}</span><span style="flex-basis:${r.hi}%">${pct(r.hi)}</span></div>`
-    + `<div class="sub">${mln(r.s.a)} tegen ${mln(r.s.b)} · ${r.dev.toLocaleString("nl-NL",{maximumFractionDigits:1})} procentpunt naast 50/50 · <b style="color:var(--acc)">+${r.p}</b></div>`;
+    + `<div class="split"><span style="flex-basis:${r.lo}%">${pct(r.lo)}${r.sh.circle && r.lo >= 30 ? " binnen" : ""}</span><span style="flex-basis:${r.hi}%">${pct(r.hi)}${r.sh.circle && r.hi >= 30 ? " buiten" : ""}</span></div>`
+    + `<div class="sub">${amt(r.s.a)} tegen ${amt(r.s.b)} · ${r.dev.toLocaleString("nl-NL",{maximumFractionDigits:1})} procentpunt naast ${goalTxt()} · <b style="color:var(--acc)">+${r.p}</b></div>`;
 }
 function drawSpot(){
   const rs = results(), r = rs.find(x => x.t === spot);
@@ -386,10 +446,10 @@ function renderTV(){
   $("board").classList.toggle("hide", !boardOn);
   $("join")?.classList.toggle("hide", ph === "open" || ph === "reveal");
   const V = VARIANTS[S.variant] || VARIANTS.free;
-  $("tvTitle").textContent = live ? (S.variant === "free" ? "Snij Nederland doormidden" : "Doormidden: " + V.n.toLowerCase()) : "Snij Nederland doormidden";
+  $("tvTitle").textContent = live ? goalTitle() : "Snij Nederland doormidden";
   const rs = live ? results() : [], nTeams = Object.keys(teams).length;
-  $("tvSub").textContent = !live ? "" : ph === "open" ? `${rs.length} van ${nTeams} teams hebben een lijn` : ph === "closed" ? "Invoer gesloten" : "Evenveel inwoners aan beide kanten?";
-  if (host && document.activeElement !== $("variant") && ph !== "idle") $("variant").value = S.variant;
+  $("tvSub").textContent = !live ? "" : ph === "open" ? `${goalSub()} · ${rs.length} van ${nTeams} binnen` : ph === "closed" ? `${goalSub()} · invoer gesloten` : goalSub() + "?";
+  if (host && ph !== "idle" && ![$("variant"), $("measure"), $("target")].includes(document.activeElement)){ $("variant").value = S.variant; fillTarget(); $("measure").value = isArea() ? "area" : "pop"; $("target").value = S.variant === "circle" ? TGT() : goal(); }
   $("showProv").checked = !!S.prov;
   $("bStart").textContent = ph === "reveal" ? "Volgende ronde" : "Start ronde";
   $("bStop").disabled = ph !== "open";
@@ -403,7 +463,7 @@ function renderTV(){
   $("teams").innerHTML = ids.length ? ids.map(t => {
     const tm = teams[t];
     let st = "";
-    if (ph === "open" || ph === "closed") st = got[t] ? `<span class="st ok">✓ binnen</span>` : `<span class="st">${ph === "open" ? "denkt na…" : "geen lijn"}</span>`;
+    if (ph === "open" || ph === "closed") st = got[t] ? `<span class="st ok">✓ binnen</span>` : `<span class="st">${ph === "open" ? "denkt na…" : "geen antwoord"}</span>`;
     if (ph === "reveal") st = !revealDone ? `<span class="st">…</span>` : round?.pts?.[t] ? `<span class="gain">+${round.pts[t].p} · ${pct(round.pts[t].lo)}</span>` : `<span class="st">—</span>`;
     const del = ph === "idle" || ph === "reveal" ? `<button class="x" data-del="${esc(t)}" title="Team verwijderen">×</button>` : "";
     const sp = showGain && got[t] ? " spot" : "", on = showGain && spot === t ? " on" : "";
@@ -416,7 +476,7 @@ function renderTV(){
   }
 
   if (!live) { stopTimeline(); $("cap").classList.add("hide"); lastSig = ""; return; }
-  const sig = [S.qn, ph, S.variant, S.prov, boardOn, ph === "reveal" ? rs.map(x => x.t + x.lo + teams[x.t]?.name + teams[x.t]?.color).join() : ""].join("|");
+  const sig = [S.qn, ph, S.variant, S.measure, S.target, S.prov, boardOn, ph === "reveal" ? rs.map(x => x.t + x.lo + teams[x.t]?.name + teams[x.t]?.color).join() : ""].join("|");
   if (sig === lastSig) return;
   lastSig = sig;
   $("tvMap").setAttribute("viewBox", VB());
@@ -436,7 +496,7 @@ function playReveal(rs){
   const step = order.length > 6 ? 2.4 : 3.4;
   order.forEach((r, i) => timers.push(setTimeout(() => {
     for (const g of $("lines").children) g.style.opacity = .3;
-    $("lines").insertAdjacentHTML("beforeend", lineSvg(r.L, okColor(teams[r.t]?.color), 7, "draw", teams[r.t]?.name).replace("<g ", `<g data-t="${esc(r.t)}" `));
+    $("lines").insertAdjacentHTML("beforeend", shapeSvg(r.sh, okColor(teams[r.t]?.color), 7, "draw", teams[r.t]?.name).replace("<g ", `<g data-t="${esc(r.t)}" `));
     $("dots").innerHTML = dotsSvg(r.s.side);
     $("cap").innerHTML = capHtml(r); $("cap").classList.remove("hide");
   }, (1.2 + i*step) * 1000)));
@@ -482,7 +542,7 @@ async function joinTeam(){
 const r1 = v => Math.round(v*10)/10;
 const sameLine = (a, l) => a && l && ["ax","ay","bx","by"].every(k => (a[k] ?? null) === (l[k] ?? null));
 async function sendLine(){
-  if (!line || !myId || !lineOf(S.variant, line)) return;
+  if (!line || !myId || !shapeOf(S.variant, line)) return;
   $("bSend").disabled = true;
   const l = { ...line };
   await write(() => db.doc("answers/" + myId).set({ qn:S.qn, ax:l.ax ?? null, ay:l.ay ?? null, bx:l.bx ?? null, by:l.by ?? null, at:Date.now() }), "lijn versturen");
@@ -504,10 +564,10 @@ function renderTeam(){
     show("phPlay");
     const a = answers[myId], mineNow = a && a.qn === S.qn;
     if (phSig !== "play" + S.qn){ phSig = "play" + S.qn; line = mineNow ? { ax:a.ax, ay:a.ay, bx:a.bx, by:a.by } : null; buildPhoneMap(); }
-    const ok = !!lineOf(S.variant, line), sent = mineNow && sameLine(a, line);
+    const ok = !!shapeOf(S.variant, line), sent = mineNow && sameLine(a, line);
     $("bSend").disabled = !ok || sent;
     $("bSend").textContent = sent ? "Verstuurd ✓" : mineNow ? "Verstuur nieuwe lijn" : "Verstuur";
-    $("phInfo").textContent = (VARIANTS[S.variant] || VARIANTS.free).hint;
+    $("phInfo").innerHTML = `<b>${esc(goalSub())}.</b> ${esc((VARIANTS[S.variant] || VARIANTS.free).hint)}`;
     return;
   }
   show("phWait"); phSig = "";
@@ -515,13 +575,13 @@ function renderTeam(){
   if (S.phase === "closed"){ big = "Tijd om!"; small = answers[myId]?.qn === S.qn ? "Jullie lijn is binnen. Even wachten op de onthulling." : "Helaas, geen lijn ingestuurd."; }
   if (S.phase === "reveal"){
     const rd = (scores.rounds || {})["q" + S.qn]?.pts?.[myId];
-    const a = answers[myId], L = a && a.qn === S.qn ? lineOf(S.variant, a) : null;
-    big = rd ? `${pct(rd.lo)} – ${pct(100 - rd.lo)}` : "Uitslag"; small = "Kijk naar het tv-scherm voor de andere teams.";
+    const a = answers[myId], L = a && a.qn === S.qn ? shapeOf(S.variant, a) : null;
+    big = rd ? (S.variant === "circle" ? `${pct(rd.lo)} binnen` : `${pct(rd.lo)} – ${pct(100 - rd.lo)}`) : "Uitslag"; small = "Kijk naar het tv-scherm voor de andere teams.";
     if (L){
       const s = split(L);
-      res = `<svg class="map" viewBox="${VB()}" style="max-height:42vh;margin:16px auto">${baseSvg(false)}${dotsSvg(s.side)}${lineSvg(L, okColor(me.color), 8)}</svg>`;
+      res = `<svg class="map" viewBox="${VB()}" style="max-height:42vh;margin:16px auto">${baseSvg(false)}${dotsSvg(s.side)}${shapeSvg(L, okColor(me.color), 8)}</svg>`;
     }
-    res += rd ? `<p class="result">${(50 - rd.lo).toLocaleString("nl-NL",{maximumFractionDigits:1})} procentpunt naast 50/50 · <b>+${rd.p}</b></p>` : `<p class="result mute">Geen punten deze keer.</p>`;
+    res += rd ? `<p class="result">${Math.abs(rd.lo - goal()).toLocaleString("nl-NL",{maximumFractionDigits:1})} procentpunt naast ${goalTxt()} · <b>+${rd.p}</b></p>` : `<p class="result mute">Geen punten deze keer.</p>`;
     res += `<p class="mute">Totaal: ${totals()[myId] ?? 0} punten</p>`;
   }
   $("waitBig").textContent = big; $("waitSmall").textContent = small; $("phRes").innerHTML = res;
@@ -534,9 +594,9 @@ function buildPhoneMap(){
   svg.addEventListener("pointerdown", e => {
     e.preventDefault(); svg.setPointerCapture(e.pointerId);
     const [x, y] = at(e), v = S.variant;
-    if (v === "free"){
+    if (v === "free" || v === "circle"){
       const near = k => line && line[k+"x"] != null && Math.hypot(line[k+"x"] - x, line[k+"y"] - y) < 45;
-      if (near("a")) drag = "a"; else if (near("b")) drag = "b";
+      if (v === "circle" && near("b")) drag = "b"; else if (near("a")) drag = "a"; else if (near("b")) drag = "b";
       else { line = { ax:x, ay:y, bx:x, by:y }; drag = "b"; }
     } else { drag = "b"; line = { bx:x, by:y }; }
     drawPhoneLine();
@@ -544,19 +604,20 @@ function buildPhoneMap(){
   svg.addEventListener("pointermove", e => {
     if (!drag) return;
     const [x, y] = at(e);
-    line = { ...line, [drag+"x"]:x, [drag+"y"]:y };
+    if (S.variant === "circle" && drag === "a"){ const dx = x - line.ax, dy = y - line.ay; line = { ax:x, ay:y, bx:r1(line.bx + dx), by:r1(line.by + dy) }; } // midden verschuiven, grootte blijft
+    else line = { ...line, [drag+"x"]:x, [drag+"y"]:y };
     drawPhoneLine();
   });
-  const end = () => { if (!drag) return; drag = null; if (S.variant === "free" && !lineOf("free", line)) line = null; drawPhoneLine(); renderTeam(); };
+  const end = () => { if (!drag) return; drag = null; if ((S.variant === "free" || S.variant === "circle") && !shapeOf(S.variant, line)) line = null; drawPhoneLine(); renderTeam(); };
   svg.addEventListener("pointerup", end); svg.addEventListener("pointercancel", end);
   drawPhoneLine();
 }
 function drawPhoneLine(){
   const g = $("phLine"); if (!g) return;
-  const col = okColor(teams[myId]?.color), v = S.variant, L = lineOf(v, line);
-  let h = L ? lineSvg(L, col, 8) : "";
+  const col = okColor(teams[myId]?.color), v = S.variant, L = shapeOf(v, line);
+  let h = L ? (L.circle ? `<circle cx="${L.c[0]}" cy="${L.c[1]}" r="${L.r}" fill="${col}" fill-opacity=".18"/>` : "") + shapeSvg(L, col, 8) : "";
   if (v === "dom") h += domSvg(14);
-  if (line && v === "free") for (const k of ["a","b"]) if (line[k+"x"] != null) h += `<circle cx="${line[k+"x"]}" cy="${line[k+"y"]}" r="18" fill="${col}" stroke="#071733" stroke-width="5"/>`;
+  if (line && (v === "free" || v === "circle")) for (const k of ["a","b"]) if (line[k+"x"] != null) h += `<circle cx="${line[k+"x"]}" cy="${line[k+"y"]}" r="18" fill="${col}" stroke="#071733" stroke-width="5"/>`;
   if (line && v === "dom" && L) h += `<circle cx="${line.bx}" cy="${line.by}" r="18" fill="${col}" stroke="#071733" stroke-width="5"/>`;
   g.innerHTML = h;
   const a = answers[myId];
