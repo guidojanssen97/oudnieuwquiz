@@ -61,7 +61,7 @@ svg.scene{display:block;width:100%;height:100%}
 #phScene{flex:1;min-height:260px;background:var(--bg2);border-radius:18px;padding:10px}
 #phScene{touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize}
 #phRes{flex:1.4;min-height:240px;background:var(--bg2);border-radius:18px;padding:10px}
-.mine{stroke-width:2;vector-effect:non-scaling-stroke}.mine *{vector-effect:non-scaling-stroke}
+.mine{stroke-width:2.5;vector-effect:non-scaling-stroke}.mine *{vector-effect:non-scaling-stroke}
 #phScene,#phRes{position:relative}#phScene svg,#phRes svg{position:absolute;left:10px;top:10px;width:calc(100% - 20px);height:calc(100% - 20px)}
 .mine .cut{fill:none;stroke:none}
 .cap{fill:var(--mute);font:800 15px Archivo,sans-serif}
@@ -173,16 +173,16 @@ const GMIN = 1/20, GMAX = 20, clampG = x => Math.min(GMAX, Math.max(GMIN, x));
 function resultScene(q, t, mine, color){
   const A = O[q.a], B = O[q.b], wa = A.w / A.h, wt = B.w / B.h * t, wm = mine ? B.w / B.h * mine : 0;
   const H = Math.max(1, t, mine || 0) * 1.08, gap = Math.max(0.25, H * 0.1), lab = H * 0.06;
-  const xt = wa + gap, xm = xt + wt + gap;
-  let s = `<line class="ground" x1="${-gap}" y1="0" x2="${xm + wm + gap}" y2="0"/>`;
+  const xt = wa + gap, xm = xt; // gok over het echte ding heen, links uitgelijnd
+  const R = Math.max(xt + wt, xm + wm);
+  let s = `<line class="ground" x1="${-gap}" y1="0" x2="${R + gap}" y2="0"/>`;
   s += `<g class="obj" transform="translate(0 -1) scale(${1 / A.h})">${A.d}</g>`;
   s += `<g class="objB" transform="translate(${xt} ${-t}) scale(${t / B.h})">${B.d}</g>`;
-  s += `<text class="cap" x="${xt + wt / 2}" y="${lab * 1.1}" text-anchor="middle" style="font-size:${lab}px">echt</text>`;
+  s += `<text class="cap" x="${xt}" y="${lab * 1.1}" style="font-size:${lab}px"><tspan style="fill:var(--acc)">■ echt</tspan>${mine ? `<tspan dx="${lab*0.8}" style="fill:${color}">▢ jullie</tspan>` : ""}</text>`;
   if (mine){
-    s += `<g class="mine" transform="translate(${xm} ${-mine}) scale(${mine / B.h})" stroke="${color}" style="fill:${color};fill-opacity:.28">${B.d}</g>`;
-    s += `<text class="cap" x="${xm + wm / 2}" y="${lab * 1.1}" text-anchor="middle" style="font-size:${lab}px;fill:${color}">jullie</text>`;
+    s += `<g class="mine" transform="translate(${xm} ${-mine}) scale(${mine / B.h})" stroke="${color}" style="fill:${color};fill-opacity:.35">${B.d}</g>`;
   }
-  return { vb: `${-gap} ${-H} ${xm + wm + gap * 2} ${H + lab * 1.5}`, inner: s };
+  return { vb: `${-gap} ${-H} ${Math.max(R, xt + lab * 9) + gap * 2} ${H + lab * 1.5}`, inner: s };
 }
 
 let db = null;

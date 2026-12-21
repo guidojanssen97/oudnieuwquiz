@@ -96,11 +96,20 @@ code{overflow-wrap:anywhere}
 #menuBtn{position:fixed;top:8px;right:8px;z-index:20;opacity:.15;transition:opacity .2s;background:var(--bg2);min-height:36px;padding:0 14px;font-size:14px}
 #tv.moved #menuBtn,#menuBtn:hover,#menuBtn:focus-visible{opacity:.95}
 #menu{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);z-index:30;background:var(--bg2);border-left:1px solid var(--line);overflow:auto;padding:18px 20px 40px;box-shadow:-20px 0 60px rgba(0,0,0,.4)}
-#regie{max-width:1240px;margin:0 auto;padding:16px}
-#regie .cols{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:20px;align-items:start}
-@media(max-width:900px){#regie .cols{grid-template-columns:minmax(0,1fr)}}
-#qmWrap{background:var(--bg2);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
-#qmFrame{width:100%;height:80vh;border:0;display:block}
+/* regie: twee kolommen die elk zelf scrollen, zodat de rondes altijd in beeld blijven */
+#regie{max-width:1400px;margin:0 auto;padding:12px 16px;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
+#regie .cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:20px}
+#regiePanel{overflow:auto;min-height:0;padding-right:6px;align-content:start}
+#qmWrap{background:var(--bg2);border-radius:16px;overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#qmFrame{width:100%;flex:1;min-height:0;border:0;display:block}
+#rtabs{display:none;gap:8px}
+#rtabs button{flex:1}
+#rtabs button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1a0d12}
+@media(max-width:900px){
+  #rtabs{display:flex}
+  #regie .cols{grid-template-columns:minmax(0,1fr)}
+  #regie.tab-rondes #qmWrap,#regie.tab-bediening #regiePanel{display:none}
+}
 #qmNote{padding:20px}
 .panel{display:grid;gap:18px}
 .panel h2{font-size:22px}
@@ -153,7 +162,8 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
   <aside id="menu" class="hide"><div class="ph" style="justify-content:space-between;margin-bottom:12px"><h2>Regie</h2><button id="menuClose">Sluiten</button></div><div id="menuPanel" class="panel"></div></aside>
 </div>
 
-<div id="regie" class="hide">
+<div id="regie" class="hide tab-rondes">
+  <div id="rtabs"><button data-tab="rondes" aria-pressed="true">Rondes</button><button data-tab="bediening" aria-pressed="false">Bediening van de ronde</button></div>
   <div class="cols">
     <div id="regiePanel" class="panel"></div>
     <div id="qmWrap"><div id="qmNote"></div><iframe id="qmFrame" class="hide" title="Bediening van de ronde"></iframe></div>
@@ -441,12 +451,15 @@ function boot(){
 
   // ---------- regie: bediening van de ronde zelf ----------
   let qmFor = null;
+  // op een smal scherm (telefoon, tablet staand) wissel je met tabbladen tussen rondes en bediening
+  function regieTab(t){ $("regie").classList.toggle("tab-rondes", t === "rondes"); $("regie").classList.toggle("tab-bediening", t === "bediening"); for (const b of $("rtabs").children) b.setAttribute("aria-pressed", b.dataset.tab === t); }
+  $("rtabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) regieTab(b.dataset.tab); });
   function drawRegie(){
     drawPanel($("regiePanel"));
     const R = ROUNDS[S.r], inRound = (S.screen === "ronde" || S.screen === "intro") && R;
     if (inRound && R.kind === "phone" && R.ctrl !== "laptop"){
       $("qmNote").innerHTML = `<b>${esc(R.name)}</b> <span class="mute">· bediening voor de quizmaster (met antwoorden, niet op de tv laten zien)</span>`;
-      if (qmFor !== S.r){ qmFor = S.r; $("qmFrame").src = "rondes/" + R.file + QDB.qsFor() + "#quizmaster"; }
+      if (qmFor !== S.r){ qmFor = S.r; $("qmFrame").src = "rondes/" + R.file + QDB.qsFor() + "#quizmaster"; if (S.screen === "ronde") regieTab("bediening"); }
       $("qmFrame").classList.remove("hide");
     } else {
       $("qmFrame").classList.add("hide");
