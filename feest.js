@@ -20,13 +20,13 @@
 .fx-snow,.fx-fire{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .fx-snow{z-index:-1}
 .fx-fire{z-index:60}
-.fx-garland{position:fixed;left:0;right:0;top:0;height:34px;pointer-events:none;z-index:45;overflow:hidden}
+.fx-garland{position:fixed;left:0;right:0;top:0;height:60px;pointer-events:none;z-index:45;overflow:hidden}
 .fx-garland svg{position:absolute;inset:0;width:100%;height:100%}
 .fx-garland .b{position:absolute;width:10px;height:15px;margin-left:-5px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--c);box-shadow:0 0 6px 1px var(--c),0 0 16px 3px color-mix(in srgb,var(--c) 55%,transparent);animation:fxTw 2.4s ease-in-out infinite;transform-origin:50% -3px}
 .fx-garland .b::before{content:"";position:absolute;left:2px;top:-4px;width:6px;height:5px;border-radius:2px;background:#5d6b62}
 .fx-garland .b::after{content:"";position:absolute;left:2px;top:3px;width:3px;height:5px;border-radius:50%;background:rgba(255,255,255,.55)}
 @keyframes fxTw{0%,100%{opacity:1;filter:none}50%{opacity:.35;box-shadow:none}}
-.fx-garland.sm{height:24px}.fx-garland.sm .b{width:7px;height:11px;margin-left:-3.5px}
+.fx-garland.sm{height:44px}.fx-garland.sm .b{width:7px;height:11px;margin-left:-3.5px}
 .fx-town{position:fixed;left:0;right:0;bottom:0;height:16vh;pointer-events:none;z-index:-1}
 .fx-town svg{width:100%;height:100%;display:block}
 .fx-town .w{animation:fxWin 7s steps(1) infinite}
@@ -36,6 +36,13 @@
 @keyframes fxSwing{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
 .fx-count{position:fixed;right:16px;bottom:14px;z-index:46;pointer-events:none;display:flex;align-items:center;gap:10px;padding:8px 16px 8px 12px;border-radius:999px;background:rgba(6,14,30,.72);border:1px solid rgba(255,207,63,.35);color:#fff4d6;font:800 clamp(14px,1.2vw,20px)/1 Archivo,system-ui,sans-serif;font-variant-numeric:tabular-nums;backdrop-filter:blur(4px)}
 .fx-count b{color:#ffcf3f;font-family:"Archivo Black",Archivo,sans-serif;font-weight:400}
+.fx-santa{position:fixed;left:0;top:0;width:clamp(260px,26vw,560px);z-index:58;pointer-events:none;will-change:transform}
+.fx-santa svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 8px 14px rgba(0,0,0,.35))}
+.fx-santa .deer{animation:fxGallop .5s ease-in-out infinite alternate}
+.fx-santa .deer:nth-of-type(2){animation-delay:-.17s}.fx-santa .deer:nth-of-type(3){animation-delay:-.34s}
+@keyframes fxGallop{from{transform:translateY(-2px) rotate(-2deg)}to{transform:translateY(2px) rotate(2deg)}}
+.fx-santa .nose{animation:fxNose 1s ease-in-out infinite alternate}
+@keyframes fxNose{from{opacity:.6}to{opacity:1}}
 .fx-hide{display:none!important}
 @media(prefers-reduced-motion:reduce){.fx-garland .b,.fx-hang,.fx-town .w{animation:none}}
 `;
@@ -221,6 +228,57 @@
     if (on){ vuurwerk(3, 800); show = setInterval(() => vuurwerk(Math.random() < .3 ? 3 : 1, 900), every); }
   }
 
+  // ---------- kerstman met slee en rendieren ----------
+  const DEER = `<path d="M8,25 q-4,-2 -6,1" stroke="#f3e6d3" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <g stroke="#6b4423" stroke-width="3.2" stroke-linecap="round"><path d="M36,31 L47,36 L50,34"/><path d="M33,33 L41,42 L44,41"/><path d="M15,31 L5,35 L2,33"/><path d="M17,33 L10,41 L7,41"/></g>
+    <ellipse cx="25" cy="27" rx="17" ry="8.5" fill="#8b5a2b"/><ellipse cx="25" cy="31" rx="12" ry="4" fill="#b98557"/>
+    <path d="M36,23 L43,10 L49,12 L43,28 Z" fill="#8b5a2b"/>
+    <ellipse cx="48" cy="10" rx="6.5" ry="4.5" fill="#8b5a2b"/><ellipse cx="54" cy="11.5" rx="3.5" ry="2.8" fill="#a8774a"/>
+    <path d="M44,7 l-4,-3 l1,4 z" fill="#6b4423"/><circle cx="49" cy="8.5" r="1" fill="#1b1208"/>
+    <path d="M46,6 L42,-2 M43.5,1 L38.5,-1 M42.5,-1 L41,-5 M48,6 L51,-3 M49.5,1 L54,-1 M51,-2 L53,-6" stroke="#e2c48f" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+    <path d="M18,21 Q25,24 34,21" stroke="#c81e2c" stroke-width="3" fill="none"/><circle cx="26" cy="23" r="1.8" fill="#ffcf3f"/>`;
+  const SANTA = `<svg viewBox="-6 -10 340 86" aria-hidden="true">
+    <path d="M96,40 L135,34 L195,34 L255,34" stroke="#d9b77a" stroke-width="1.4" fill="none"/>
+    <path d="M70,22 L130,24" stroke="#d9b77a" stroke-width="1.4" fill="none"/>
+    ${[130, 190, 250].map((x, i) => `<g class="deer" style="transform-box:fill-box;transform-origin:center"><g transform="translate(${x},${10 - i * 2})">${DEER}${i === 2 ? `<circle class="nose" cx="57.5" cy="11.5" r="2.6" fill="#ff3b4e" style="filter:drop-shadow(0 0 4px #ff3b4e)"/>` : `<circle cx="57.5" cy="11.5" r="1.8" fill="#2b1a0c"/>`}</g></g>`).join("")}
+    <path d="M14,32 q-4,-16 8,-20 q10,-3 16,8 q4,10 -4,14 z" fill="#7a4f2a"/><path d="M22,13 q4,-4 8,0" stroke="#5a3a1e" stroke-width="2" fill="none"/>
+    <rect x="18" y="8" width="8" height="7" rx="1" fill="#2f9e6f" transform="rotate(-12 22 11)"/><rect x="27" y="6" width="7" height="8" rx="1" fill="#4cc9ff" transform="rotate(10 30 10)"/>
+    <circle cx="66" cy="30" r="11" fill="#d62839"/><rect x="56" y="31" width="20" height="3.5" fill="#1b1208"/><rect x="64" y="30.5" width="4" height="4.5" fill="#ffcf3f"/>
+    <path d="M70,26 L80,22" stroke="#d62839" stroke-width="5" stroke-linecap="round"/><circle cx="81" cy="21.5" r="2.6" fill="#1b1208"/>
+    <circle cx="68" cy="14" r="6.5" fill="#f2c9a0"/><path d="M61,15 q7,13 14,0 q-3,3 -7,3 q-4,0 -7,-3 z" fill="#fff"/><circle cx="70.5" cy="12.5" r="1" fill="#1b1208"/><circle cx="73" cy="15" r="1.6" fill="#f08a7a"/>
+    <path d="M61,10 Q64,-3 76,1 Q70,3 75,9 z" fill="#d62839"/><rect x="60" y="8.5" width="16" height="3.5" rx="1.7" fill="#fff"/><circle cx="77" cy="2" r="2.8" fill="#fff"/>
+    <path d="M6,58 L12,30 Q14,26 20,30 L32,40 L84,40 Q93,38 96,28 L103,28 Q104,58 88,58 Z" fill="#c81e2c"/>
+    <path d="M12,30 Q14,26 20,30 L32,40 L84,40 Q93,38 96,28 L103,28" stroke="#ffcf3f" stroke-width="2.5" fill="none" stroke-linejoin="round"/>
+    <path d="M30,48 q6,-6 12,0 q6,6 12,0" stroke="#ffcf3f" stroke-width="1.6" fill="none"/>
+    <path d="M-2,54 Q-6,66 6,66 L94,66 Q110,66 108,52" stroke="#e2c48f" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <path d="M22,58 V66 M78,58 V66" stroke="#e2c48f" stroke-width="2.6"/>
+  </svg>`;
+  let santaBusy = false;
+  function kerstman(){
+    if (santaBusy || still || D.hidden) return; santaBusy = true;
+    const s = el("div", "fx-santa", SANTA); D.body.appendChild(s);
+    const w = s.offsetWidth, vw = innerWidth, vh = innerHeight, rtl = Math.random() < .5;
+    const y0 = rnd(vh * .08, vh * .3), dy = rnd(-vh * .08, vh * .08), dur = rnd(9000, 12000);
+    const fr = [];
+    for (let i = 0; i <= 10; i++){
+      const t = i / 10, x = -w - 40 + (vw + w + 80) * t, y = y0 + dy * t + Math.sin(t * Math.PI * 2) * vh * .03;
+      fr.push({ transform:`translate(${rtl ? vw - x - w : x}px,${y}px) ${rtl ? "scaleX(-1)" : ""} rotate(${(Math.cos(t * Math.PI * 2) * -3 + (dy > 0 ? 2 : -2)).toFixed(1)}deg)` });
+    }
+    const an = s.animate(fr, { duration:dur, easing:"linear" });
+    ensureFire();
+    let live = true;
+    const trail = () => {
+      if (!live) return;
+      const b = s.getBoundingClientRect(), bx = rtl ? b.right - b.width * .02 : b.left + b.width * .02, by = b.top + b.height * .78;
+      for (let k = 0; k < 2; k++) P.push({ x:bx + rnd(-4, 4), y:by + rnd(-6, 6), vx:(rtl ? 1 : -1) * rnd(.2, 1), vy:rnd(-.2, .5), life:rnd(40, 70), age:0, c:["#ffcf3f", "#fff4c2", "#ffffff"][(Math.random() * 3) | 0], s:rnd(1, 2.2), tw:true });
+      loop(); requestAnimationFrame(trail);
+    };
+    trail();
+    an.onfinish = () => { live = false; s.remove(); santaBusy = false; };
+  }
+  let santaT = null;
+  function santaLoop(first){ clearTimeout(santaT); santaT = setTimeout(() => { kerstman(); santaLoop(); }, first || rnd(80000, 150000)); }
+
   // ---------- scènes ----------
   let deco = [], cur = null;
   function scene(name){
@@ -255,9 +313,10 @@
       // binnen de tv-pagina hangt de slinger al in de schil (die ligt over de ronde heen)
       if (isShell || W.parent === W) gar = garland(false);
       snow(isShell ? 7000 : 12000);
-      if (isShell && q.get("room")){ deco = [town(), ...baubles(), countdown()]; }
+      if (isShell && q.get("room")){ deco = [town(), ...baubles(), countdown()]; santaLoop(20000); }
+      else if (W.parent === W && inRound) santaLoop(30000);
     }
   }
-  W.FEEST = { mode, vuurwerk, feest, scene, launch };
+  W.FEEST = { mode, vuurwerk, feest, scene, launch, kerstman };
   if (D.body) start(); else D.addEventListener("DOMContentLoaded", start);
 })();
