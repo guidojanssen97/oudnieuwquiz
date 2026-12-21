@@ -108,7 +108,7 @@ body.qm #fs{display:none}
     <div class="clock">
       <div id="time">60</div>
       <div class="bar"><div id="bar"></div></div>
-      <div class="row"><button id="go" class="pri">Start</button><button id="treset">Tijd reset</button></div>
+      <div class="row"><button id="go" class="pri">Start tijd</button><button id="treset">Tijd reset</button></div>
     </div>
     <ol id="links"></ol>
     <div class="score"><span>Score deze puzzel</span><span id="score">0</span></div>
@@ -226,7 +226,7 @@ function drawTime(){
   $("time").textContent=Math.ceil(l);
   $("time").classList.toggle("low",l<=10);
   $("bar").style.width=(100*l/S.secs)+"%";
-  $("go").textContent=S.run?"Pauze":(l<S.secs&&l>0?"Verder":"Start");
+  $("go").textContent=S.run?"Pauze":(l<S.secs&&l>0?"Verder":"Start tijd");
 }
 let ac=null;
 function beep(f,d){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}

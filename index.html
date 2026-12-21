@@ -61,6 +61,13 @@ code{overflow-wrap:anywhere}
 .intro{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3vh}
 .intro .nr{font-size:clamp(22px,2.6vw,44px);color:var(--gold);font-weight:800}
 .intro h1{font-size:clamp(52px,9vw,160px);max-width:14ch}
+.klaar{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px}
+.kr{display:flex;align-items:center;gap:14px;padding:12px 18px;border-radius:16px;background:rgba(255,255,255,.07);font:800 clamp(20px,2.2vw,36px)/1.1 Archivo,sans-serif}
+.kr i{width:18px;height:18px;border-radius:50%;flex:none}.kr span{flex:1}.kr b{color:var(--gold);font-family:"Archivo Black",sans-serif}
+.nowbox{background:var(--bg3);border-radius:14px;padding:12px 14px;display:grid;gap:4px}
+.nowbox .lbl{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.nowbox b{font-size:18px}
+.flow{font-size:13px;color:var(--mute);margin:0}
 .intro ul{margin:0;padding-left:1.1em;font-size:clamp(20px,2.2vw,38px);line-height:1.35;max-width:38ch}
 .intro .tag{align-self:flex-start;padding:8px 20px;border-radius:999px;background:var(--sky);color:var(--bg2);font-weight:800;font-size:clamp(16px,1.6vw,28px)}
 .intro .tag.laptop{background:var(--gold)}
@@ -285,15 +292,27 @@ function boot(){
     const a = active(), i = a.indexOf(S.r);
     if (S.screen === "welkom") return a.length ? setState({ screen:"intro", r:a[0] }) : setState({ screen:"stand" });
     if (S.screen === "intro") return setState({ screen:"ronde" });
-    if (S.screen === "ronde") return setState({ screen:"stand" });
+    if (S.screen === "ronde") return setState({ screen:"klaar" });
+    if (S.screen === "klaar") return setState({ screen:"stand" });
     if (S.screen === "stand"){ const nx = a[i + 1]; return nx ? setState({ screen:"intro", r:nx }) : setState({ screen:"eind" }); }
+  }
+  function nowLabel(){
+    const R = ROUNDS[S.r];
+    if (S.screen === "welkom") return "Welkom en QR-code";
+    if (S.screen === "intro" && R) return `Uitleg ronde ${roundNo(S.r)}: ${R.name}`;
+    if (S.screen === "ronde" && R) return `Ronde ${roundNo(S.r)}: ${R.name} (bezig)`;
+    if (S.screen === "klaar" && R) return `Einde ronde ${roundNo(S.r)}: ${R.name}`;
+    if (S.screen === "stand") return "Tussenstand";
+    if (S.screen === "eind") return "Eindstand";
+    return "";
   }
   function nextLabel(){
     const a = active(), i = a.indexOf(S.r);
-    if (S.screen === "welkom") return a.length ? "Intro " + ROUNDS[a[0]].name : "Tussenstand";
-    if (S.screen === "intro") return "Start " + (ROUNDS[S.r]?.name || "ronde");
-    if (S.screen === "ronde") return "Tussenstand";
-    if (S.screen === "stand") return a[i + 1] ? "Intro " + ROUNDS[a[i + 1]].name : "Eindstand";
+    if (S.screen === "welkom") return a.length ? "Uitleg " + ROUNDS[a[0]].name : "Tussenstand";
+    if (S.screen === "intro") return "Begin " + (ROUNDS[S.r]?.name || "ronde");
+    if (S.screen === "ronde") return "Einde " + (ROUNDS[S.r]?.name || "ronde");
+    if (S.screen === "klaar") return "Tussenstand";
+    if (S.screen === "stand") return a[i + 1] ? "Uitleg " + ROUNDS[a[i + 1]].name : "Eindstand";
     return "";
   }
 
@@ -334,7 +353,7 @@ function boot(){
     }
     $("frame").classList.add("hide"); $("screen").classList.remove("hide");
     if (frameFor && S.r !== frameFor){ $("frame").src = "about:blank"; frameFor = null; }
-    const sig = S.screen + "|" + S.r + "|" + JSON.stringify(S.screen === "stand" || S.screen === "eind" ? standings() : S.screen === "intro" ? [rteams[S.r], players, setup.teams?.[S.r]] : playerList());
+    const sig = S.screen + "|" + S.r + "|" + JSON.stringify(S.screen === "stand" || S.screen === "eind" || S.screen === "klaar" ? standings() : S.screen === "intro" ? [rteams[S.r], players, setup.teams?.[S.r]] : playerList());
     if (sig === lastScreenSig) return; lastScreenSig = sig;
     const sc = $("screen");
     if (S.screen === "welkom"){
@@ -349,6 +368,13 @@ function boot(){
         <ul>${R.rules.map(r => `<li>${esc(r)}</li>`).join("")}</ul>
         <div class="tags"><span class="tag ${R.kind}">${KIND[R.kind]}</span><span class="tag size">${esc(QUIZ.sizeLabel(cfg.size))}${cfg.size > 1 ? ", " + esc(QUIZ.howLabel(cfg.how)) : ""}</span></div>
         ${teamCards(S.r)}</div>`;
+    } else if (S.screen === "klaar" && ROUNDS[S.r]){
+      // einde van een ronde: wie haalde de meeste punten in deze ronde?
+      const R = ROUNDS[S.r], got = standings().map(p => ({ ...p, v:(p.parts.find(([id]) => id === S.r) || [,0])[1] })).sort((a,b) => b.v - a.v || a.at - b.at);
+      const top = got.filter(p => p.v > 0).slice(0, 8);
+      sc.innerHTML = sparks(30) + `<div class="intro"><div class="nr">Einde van ronde ${roundNo(S.r)} van ${active().length}</div><h1>${esc(R.name)}</h1>
+        ${top.length ? `<div class="klaar">${top.map((p,i) => `<div class="kr pop" style="animation-delay:${(top.length - i) * 0.12}s"><i style="background:${p.color}"></i><span>${esc(p.name)}</span><b>+${p.v}</b></div>`).join("")}</div>`
+          : R.manual ? `<p class="mute" style="font-size:clamp(20px,2vw,32px)">De punten van deze ronde komen zo in de tussenstand.</p>` : `<p class="mute" style="font-size:clamp(20px,2vw,32px)">Op naar de tussenstand!</p>`}</div>`;
     } else if (S.screen === "stand" || S.screen === "eind"){
       const st = standings(), max = Math.max(1, ...st.map(t => t.total));
       const eind = S.screen === "eind", many = st.length > 10;
@@ -376,12 +402,14 @@ function boot(){
     const puzTeams = teamsOf("puzzel");
     el.innerHTML = `
       <div class="ph"><span class="dot" id="${el.id}Dot"></span><span>Quizcode</span><span class="code">${esc(room)}</span><span class="mute" id="${el.id}St"></span></div>
-      <div class="btns"><button class="pri" data-a="next" ${nextLabel() ? "" : "disabled"}>${esc(nextLabel() || "Klaar")} →</button></div>
+      <div class="nowbox"><span class="lbl">Nu op de tv</span><b>${esc(nowLabel())}</b>
+        <div class="btns" style="margin-top:6px"><button class="pri" data-a="next" ${nextLabel() ? "" : "disabled"}>Volgende: ${esc(nextLabel() || "klaar")} →</button></div>
+        <p class="flow">De oranje knop zet de quiz één stap verder: uitleg → ronde → einde ronde → tussenstand → volgende ronde. De vragen van een ronde start je rechts, in de bediening van die ronde.</p></div>
       <div class="btns"><button class="sm" data-a="welkom">Welkom + QR</button><button class="sm" data-a="stand">Tussenstand</button><button class="sm" data-a="eind">Eindstand</button>
         ${view === "regie" ? "" : `<a class="sm" href="${esc(regieUrl)}" target="_blank" rel="noopener" style="align-self:center">Regie in apart venster</a>`}</div>
-      <div><h3>Rondes</h3><ol class="rl">${o.map(id => { const R = ROUNDS[id], off = (setup.off || []).includes(id), cur = S.r === id && (S.screen === "intro" || S.screen === "ronde"), cfg = QUIZ.teamCfg(setup, id), tl = teamsOf(id);
+      <div><h3>Rondes</h3><ol class="rl">${o.map(id => { const R = ROUNDS[id], off = (setup.off || []).includes(id), cur = S.r === id && (S.screen === "intro" || S.screen === "ronde" || S.screen === "klaar"), cfg = QUIZ.teamCfg(setup, id), tl = teamsOf(id);
         return `<li class="${cur ? "cur" : ""} ${off ? "off" : ""}"><span class="n">${off ? "–" : a.indexOf(id) + 1}</span><span>${esc(R.name)}<span class="k">${KIND_SHORT[R.kind]} · ${cfg.size === 1 ? "solo" : cfg.size === 2 ? "duo's" : "teams van " + cfg.size}${cfg.size > 1 ? (cfg.how === "punten" ? ", op stand" : ", willekeurig") : ""}${tl.length ? " · " + tl.length + (tl.length === 1 ? " team" : " teams") : ""}${cur ? " · nu: " + (S.screen === "intro" ? "intro" : "bezig") : ""}</span></span>
-        <span class="b">${off ? "" : `<button class="sm" data-a="intro" data-r="${id}">Intro</button><button class="sm" data-a="ronde" data-r="${id}">Start</button>`}
+        <span class="b">${off ? "" : `<button class="sm" data-a="intro" data-r="${id}" title="Toon de uitleg van deze ronde op de tv">Uitleg</button><button class="sm" data-a="ronde" data-r="${id}" title="Zet deze ronde op de tv; de vragen start je rechts">Speel</button>`}
         <button class="sm" data-a="cfg" data-r="${id}" aria-expanded="${openRound.has(id)}">Teams</button><button class="sm" data-a="up" data-r="${id}" aria-label="Omhoog">↑</button><button class="sm" data-a="off" data-r="${id}">${off ? "Aan" : "Uit"}</button></span>
         ${openRound.has(id) ? `<div class="cfg"><label>Grootte <select data-cfg="size" data-r="${id}">${[1,2,3,4,5,6].map(n => `<option value="${n}"${n === cfg.size ? " selected" : ""}>${n === 1 ? "iedereen alleen" : n === 2 ? "tweetallen" : "teams van " + n}</option>`).join("")}</select></label>
           <label>Indeling <select data-cfg="how" data-r="${id}"><option value="random"${cfg.how === "random" ? " selected" : ""}>willekeurig</option><option value="punten"${cfg.how === "punten" ? " selected" : ""}>eerlijk op de stand</option></select></label>
@@ -458,7 +486,7 @@ function boot(){
     drawPanel($("regiePanel"));
     const R = ROUNDS[S.r], inRound = (S.screen === "ronde" || S.screen === "intro") && R;
     if (inRound){ // elke ronde wordt vanaf hier bediend; de tv toont alleen het beeld
-      $("qmNote").innerHTML = `<b>${esc(R.name)}</b> <span class="mute">· bediening voor de quizmaster${R.kind === "phone" || R.manual ? " (met antwoorden, niet op de tv laten zien)" : ""}</span>`;
+      $("qmNote").innerHTML = `<b>Bediening: ${esc(R.name)}</b> <span class="mute">· ${S.screen === "intro" ? "de tv toont nu de uitleg. Klik links op de oranje knop om de ronde te beginnen; daarna start je hier de vragen." : "start en onthul hier de vragen. Klik links op de oranje knop als de ronde klaar is."}${R.kind === "phone" || R.manual ? " Niet op de tv laten zien: hier staan de antwoorden." : ""}</span>`;
       if (qmFor !== S.r){ qmFor = S.r; $("qmFrame").src = "rondes/" + R.file + QDB.qsFor() + "#quizmaster"; if (S.screen === "ronde") regieTab("bediening"); }
       $("qmFrame").classList.remove("hide");
     } else {
