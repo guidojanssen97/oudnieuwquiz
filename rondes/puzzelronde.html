@@ -69,6 +69,19 @@ input,textarea{background:#062a33;color:var(--ink);border:1px solid var(--line);
 textarea{min-height:120px;font:13px/1.4 ui-monospace,monospace}
 .small{font-size:14px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#links li small.by{display:block;font-size:.72em;font-weight:600;opacity:.8}
+#credit{display:none;gap:12px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+body.qm #credit{display:grid}
+#credit h3{margin:0;font:800 17px Archivo,sans-serif}
+#credit .chips{display:flex;flex-wrap:wrap;gap:6px}
+#credit .chips button{min-height:38px;padding:4px 12px;font-size:15px;display:inline-flex;align-items:center;gap:6px}
+#credit .chips button i{width:10px;height:10px;border-radius:50%;display:inline-block}
+#credit .chips button[aria-pressed=true]{background:var(--c0);border-color:var(--c0);color:#1a0b02}
+#credit .chips.neg button{border-color:rgba(255,120,120,.5)}
+#credit .chips.neg button b{color:#ff8d8d}
+#credit select{min-height:40px;border-radius:10px;background:#062a33;color:inherit;border:1px solid var(--line);padding:0 8px;font:inherit}
+#credit .g{font-weight:700;font-size:15px}
+.tile{hyphens:auto;overflow-wrap:anywhere;overflow:hidden}
 body.tvq .nav,body.tvq aside .row,body.tvq footer{display:none}
 body.qm #fs{display:none}
 </style>
@@ -89,6 +102,7 @@ body.qm #fs{display:none}
 <main>
   <section>
     <div id="board" aria-label="Puzzelbord"></div>
+    <div id="credit" aria-live="polite" style="margin-top:16px"></div>
   </section>
   <aside class="side">
     <div class="clock">
@@ -111,7 +125,7 @@ body.qm #fs{display:none}
   <div class="edbox">
     <div class="pzhead"><h2 id="edt">Puzzels bewerken</h2><span style="flex:1"></span><button id="edclose" class="pri">Klaar</button></div>
     <p class="small">Per puzzel drie verbanden met elk vier woorden. Wijzigingen worden meteen bewaard in deze browser. Tip: zorg voor een paar woorden die bij meerdere verbanden lijken te passen, maar maak de oplossing wel eenduidig.</p>
-    <div class="row" style="margin:8px 0 4px"><label class="small" for="secs" style="align-self:center">Seconden per puzzel</label><input id="secs" type="number" min="5" max="600" style="width:110px"><label class="small" for="pts" style="align-self:center">Punten per verband</label><input id="pts" type="number" min="0" max="1000" style="width:110px"></div>
+    <div class="row" style="margin:8px 0 4px"><label class="small" for="secs" style="align-self:center">Seconden per puzzel</label><input id="secs" type="number" min="5" max="600" style="width:110px"><label class="small" for="pts" style="align-self:center">Punten per verband</label><input id="pts" type="number" min="0" max="1000" style="width:110px"><label class="small" for="minus" style="align-self:center">Minpunten bij een fout antwoord</label><input id="minus" type="number" min="0" max="1000" style="width:110px"></div>
     <div id="pzs"></div>
     <div class="row" style="padding-top:12px;border-top:1px solid var(--line)"><button id="add">Puzzel toevoegen</button><button id="samples">Voorbeeldpuzzels terugzetten</button></div>
     <h2 style="font-size:20px;margin-top:22px">Back-up</h2>
@@ -144,7 +158,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const shuffled=()=>{const a=[...Array(12).keys()];for(let i=11;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 let S;
-function fresh(){return{puzzles:clone(SAMPLES),cur:0,secs:60,pts:10,play:{}}}
+function fresh(){return{puzzles:clone(SAMPLES),cur:0,secs:60,pts:10,minus:1,play:{}}}
 function stored(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}window.syncHook?.()}
 function play(){let p=S.play[S.cur];if(!p||!Array.isArray(p.order)||p.order.length!==12){p=S.play[S.cur]={order:shuffled(),found:[],all:false,left:S.secs}}return p}
@@ -163,10 +177,10 @@ function ensureTicker(){
 /* ---------- board ---------- */
 function sequence(p){
   const seq=[],cls={};
-  p.found.forEach((g,i)=>{for(let w=0;w<4;w++){seq.push(g*4+w);cls[g*4+w]="f"+i}});
-  if(p.all){for(let g=0;g<3;g++)if(!p.found.includes(g))for(let w=0;w<4;w++){seq.push(g*4+w);cls[g*4+w]="rest"}}
-  else p.order.forEach(id=>{if(!p.found.includes(Math.floor(id/4)))seq.push(id)});
-  return{seq,cls};
+  // gevonden woorden blijven op hun plek en krijgen alleen een kleur
+  p.found.forEach((g,i)=>{for(let w=0;w<4;w++)cls[g*4+w]="f"+i});
+  if(p.all){for(let g=0;g<3;g++)if(!p.found.includes(g))for(let w=0;w<4;w++)cls[g*4+w]="rest"}
+  return{seq:[...p.order],cls};
 }
 function buildBoard(){
   const b=$("board");
@@ -191,7 +205,7 @@ function draw(animate){
   }
   // links list
   const items=[];
-  p.found.forEach((g,i)=>items.push(`<li class="f${i}"><b>${i+1}</b><span>${esc(P.groups[g].link)}</span></li>`));
+  p.found.forEach((g,i)=>{const by=p.by?.[g];items.push(`<li class="f${i}"><b>${i+1}</b><span>${esc(P.groups[g].link)}${by&&PL[by]?`<small class="by">${esc(PL[by].name)}</small>`:""}</span></li>`)});
   if(p.all)for(let g=0;g<3;g++)if(!p.found.includes(g))items.push(`<li class="rest"><b>–</b><span>${esc(P.groups[g].link)}</span></li>`);
   while(items.length<3)items.push(`<li><b>${items.length+1}</b><span>?</span></li>`);
   $("links").innerHTML=items.join("");
@@ -199,7 +213,7 @@ function draw(animate){
   $("pzname").textContent=`${P.name||"Puzzel "+(S.cur+1)} · ${S.cur+1} van ${S.puzzles.length}`;
   $("cheat").innerHTML=P.groups.map((g,i)=>`<p><strong>${i+1}. ${esc(g.link)}</strong>: ${g.words.map(esc).join(", ")}</p>`).join("");
   $("undo").disabled=!p.found.length&&!p.all;
-  drawTime();
+  drawTime();drawCredit();
   save();
 }
 function reveal(g){const p=play();if(p.all||p.found.includes(g))return;p.found.push(g);draw(true);if(p.found.length===3)stop()}
@@ -229,7 +243,7 @@ function go(i){if(S.run)stop();S.cur=(i+S.puzzles.length)%S.puzzles.length;draw(
 
 /* ---------- editor ---------- */
 function drawEditor(){
-  $("secs").value=S.secs;$("pts").value=S.pts;
+  $("secs").value=S.secs;$("pts").value=S.pts;$("minus").value=S.minus??1;
   $("pzs").innerHTML=S.puzzles.map((P,i)=>`<div class="pz" data-i="${i}">
     <div class="pzhead"><input data-f="name" value="${esc(P.name)}" aria-label="Naam puzzel ${i+1}" placeholder="Naam van de puzzel">
     <button data-act="up">Omhoog</button><button data-act="del">Verwijderen</button></div>
@@ -257,6 +271,7 @@ $("add").onclick=()=>{S.puzzles.push({name:"Puzzel "+(S.puzzles.length+1),groups
 $("samples").onclick=()=>{S.puzzles=clone(SAMPLES);S.play={};S.cur=0;save();drawEditor()};
 $("secs").addEventListener("input",e=>{const v=Math.max(5,Math.min(600,+e.target.value||60));S.secs=v;Object.values(S.play).forEach(p=>{if(p.left>v)p.left=v});save()});
 $("pts").addEventListener("input",e=>{S.pts=Math.max(0,+e.target.value||0);save()});
+$("minus").addEventListener("input",e=>{S.minus=Math.max(0,+e.target.value||0);save()});
 $("copy").onclick=async()=>{const t=$("json");try{await navigator.clipboard.writeText(t.value);$("msg").textContent="Gekopieerd."}catch(e){t.select();$("msg").textContent="Selecteer en kopieer de tekst handmatig."}};
 $("load").onclick=()=>{try{const d=JSON.parse($("json").value);const ok=Array.isArray(d.puzzles)&&d.puzzles.length&&d.puzzles.every(P=>Array.isArray(P.groups)&&P.groups.length===3&&P.groups.every(g=>Array.isArray(g.words)&&g.words.length===4));if(!ok)throw 0;
   S.puzzles=d.puzzles.map(P=>({name:String(P.name??""),groups:P.groups.map(g=>({link:String(g.link??""),words:g.words.map(w=>String(w??""))}))}));if(d.secs)S.secs=+d.secs||60;if(d.pts!=null)S.pts=+d.pts||0;S.play={};S.cur=0;save();drawEditor();$("msg").textContent="Geladen."}catch(e){$("msg").textContent="Deze tekst kan ik niet lezen. Elke puzzel heeft drie verbanden van vier woorden nodig."}};
@@ -283,13 +298,52 @@ addEventListener("keydown",e=>{
   else if(k==="arrowright")go(S.cur+1);
 });
 
+// ---------- wie raadde wat (alleen in de quiz, op de regie) ----------
+let PL={},PT={},qdb=null,lastPub="";
+const plName=id=>PL[id]?.name||"?";
+function drawCredit(){
+  const el=$("credit");if(!el||!QM)return;
+  const p=play(),P=pz(),teams=Object.entries(PT).map(([id,t])=>({id,...t})).filter(t=>Array.isArray(t.members)).sort((a,b)=>(a.at||0)-(b.at||0));
+  const who=(p.team&&PT[p.team]?.members||Object.keys(PL)).filter(id=>PL[id]).sort((a,b)=>plName(a).localeCompare(plName(b)));
+  const chip=(id,attrs,extra="")=>`<button ${attrs}><i style="background:${esc(PL[id]?.color||"#fff")}"></i>${esc(plName(id))}${extra}</button>`;
+  let h=`<h3>Wie is aan de beurt?</h3><select id="cTeam"><option value="">Alle spelers</option>${teams.map(t=>`<option value="${esc(t.id)}"${p.team===t.id?" selected":""}>${esc(t.name)}</option>`).join("")}</select>`;
+  if(!who.length)h+=`<p class="small" style="margin:0">Nog geen spelers aangemeld.</p>`;
+  else{
+    h+=`<h3>Geraden verband: door wie? <span class="small">(+${S.pts})</span></h3>`;
+    h+=p.found.length?p.found.map((g,i)=>`<div class="g">${i+1}. ${esc(P.groups[g].link)}</div><div class="chips">${who.map(id=>chip(id,`data-by="${g}" data-p="${esc(id)}" aria-pressed="${p.by?.[g]===id}"`)).join("")}</div>`).join(""):`<p class="small" style="margin:0">Klik eerst op een woord van het geraden verband.</p>`;
+    const wc={};for(const id of p.wrong||[])wc[id]=(wc[id]||0)+1;
+    h+=`<h3>Fout antwoord <span class="small">(−${S.minus??1} per keer)</span></h3><div class="chips neg">${who.map(id=>chip(id,`data-wrong="${esc(id)}"`,wc[id]?` <b>−${wc[id]*(S.minus??1)}</b>`:"")).join("")}</div>`;
+    if((p.wrong||[]).length)h+=`<div><button id="cUndoWrong" style="min-height:36px;font-size:14px">Laatste fout terugdraaien</button></div>`;
+  }
+  el.innerHTML=h;
+}
+$("credit").addEventListener("click",e=>{
+  const p=play(),b=e.target.closest("button");if(!b)return;
+  if(b.dataset.by!=null){const g=+b.dataset.by;p.by=p.by||{};if(p.by[g]===b.dataset.p)delete p.by[g];else p.by[g]=b.dataset.p}
+  else if(b.dataset.wrong){(p.wrong=p.wrong||[]).push(b.dataset.wrong)}
+  else if(b.id==="cUndoWrong"){(p.wrong||[]).pop()}
+  else return;
+  draw(false);
+});
+$("credit").addEventListener("change",e=>{if(e.target.id==="cTeam"){play().team=e.target.value||null;draw(false)}});
+// punten per speler naar de stand van de quiz
+function pubScores(){
+  if(!qdb||!QM)return;const pl={};
+  for(const [k,p] of Object.entries(S.play||{})){if(!S.puzzles[k])continue;
+    for(const g of p.found||[]){const id=p.by?.[g];if(id)pl[id]=(pl[id]||0)+(+S.pts||0)}
+    for(const id of p.wrong||[])pl[id]=(pl[id]||0)-(+(S.minus??1)||0)}
+  const j=JSON.stringify(pl);if(j===lastPub)return;lastPub=j;
+  qdb.doc("game/scores").set({players:pl}).catch(()=>{lastPub=""});
+}
 // in de quiz: tv en regie (#quizmaster) delen de stand via de quizserver
 function joinQuiz(){
   document.body.classList.add(QM?"qm":"tvq");
   if(QM)$("cheat").classList.add("on");
   let doc=null,last=null,sendT=0;
-  window.syncHook=()=>{if(!doc)return;const j=JSON.stringify(S);if(j===last)return;last=j;clearTimeout(sendT);sendT=setTimeout(()=>doc.set({s:j,at:Date.now()}).catch(()=>{last=null}),120)};
-  QDB.open("puzzel").then(db=>{const d=db.doc("game/pz");
+  window.syncHook=()=>{pubScores();if(!doc)return;const j=JSON.stringify(S);if(j===last)return;last=j;clearTimeout(sendT);sendT=setTimeout(()=>doc.set({s:j,at:Date.now()}).catch(()=>{last=null}),120)};
+  QDB.open("puzzel").then(db=>{const d=db.doc("game/pz");qdb=db;
+    db.collection("players").onSnapshot(x=>{PL={};for(const r of x.docs)PL[r.id]=r.data();draw(false)});
+    db.collection("teams").onSnapshot(x=>{PT={};for(const r of x.docs)PT[r.id]=r.data();draw(false)});
     d.onSnapshot(x=>{const j=x.exists?x.data()?.s:null;
       if(!doc){doc=d;if(!j){last=null;window.syncHook();return}}
       if(!j||j===last)return;let n;try{n=JSON.parse(j)}catch(e){return}if(!n||!Array.isArray(n.puzzles)||!n.puzzles.length)return;

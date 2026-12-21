@@ -17,7 +17,7 @@ const TEAMS = { hoofdstad:{size:1,how:"random"}, netniet:{size:2,how:"random"}, 
   puzzel:{size:3,how:"punten"}, doormidden:{size:1,how:"random"}, letter:{size:4,how:"random"}, tekenduel:{size:2,how:"punten"} };
 const KIND = { phone:"Pak je telefoon erbij", laptop:"Op het grote scherm", fysiek:"Iedereen staan!" };
 const KIND_SHORT = { phone:"telefoon", laptop:"laptop", fysiek:"fysiek" };
-const AUTO = ["hoofdstad","netniet","grafiek","opschaal","doormidden","letter","tekenduel"];
+const AUTO = ["hoofdstad","netniet","grafiek","opschaal","puzzel","doormidden","letter","tekenduel"];
 
 const GROUPNAMES = ["Oliebollen","Vuurpijlen","Knalerwten","Sterretjes","Appelflappen","Champagne","Rotjes","Gourmetters","Aftellers","Klokkenluiders","Nieuwjaarsduikers","Confetti"];
 const COLORS = ["#ff6b4a","#7cc6fe","#ffd23f","#6ee7a8","#c792ff","#ff8fc7","#ffffff","#ff9f1c","#2ec4b6","#b5e48c","#a0a0ff","#f15bb5"];
@@ -89,6 +89,8 @@ function standings(players, setup, scores, manual, rteams){
   for (const id of ids){
     const tt = roundTeamTotals(id, scores, manual), m = {};
     for (const t of teamList(rteams?.[id])) if (tt[t.id]) for (const p of t.members) m[p] = (m[p] || 0) + tt[t.id];
+    // rondes die per speler punten geven (puzzelronde: wie raadde het verband, minpunt bij fout)
+    for (const [p, v] of Object.entries(scores?.[id]?.players || {})) m[p] = (m[p] || 0) + (+v || 0);
     per[id] = m;
   }
   per.bonus = {}; for (const [p,v] of Object.entries(manual?.bonus || {})) per.bonus[p] = +v || 0;

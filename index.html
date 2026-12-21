@@ -175,7 +175,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <script src="lib/mqtt.min.js"></script>
 <script src="qdb.js?v=3"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="rounds.js?v=6"></script>
+<script src="rounds.js?v=7"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -388,7 +388,7 @@ function boot(){
           <button class="sm" data-a="form" data-r="${id}">${tl.length ? "Opnieuw indelen" : "Nu indelen"}</button>
           <div class="mute" style="font-size:13px;flex-basis:100%">${tl.length ? tl.map(t => esc(t.name) + (t.name.startsWith("Team ") ? " (" + t.members.map(m => esc(players[m]?.name || "?")).join(", ") + ")" : "")).join(" · ") : "Nog niet ingedeeld. Dat gebeurt vanzelf bij de intro of de start."}</div></div>` : ""}</li>`; }).join("")}</ol></div>
       <div><h3>Spelers (${pl.length})</h3><div class="tl">${pl.map(t => `<div class="t"><i style="background:${t.color}"></i><span>${esc(t.name)}</span><b>${st.find(x => x.id === t.id)?.total ?? 0}</b><button class="sm" data-a="delplayer" data-t="${esc(t.id)}">Verwijder</button></div>`).join("") || `<span class="mute">Nog niemand. Telefoons scannen de QR-code op het welkomstscherm.</span>`}</div></div>
-      <div><h3>Punten invullen</h3><p class="mute" style="margin:0 0 6px;font-size:14px">De telefoonrondes, Net niet en de letterronde tellen zelf. De puzzelronde (per team) en bonuspunten (per speler) vul je hier in.</p>
+      <div><h3>Punten invullen</h3><p class="mute" style="margin:0 0 6px;font-size:14px">De telefoonrondes, Net niet, de letterronde en de puzzelronde tellen zelf. Bij de puzzelronde klik je in de bediening aan wie een verband raadde of fout antwoordde; hier kun je per team nog punten bijtellen. Bonuspunten per speler vul je hier ook in.</p>
         ${puzTeams.length ? `<table class="man"><tr><th>Puzzelronde</th><th>Punten</th></tr>${puzTeams.map(t => `<tr><td>${esc(t.name)}<div class="mute" style="font-size:12px">${t.members.map(m => esc(players[m]?.name || "?")).join(", ")}</div></td><td><input type="number" inputmode="numeric" data-m="puzzel" data-t="${esc(t.id)}" value="${esc(manual.puzzel?.[t.id] ?? "")}" aria-label="Puzzelronde ${esc(t.name)}"></td></tr>`).join("")}</table>` : `<p class="mute" style="font-size:14px">De puzzelteams verschijnen hier zodra die ronde is ingedeeld.</p>`}
         <details style="margin-top:8px"><summary>Bonus of correctie per speler</summary><table class="man">${pl.map(t => `<tr><td>${esc(t.name)}</td><td><input type="number" inputmode="numeric" data-m="bonus" data-t="${esc(t.id)}" value="${esc(manual.bonus?.[t.id] ?? "")}" aria-label="Bonus ${esc(t.name)}"></td></tr>`).join("")}</table></details></div>
       <details><summary>Telefoonlink en opnieuw beginnen</summary>
