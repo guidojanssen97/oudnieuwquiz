@@ -130,6 +130,10 @@ const label = s => s.k === "uitleg" ? "Spelregels" : s.k === "letters" ? "Letter
   : (s.set === "S" ? "Samen" : "Solo team " + s.set) + " " + (s.res ? "reserve " + (s.i - 7) : s.i + 1);
 
 let cur = 0, t0 = null, t1 = null, shown = false;
+// in de quiz: de regie (#quizmaster) en de tv delen dezelfde stand
+const QM = location.hash === "#quizmaster";
+let vdoc = null, lastV = "";
+function pubView(){ if (!vdoc) return; const v = JSON.stringify({ cur, t0, t1, shown }); if (v === lastV) return; lastV = v; vdoc.set({ v }).catch(() => { lastV = ""; }); }
 let teams = [], scores = { rounds:{} }, db = null;
 const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 cur = Math.min(STEPS.length - 1, store.get("letter-cur:" + QDB.room) | 0);
@@ -170,7 +174,7 @@ function render(){
       ${teamButtons(s)}`;
   }
   $("main").innerHTML = h;
-  tick();
+  tick(); pubView();
 }
 function teamButtons(s){
   if (!teams.length) return "";
@@ -198,13 +202,13 @@ function clock(){
   if (t0 == null) t0 = Date.now();
   else if (t1 == null) t1 = Date.now();
   else { t0 += Date.now() - t1; t1 = null; }
-  tick();
+  tick(); pubView();
 }
 $("bPrev").onclick = () => go(-1);
 $("bNext").onclick = () => go(1);
 $("jump").onchange = () => { cur = +$("jump").value; t0 = t1 = null; shown = false; render(); };
 $("bClock").onclick = clock;
-$("bReset").onclick = () => { t0 = t1 = null; tick(); };
+$("bReset").onclick = () => { t0 = t1 = null; tick(); pubView(); };
 $("bAns").onclick = () => { shown = !shown; render(); };
 $("bHide").onclick = () => { $("ctrl").classList.add("off"); $("bShow").classList.remove("hide"); };
 $("bShow").onclick = () => { $("ctrl").classList.remove("off"); $("bShow").classList.add("hide"); };
@@ -229,12 +233,22 @@ addEventListener("keydown", e => {
   else if (e.key === "ArrowLeft") go(-1);
   else if (e.key === "h" || e.key === "H") ($("ctrl").classList.contains("off") ? $("bShow") : $("bHide")).click();
 });
+if (QDB.room && !QM){ $("ctrl").classList.add("off"); $("bShow").classList.remove("hide"); } // tv: bediening zit op de regiepagina
+if (QM) $("bHide").remove();
 render();
 if (QDB.room) QDB.open("letter").then(d => {
   db = d;
   db.collection("teams").onSnapshot(s => {
     teams = s.docs.map(x => ({ id:x.id, ...x.data() })).sort((a,b) => (a.at||0) - (b.at||0)).map((t,i) => ({ id:t.id, name:String(t.name || "Team"), color:/^#[0-9a-f]{6}$/i.test(t.color) ? t.color : "#fff", n:i+1 }));
     render();
+  });
+  const vd = db.doc("game/view");
+  vd.onSnapshot(s => {
+    const v = s.exists ? s.data()?.v : null;
+    if (!vdoc){ vdoc = vd; if (!v){ pubView(); return; } }
+    if (!v || v === lastV) return;
+    let o; try { o = JSON.parse(v); } catch { return; }
+    lastV = v; cur = Math.min(STEPS.length - 1, Math.max(0, o.cur | 0)); t0 = o.t0 ?? null; t1 = o.t1 ?? null; shown = !!o.shown; render();
   });
   db.doc("game/scores").onSnapshot(s => { scores = s.exists ? { rounds:{}, ...s.data() } : { rounds:{} }; render(); });
 }).catch(() => {});

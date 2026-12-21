@@ -457,8 +457,8 @@ function boot(){
   function drawRegie(){
     drawPanel($("regiePanel"));
     const R = ROUNDS[S.r], inRound = (S.screen === "ronde" || S.screen === "intro") && R;
-    if (inRound && R.kind === "phone" && R.ctrl !== "laptop"){
-      $("qmNote").innerHTML = `<b>${esc(R.name)}</b> <span class="mute">· bediening voor de quizmaster (met antwoorden, niet op de tv laten zien)</span>`;
+    if (inRound){ // elke ronde wordt vanaf hier bediend; de tv toont alleen het beeld
+      $("qmNote").innerHTML = `<b>${esc(R.name)}</b> <span class="mute">· bediening voor de quizmaster${R.kind === "phone" || R.manual ? " (met antwoorden, niet op de tv laten zien)" : ""}</span>`;
       if (qmFor !== S.r){ qmFor = S.r; $("qmFrame").src = "rondes/" + R.file + QDB.qsFor() + "#quizmaster"; if (S.screen === "ronde") regieTab("bediening"); }
       $("qmFrame").classList.remove("hide");
     } else {

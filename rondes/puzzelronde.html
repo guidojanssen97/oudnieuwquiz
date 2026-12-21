@@ -69,7 +69,11 @@ input,textarea{background:#062a33;color:var(--ink);border:1px solid var(--line);
 textarea{min-height:120px;font:13px/1.4 ui-monospace,monospace}
 .small{font-size:14px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+body.tvq .nav,body.tvq aside .row,body.tvq footer{display:none}
+body.qm #fs{display:none}
 </style>
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js?v=3"></script>
 </head>
 <body>
 <header>
@@ -142,10 +146,19 @@ const shuffled=()=>{const a=[...Array(12).keys()];for(let i=11;i>0;i--){const j=
 let S;
 function fresh(){return{puzzles:clone(SAMPLES),cur:0,secs:60,pts:10,play:{}}}
 function stored(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}window.syncHook?.()}
 function play(){let p=S.play[S.cur];if(!p||!Array.isArray(p.order)||p.order.length!==12){p=S.play[S.cur]={order:shuffled(),found:[],all:false,left:S.secs}}return p}
 const pz=()=>S.puzzles[S.cur];
 let timer=null;
+// tijd: S.run={cur,at,left} zolang de klok loopt, zodat tv en regie dezelfde tijd tonen
+const QM=location.hash==="#quizmaster";
+function leftNow(){const p=play();return S.run&&S.run.cur===S.cur?Math.max(0,S.run.left-(Date.now()-S.run.at)/1000):p.left}
+function ensureTicker(){
+  if(S.run&&!timer){let prev=Math.ceil(leftNow());timer=setInterval(()=>{if(!S.run){clearInterval(timer);timer=null;drawTime();return}
+    const l=leftNow(),now=Math.ceil(l);if(now!==prev&&now<=5&&now>0&&!QM)beep(880,.12);prev=now;
+    if(l<=0){if(!QM)beep(330,.8);stop()}else drawTime()},100)}
+  if(!S.run&&timer){clearInterval(timer);timer=null}
+}
 
 /* ---------- board ---------- */
 function sequence(p){
@@ -195,28 +208,24 @@ function showAll(){const p=play();if(p.all)return;p.all=true;stop();draw(true)}
 
 /* ---------- timer ---------- */
 function drawTime(){
-  const p=play(),l=Math.max(0,p.left);
+  const p=play(),l=Math.max(0,leftNow());
   $("time").textContent=Math.ceil(l);
   $("time").classList.toggle("low",l<=10);
   $("bar").style.width=(100*l/S.secs)+"%";
-  $("go").textContent=timer?"Pauze":(l<S.secs&&l>0?"Verder":"Start");
+  $("go").textContent=S.run?"Pauze":(l<S.secs&&l>0?"Verder":"Start");
 }
 let ac=null;
 function beep(f,d){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 function start(){
-  const p=play();if(timer||p.left<=0)return;
+  const p=play();if(S.run||p.left<=0)return;
   try{ac=ac||new AudioContext()}catch(e){}
-  let last=performance.now();
-  timer=setInterval(()=>{const n=performance.now();const prev=Math.ceil(p.left);p.left-=(n-last)/1000;last=n;
-    const now=Math.ceil(p.left);if(now!==prev&&now<=5&&now>0)beep(880,.12);
-    if(p.left<=0){p.left=0;stop();beep(330,.8)}drawTime()},100);
-  drawTime();
+  S.run={cur:S.cur,at:Date.now(),left:p.left};ensureTicker();drawTime();save();
 }
-function stop(){clearInterval(timer);timer=null;drawTime();save()}
-function toggle(){timer?stop():start()}
+function stop(){if(S.run){const l=leftNow();S.run=null;play().left=l}ensureTicker();drawTime();save()}
+function toggle(){S.run?stop():start()}
 function resetTime(){stop();play().left=S.secs;drawTime();save()}
 
-function go(i){stop();S.cur=(i+S.puzzles.length)%S.puzzles.length;draw(false)}
+function go(i){if(S.run)stop();S.cur=(i+S.puzzles.length)%S.puzzles.length;draw(false)}
 
 /* ---------- editor ---------- */
 function drawEditor(){
@@ -274,12 +283,29 @@ addEventListener("keydown",e=>{
   else if(k==="arrowright")go(S.cur+1);
 });
 
+// in de quiz: tv en regie (#quizmaster) delen de stand via de quizserver
+function joinQuiz(){
+  document.body.classList.add(QM?"qm":"tvq");
+  if(QM)$("cheat").classList.add("on");
+  let doc=null,last=null,sendT=0;
+  window.syncHook=()=>{if(!doc)return;const j=JSON.stringify(S);if(j===last)return;last=j;clearTimeout(sendT);sendT=setTimeout(()=>doc.set({s:j,at:Date.now()}).catch(()=>{last=null}),120)};
+  QDB.open("puzzel").then(db=>{const d=db.doc("game/pz");
+    d.onSnapshot(x=>{const j=x.exists?x.data()?.s:null;
+      if(!doc){doc=d;if(!j){last=null;window.syncHook();return}}
+      if(!j||j===last)return;let n;try{n=JSON.parse(j)}catch(e){return}if(!n||!Array.isArray(n.puzzles)||!n.puzzles.length)return;
+      last=j;const same=n.cur===S.cur;S=Object.assign(fresh(),n);if(S.cur>=S.puzzles.length)S.cur=0;
+      if($("ed").classList.contains("on"))return;
+      draw(same);ensureTicker()});
+  }).catch(()=>{});
+}
 function boot(d){
   const s=(d&&d.puzzles)?d:stored();
   S=(s&&Array.isArray(s.puzzles)&&s.puzzles.length)?Object.assign(fresh(),s):fresh();
   if(S.cur>=S.puzzles.length)S.cur=0;
-  buildBoard();draw(false);
+  if(S.run&&S.run.cur!==S.cur)S.run=null;
+  buildBoard();draw(false);ensureTicker();
   window.claude?.hot?.snapshot?.(()=>JSON.parse(JSON.stringify(S)));
+  if(window.QDB&&QDB.room)joinQuiz();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
