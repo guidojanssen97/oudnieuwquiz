@@ -86,6 +86,36 @@ function addLate(rid, teamsArr, player, cfg, players){
   return { id:t.id, doc:{ name: t.name.startsWith("Team ") ? t.name : nameFor(members, i, ps, cfg.size), color:t.color, at:t.at, members, cap:t.cap || members[0] } };
 }
 
+// ---------- vaste teams voor de hele avond (als het spelbord aan staat) ----------
+const FIGS = [["pip","Pinguïns","#4cc9ff"],["sne","Sneeuwpoppen","#ff6b78"],["kur","Kurken","#ffcf3f"],["den","Dennetjes","#4fe08f"],["ren","Rendieren","#ff9f1c"],["bal","Kerstballen","#c792ff"]];
+const vastAantal = n => n < 6 ? n : Math.max(3, Math.min(6, Math.round(n / 3)));
+// list: [{id, fig, name, c, members}]; een team van één speler heet naar die speler
+function vastNaam(t, players, solo){ return solo && t.members.length === 1 && players[t.members[0]] ? String(players[t.members[0]].name) : FIGS.find(f => f[0] === t.fig)[1]; }
+function maakVast(players, n, totals){
+  const ps = playerList(players); if (!ps.length) return [];
+  n = Math.max(1, Math.min(6, ps.length, n || vastAantal(ps.length)));
+  const g = Array.from({ length:n }, () => []), som = Array(n).fill(0);
+  for (const p of shuffle(ps).sort((a,b) => (totals?.[b.id] || 0) - (totals?.[a.id] || 0))){
+    const k = Math.min(...g.map(x => x.length)), i = g.map((_,i) => i).filter(i => g[i].length === k).sort((a,b) => som[a] - som[b])[0];
+    g[i].push(p.id); som[i] += totals?.[p.id] || 0;
+  }
+  const solo = n === ps.length;
+  return g.map((members,i) => { const t = { id:FIGS[i][0], fig:FIGS[i][0], c:FIGS[i][2], members }; return { ...t, name:vastNaam(t, players, solo) }; });
+}
+// weggehaalde spelers eruit, nieuwe spelers bij het kleinste team; geeft null als er niets verandert
+function vastBij(list, players){
+  if (!list?.length) return null;
+  const L = list.map(t => ({ ...t, members:t.members.filter(m => players[m]) })), inT = new Set(L.flatMap(t => t.members));
+  for (const p of playerList(players)) if (!inT.has(p.id)) [...L].sort((a,b) => a.members.length - b.members.length)[0].members.push(p.id);
+  const solo = L.every(t => t.members.length <= 1);
+  for (const t of L) t.name = vastNaam(t, players, solo);
+  return JSON.stringify(L) === JSON.stringify(list) ? null : L;
+}
+// de teams van één ronde; elke ronde speelt een ander teamlid op de telefoon
+function vastRonde(list, rnr, oud){
+  return (list || []).filter(t => t.members.length).map((t,i) => { const c = oud?.[t.id]?.cap; return { id:t.id, doc:{ name:t.name, color:t.c, at:i + 1, members:t.members, cap:t.members.includes(c) ? c : t.members[rnr % t.members.length] } }; });
+}
+
 // punten per team van een ronde
 function roundTeamTotals(id, scores, manual){
   const tot = {};
@@ -112,5 +142,5 @@ function standings(players, setup, scores, manual, rteams){
 }
 const totalsMap = st => Object.fromEntries(st.map(p => [p.id, p.total]));
 
-window.QUIZ = { ROUNDS, DEFAULT_ORDER, KIND, KIND_SHORT, AUTO, TEAMS, COLORS, order, active, teamCfg, sizeLabel, howLabel, playerList, teamList, makeTeams, addLate, standings, totalsMap, okColor };
+window.QUIZ = { FIGS, maakVast, vastBij, vastRonde, vastAantal, ROUNDS, DEFAULT_ORDER, KIND, KIND_SHORT, AUTO, TEAMS, COLORS, order, active, teamCfg, sizeLabel, howLabel, playerList, teamList, makeTeams, addLate, standings, totalsMap, okColor };
 })();
