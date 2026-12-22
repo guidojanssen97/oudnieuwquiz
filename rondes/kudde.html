@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kudde of zwart schaap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vragen.css?v=1">
+</head>
+<body>
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js?v=4"></script>
+<script>
+// Vragen aanpassen kan hier; vragen.js regelt de rest.
+window.RONDE = {
+ "id": "kudde",
+ "naam": "Kudde of zwart schaap",
+ "type": "kudde",
+ "acc": "#b5e48c",
+ "intro": "Er is geen goed antwoord. Soms wint de grootste groep, soms juist de kleinste. Niet overleggen!",
+ "vragen": [
+  {
+   "v": "Welke saus mag bij het gourmetten echt niet ontbreken?",
+   "opties": [
+    "Knoflooksaus",
+    "Cocktailsaus",
+    "Satésaus",
+    "Ketchup"
+   ],
+   "schaap": false
+  },
+  {
+   "v": "Wat eet je het liefst op oudejaarsavond?",
+   "opties": [
+    "Oliebol met krenten",
+    "Oliebol zonder krenten",
+    "Appelflap",
+    "Iets hartigs"
+   ],
+   "schaap": false
+  },
+  {
+   "v": "Kies een getal",
+   "opties": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "schaap": true
+  },
+  {
+   "v": "Wie in een groep vrienden is altijd te laat?",
+   "opties": [
+    "Degene die het dichtst bij woont",
+    "Degene met kinderen",
+    "Degene die ‘ik ben onderweg’ appt",
+    "Degene die het feest geeft"
+   ],
+   "schaap": false
+  },
+  {
+   "v": "Je mag één ding meenemen naar een onbewoond eiland",
+   "opties": [
+    "Een mes",
+    "Een aansteker",
+    "Een hangmat",
+    "De buurman"
+   ],
+   "schaap": true
+  },
+  {
+   "v": "Welk goed voornemen sneuvelt het eerst?",
+   "opties": [
+    "Meer sporten",
+    "Minder snoepen",
+    "Minder op de telefoon",
+    "Vaker familie bellen"
+   ],
+   "schaap": false
+  },
+  {
+   "v": "Welk huishoudelijk klusje neem jij op je?",
+   "opties": [
+    "Stofzuigen",
+    "De wc",
+    "Strijken",
+    "Ramen lappen"
+   ],
+   "schaap": true
+  },
+  {
+   "v": "Wat is het ergste geluid?",
+   "opties": [
+    "Nagels over een schoolbord",
+    "Iemand die smakt",
+    "De wekker",
+    "Een mug in het donker"
+   ],
+   "schaap": false
+  },
+  {
+   "v": "Kies een dier om een dag te zijn",
+   "opties": [
+    "Adelaar",
+    "Dolfijn",
+    "Huiskat",
+    "Naaktslak"
+   ],
+   "schaap": true
+  },
+  {
+   "v": "Hoe laat ga jij vannacht naar bed?",
+   "opties": [
+    "Voor één uur",
+    "Tussen één en twee",
+    "Tussen twee en vier",
+    "Ik ga niet naar bed"
+   ],
+   "schaap": false
+  }
+ ]
+};
+</script>
+<script src="vragen.js?v=1"></script>
+<script src="../feest.js?v=3"></script>
+</body>
+</html>
