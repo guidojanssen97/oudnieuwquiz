@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vuurpijl</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vragen.css?v=1">
+<style>
+:root{--acc:#ffcf3f}
+.num{font-family:"Archivo Black",sans-serif;font-variant-numeric:tabular-nums;line-height:.9;color:var(--acc)}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pijl{display:block;filter:drop-shadow(0 0 14px rgba(255,170,60,.55))}
+
+/* tv */
+#lucht{display:flex;flex-direction:column;gap:1vh;padding:clamp(44px,5.6vh,64px) 2vw 2.5vh;min-height:0}
+#zeg{font-size:clamp(28px,3.2vw,62px);text-align:center;min-height:1.1em}
+#baan{position:relative;flex:1;min-height:0}
+.lijn{position:absolute;left:0;right:0;border-bottom:2px dashed rgba(255,247,234,.12);color:var(--mute);font:clamp(16px,1.4vw,28px)/1 "Archivo Black",sans-serif;padding-bottom:.25em}
+#raket{position:absolute;left:50%;bottom:0;height:19%;transform:translate(-50%,0);will-change:transform}
+#raket .pijl{height:100%}
+.rij{position:absolute;display:flex;flex-wrap:wrap-reverse;gap:2px 10px;align-items:flex-end;width:41%}
+.rij.l{right:56%;flex-direction:row-reverse}
+.rij.r{left:56%}
+.chute{display:grid;justify-items:center;font-weight:800;font-size:clamp(13px,1.25vw,25px);line-height:1.2}
+.chute svg{height:1.5em;display:block}
+.chute span{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.05em .6em;border-radius:99px;background:var(--bg2);border:2px solid var(--c)}
+.veel .chute{font-size:clamp(12px,.95vw,19px)}
+#punt{text-align:center;padding-bottom:1.6vh;margin-bottom:1vh;border-bottom:1px solid var(--line)}
+#punt .num{font-size:clamp(80px,9vw,180px)}
+.veel .trow{padding:4px 0;font-size:clamp(13px,1vw,19px)}
+.trow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.welkom{max-width:46ch}
+.welkom .pijl{height:26vh;margin:0 auto 2vh;transform:rotate(12deg)}
+
+/* telefoon */
+#ph{position:relative;overflow:hidden}
+#ph .hoog{text-align:center}
+#ph .hoog .num{font-size:min(40vw,170px)}
+#balk{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+#balk i{height:12px;border-radius:6px;background:var(--bg2)}
+#balk i.aan{background:var(--acc)}
+#spring{flex:1;min-height:200px;border-radius:32px;font:clamp(40px,13vw,64px)/1 "Archivo Black",sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#ph .wacht .pijl{height:110px;margin:0 auto}
+@media (prefers-reduced-motion:no-preference){
+.chute.in{animation:val .7s cubic-bezier(.2,1.4,.5,1) both}@keyframes val{from{opacity:0;transform:translateY(-40px) scale(.5)}}
+.chute svg{animation:wieg 2.6s ease-in-out infinite alternate;transform-origin:50% 100%}@keyframes wieg{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.schud{animation:schud .5s}@keyframes schud{20%{transform:translate(-12px,8px)}40%{transform:translate(10px,-8px)}60%{transform:translate(-7px,5px)}80%{transform:translate(4px,-3px)}}
+}
+</style>
+</head>
+<body>
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js?v=4"></script>
+<script>
+// Vuurpijl: de punten stijgen met de pijl mee. Spring er op tijd uit, want ontploft hij eerst, dan krijg je niets.
+// #tv = alleen beeld, #quizmaster = bediening in de regie, #team = telefoon.
+(() => {
+const LONT = 2500;  // ms dat de lont brandt voordat de pijl opstijgt
+const STAP = 1400;  // ms per punt
+const TOP = 10;     // meer punten kan een pijl niet halen
+const NA = 1500;    // ms na de knal waarin een laatste sprong nog binnen kan komen
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff";
+const pnt = n => n + (n === 1 ? " punt" : " punten");
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mode = location.hash === "#team" ? "team" : location.hash === "#quizmaster" ? "regie" : "tv";
+addEventListener("hashchange", () => location.reload());
+const root = document.createElement("div"); root.id = { team:"ph", regie:"rg", tv:"tv" }[mode]; document.body.prepend(root);
+
+// S: qn telt elke vuurpijl, at = moment van aansteken (klok van de regie), knal = ms na aansteken waarop hij ontploft
+const LEEG = { phase:"idle", qn:0, at:0, knal:0 };
+let db = null, geladen = false, S = { ...LEEG }, teams = {}, answers = {}, scores = { rounds:{} };
+
+const teamList = () => Object.entries(teams).map(([id,t]) => ({ id, name:String(t.name || "Team"), color:okColor(t.color), at:t.at || 0 })).sort((a,b) => a.at - b.at);
+
+// ---------- tijd ----------
+// Elk scherm laat de pijl stijgen vanaf het moment dat het startsein daar binnenkomt, en een sprong telt in ms op
+// die eigen klok. Zo maakt een trage verbinding of een scheve klok niet uit. scheef = kleinste verschil met de regieklok tot nu toe.
+const SK = QDB.key("vuurpijl-scheef");
+let scheef = null; try { scheef = JSON.parse(sessionStorage.getItem(SK)); } catch {}
+function meetKlok(at){
+  const d = Date.now() - at;
+  if (scheef !== null && d >= scheef) return;
+  scheef = d; try { sessionStorage.setItem(SK, JSON.stringify(d)); } catch {}
+}
+const tijd = () => Date.now() - S.at - (scheef ?? 0);
+const hoogte = ms => Math.max(0, (ms - LONT) / STAP);
+const fase = () => S.phase !== "vlucht" ? "idle" : tijd() < LONT ? "lont" : tijd() < S.knal ? "vlucht" : "boem";
+const puntenOp = ms => Math.min(TOP, Math.floor(hoogte(ms)));
+
+// ---------- sprongen en punten ----------
+const sprong = id => { const a = answers[id]; return a && a.qn === S.qn && Number.isFinite(a.ms) ? a.ms : null; };
+const opTijd = id => { const ms = sprong(id); return ms !== null && ms < S.knal; };
+const winst = id => opTijd(id) ? puntenOp(sprong(id)) : 0;
+const vorige = id => Object.entries(scores.rounds || {}).reduce((s,[k,r]) => s + (k === "v" + S.qn && S.phase === "vlucht" ? 0 : +r?.pts?.[id]?.p || 0), 0);
+
+let fout = "";
+async function write(fn){
+  try { await fn(); fout = ""; } catch (e) { fout = "Opslaan mislukt: " + (e?.message || e); }
+  if ($("melding")) $("melding").textContent = fout;
+}
+
+// ---------- tekening ----------
+const PIJL = `<svg class="pijl" viewBox="0 0 60 170" aria-hidden="true"><rect x="28" y="70" width="4" height="98" rx="2" fill="#c99a5b"/>
+  <path d="M30 2Q46 20 48 38H12Q14 20 30 2Z" fill="#ffcf3f"/><rect x="14" y="38" width="32" height="68" rx="3" fill="#ff4d5e"/>
+  <path d="M14 52L46 40V52L14 64ZM14 76L46 64V76L14 88ZM14 100L46 88V100L30 106H14Z" fill="#fff7ea"/><path d="M20 106H40L36 114H24Z" fill="#7a4a2b"/></svg>`;
+const CHUTE = c => `<svg viewBox="0 0 60 44" aria-hidden="true"><path d="M3 22Q6 2 30 2T57 22Q48 16 39 22Q30 16 21 22Q12 16 3 22Z" fill="${c}"/><path d="M3 22L30 43L57 22M21 22L30 43L39 22" fill="none" stroke="#fff7ea" stroke-width="1.5"/></svg>`;
+
+// vonken onder de pijl en de knal zelf
+let P = [];
+const VONK = ["#ffcf3f", "#ffa94d", "#fff4c2"], KNAL = ["#ffcf3f", "#ff3b4e", "#4cc9ff", "#3ddc84", "#ff8fd0", "#ffffff"];
+const kies = a => a[Math.random() * a.length | 0], rnd = (a, b) => a + Math.random() * (b - a);
+function vonk(x, y, n){ if (!still) for (let i = 0; i < n; i++) P.push({ x:x + rnd(-3, 3), y, vx:rnd(-50, 50), vy:rnd(60, 220), t:0, d:rnd(.3, .9), c:kies(VONK), s:rnd(1.2, 3) }); }
+function knal(x, y, maat){
+  for (let ring = 0; ring < 3; ring++){ const c = kies(KNAL);
+    for (let i = 0; i < 90; i++){ const a = rnd(0, 6.283), v = maat * (.45 + ring * .3) * rnd(.8, 1.05); P.push({ x, y, vx:Math.cos(a) * v, vy:Math.sin(a) * v, t:0, d:rnd(1.2, 2.4), c:i % 5 ? c : "#ffffff", s:rnd(2, 4.5), rem:1.6 }); } }
+}
+function tekenVonken(cv, dt){
+  const d = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight, g = cv.getContext("2d");
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)){ cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); g.globalCompositeOperation = "lighter";
+  for (const p of P){
+    p.t += dt; const rem = Math.exp(-(p.rem || .5) * dt); p.vx *= rem; p.vy = p.vy * rem + 90 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    const k = 1 - p.t / p.d; if (k <= 0) continue;
+    g.globalAlpha = k; g.strokeStyle = p.c; g.lineWidth = p.s; g.lineCap = "round"; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * .05, p.y - p.vy * .05); g.stroke();
+  }
+  g.globalAlpha = 1; P = P.filter(p => p.t < p.d);
+}
+
+// beeldlus voor tv en telefoon: werkt bij wat elk moment verandert, en tekent opnieuw als de fase wisselt
+let vorigeFase = null, vorigeTik = 0;
+function lus(nu){
+  const dt = Math.min(.05, (nu - vorigeTik) / 1000); vorigeTik = nu;
+  const f = fase(), sleutel = S.qn + f;
+  if (sleutel !== vorigeFase){
+    // alleen knallen als dit scherm de vlucht ook zag, niet na herladen
+    const zag = f === "boem" && vorigeFase === S.qn + "vlucht"; vorigeFase = sleutel;
+    render(); if (zag) boem();
+  }
+  tik(f, dt);
+  requestAnimationFrame(lus);
+}
+
+// ---------- tv ----------
+// de pijl begint onderaan en is bij de hoogst mogelijke knal net bovenin
+const deel = h => .02 + .8 * h / (TOP + 1);
+const getoond = new Set();
+function renderTV(){
+  const f = fase(), tl = teamList();
+  if (f === "idle"){
+    root.style.display = "block"; delete root.dataset.b;
+    root.innerHTML = `<div style="height:100%;display:grid"><div class="welkom">${PIJL}<div class="big">Vuurpijl</div><p style="margin-top:.8em;font-size:clamp(20px,2vw,36px)">Hoe hoger hij komt, hoe meer punten. Maar niemand weet wanneer hij knalt.</p></div></div>`;
+    return;
+  }
+  if (!root.dataset.b){
+    root.dataset.b = "1"; root.style.display = "";
+    root.innerHTML = `<div id="lucht"><h1 id="zeg"></h1><div id="baan">${Array.from({ length:TOP }, (_,i) => `<div class="lijn" style="bottom:${deel(i + 1) * 100}%">${i + 1}</div>`).join("")}<div id="rijen"></div><div id="raket">${PIJL}</div><canvas id="vonken"></canvas></div></div>
+      <aside id="side"><div id="punt"><div class="num" id="nu"></div><p id="nuTekst" class="mute"></p></div><div id="lijst"></div></aside>`;
+  }
+  root.classList.toggle("veel", tl.length > 12);
+  const erin = tl.filter(t => sprong(t.id) === null), eruit = tl.filter(t => opTijd(t.id)).sort((a,b) => sprong(a.id) - sprong(b.id));
+  $("zeg").innerHTML = f === "lont" ? "De lont brandt…"
+    : f === "boem" ? `Boem! Ontploft bij ${pnt(puntenOp(S.knal))}`
+    : !erin.length ? "Iedereen is eruit. Hoe hoog komt hij nog?" : erin.length === 1 && tl.length > 1 ? `Alleen ${esc(erin[0].name)} zit er nog in!` : "Wie durft te blijven zitten?";
+  // wie sprong, hangt aan een parachute op de hoogte van die sprong: om en om links en rechts van de pijl
+  const rij = {};
+  eruit.forEach((t,i) => { const p = winst(t.id), k = p + (i % 2 ? "r" : "l"), nieuw = !getoond.has(S.qn + t.id); getoond.add(S.qn + t.id);
+    (rij[k] ||= []).push(`<div class="chute ${nieuw ? "in" : ""}" style="--c:${t.color}">${CHUTE(t.color)}<span>${esc(t.name)}</span></div>`); });
+  $("rijen").innerHTML = Object.entries(rij).map(([k,h]) => `<div class="rij ${k.slice(-1)}" style="bottom:calc(${deel(parseInt(k)) * 100}% + 4px)">${h.join("")}</div>`).join("");
+  const klaar = f === "boem", tot = t => vorige(t.id) + (klaar ? winst(t.id) : 0);
+  $("lijst").innerHTML = (klaar ? [...tl].sort((a,b) => tot(b) - tot(a) || a.at - b.at) : tl).map(t => `<div class="trow"><i class="dot" style="background:${t.color}"></i><b>${esc(t.name)}</b>${klaar ? (opTijd(t.id) ? `<span class="gain">+${winst(t.id)}</span>` : `<span class="min">ontploft</span>`) : `<span class="st">${sprong(t.id) !== null ? "eruit" : "zit erin"}</span>`}<span>${tot(t)}</span></div>`).join("");
+  $("raket").style.visibility = klaar ? "hidden" : "";
+  $("nuTekst").textContent = klaar ? "hier knalde hij" : "punten als je nu springt";
+}
+function tikTV(f, dt){
+  if (f === "idle") return;
+  const b = $("baan"), h = hoogte(Math.min(tijd(), S.knal)), y = deel(h) * b.clientHeight, tril = f === "vlucht" && !still ? Math.sin(tijd() / 45) * (1 + h * .35) : 0;
+  $("raket").style.transform = `translate(calc(-50% + ${tril.toFixed(1)}px),${-y}px)`;
+  $("nu").textContent = puntenOp(Math.min(tijd(), S.knal));
+  if (f !== "boem") vonk(b.clientWidth / 2, b.clientHeight - y - (f === "lont" ? 0 : b.clientHeight * .05), f === "lont" ? 1 : 4);
+  tekenVonken($("vonken"), dt);
+}
+function boemTV(){
+  const b = $("baan"); P = [];
+  knal(b.clientWidth / 2, b.clientHeight * (1 - deel(hoogte(S.knal)) - .1), b.clientHeight * 1.1);
+  b.classList.remove("schud"); void b.offsetWidth; b.classList.add("schud");
+}
+
+// ---------- regie ----------
+function initRegie(){
+  root.innerHTML = `<h1>Vuurpijl</h1>
+    <div id="ctrl"><button id="bGo"></button><button id="bNiet">Telt niet</button></div>
+    <p id="melding" style="color:var(--no)"></p>
+    <div class="vak"><h2 id="wat"></h2><div id="lijst"></div></div>
+    <p class="mute">Elke pijl knalt op een willekeurig moment, tussen 1 en ${TOP} punten. Jij ziet het ook niet van tevoren, dus je kunt gewoon meespelen. Vijf pijlen is een mooie ronde. Met Telt niet haal je de laatste pijl weg.</p>
+    <button id="wis" style="align-self:flex-start">Ronde wissen</button>`;
+  $("bGo").onclick = () => { if (!bezig()) write(() => db.doc("game/state").set({ phase:"vlucht", qn:(S.qn | 0) + 1, at:Date.now(), knal:Math.round(LONT + rnd(1.4, TOP + .9) * STAP) })); };
+  const stop = async rounds => { await db.doc("game/state").set({ ...LEEG, qn:S.qn | 0, at:Date.now() }); await db.doc("game/scores").set({ rounds }); };
+  const zeker = (b, fn) => { const tekst = b.textContent; let aan = 0; const uit = () => { aan = 0; b.textContent = tekst; }; b.onclick = () => { if (aan){ clearTimeout(aan); uit(); fn(); return; } b.textContent = "Zeker? Klik nog eens"; aan = setTimeout(uit, 4000); }; };
+  zeker($("bNiet"), () => write(() => { const r = { ...scores.rounds }; delete r["v" + S.qn]; return stop(r); }));
+  zeker($("wis"), () => write(async () => { await stop({}); for (const t of Object.keys(answers)) await db.doc("answers/" + t).delete(); }));
+  setInterval(render, 250);
+}
+const bezig = () => S.phase === "vlucht" && tijd() < S.knal + NA;
+// punten van deze pijl vastleggen; komt er daarna nog een sprong van voor de knal binnen, dan telt die alsnog
+function telPunten(){
+  if (!geladen || S.phase !== "vlucht" || bezig()) return;
+  const pts = {}; for (const id of Object.keys(answers).sort()) if (winst(id)) pts[id] = { p:winst(id) };
+  const was = scores.rounds?.["v" + S.qn];
+  if (was && JSON.stringify(was.pts) === JSON.stringify(pts)) return;
+  write(() => db.doc("game/scores").set({ rounds:{ ...scores.rounds, ["v" + S.qn]:{ pts } } }));
+}
+let regieKey = "";
+function renderRegie(){
+  telPunten();
+  const f = fase(), tl = teamList(), nr = Object.keys(scores.rounds || {}).length, b = bezig();
+  const key = JSON.stringify([!!db, f, b, S.qn, tl, answers, scores]); if (key === regieKey) return; regieKey = key;
+  $("bGo").textContent = b ? "Onderweg…" : nr ? "Volgende vuurpijl" : "Steek de vuurpijl aan";
+  $("bGo").disabled = !db || b || !tl.length; $("bGo").className = b ? "" : "pri";
+  $("bNiet").disabled = f === "idle";
+  $("wat").textContent = f === "idle" ? "Klaar om aan te steken" : f === "boem" ? `Vuurpijl ${b ? nr + 1 : nr}: ontploft bij ${pnt(puntenOp(S.knal))}` : `Vuurpijl ${nr + 1} is onderweg`;
+  $("lijst").innerHTML = tl.map(t => `<div class="rrow"><i class="dot" style="background:${t.color}"></i><b>${esc(t.name)}</b><b>${vorige(t.id) + (f === "boem" ? winst(t.id) : 0)}</b>${f === "idle" ? "" : `<span class="a">${sprong(t.id) !== null && (f !== "boem" || opTijd(t.id)) ? `gesprongen bij ${pnt(puntenOp(sprong(t.id)))}` : f === "boem" ? "mee ontploft" : "zit er nog in"}</span>`}</div>`).join("") || `<p class="mute">Er zijn nog geen teams. Die komen vanzelf als er spelers zijn aangemeld.</p>`;
+}
+
+// ---------- telefoon ----------
+let ik = null; try { ik = JSON.parse(localStorage.getItem(QDB.key("current"))); } catch {}
+let telKey = "";
+function renderTel(){
+  const f = fase(), me = teamList().find(t => t.id === ik), ms = sprong(ik);
+  const key = JSON.stringify([!!db, me, f, S.qn, ms, vorige(ik), fout]); if (key === telKey) return; telKey = key;
+  const kop = `<header><span>Vuurpijl</span>${me ? `<span><i class="dot" style="background:${me.color}"></i> ${esc(me.name)}</span>` : ""}</header>`;
+  const toon = h => { root.innerHTML = `${kop}${h}<p id="melding" class="mute" style="text-align:center">${esc(fout)}</p><canvas id="vonken"></canvas>`; };
+  const wacht = (big, klein = "") => toon(`<div class="wacht"><div class="big">${big}</div>${klein}</div>`);
+  if (!db) return wacht("Verbinden…");
+  if (!me) return wacht("Kijk naar het scherm", `<p class="mute">Je team speelt deze ronde mee op een andere telefoon.</p>`);
+  if (f === "idle") return wacht("Stap maar in", `${PIJL}<p class="mute">De punten stijgen met de vuurpijl mee. Spring eruit voordat hij ontploft, anders krijg je niets.</p>`);
+  if (f === "boem"){
+    const top = puntenOp(S.knal), w = winst(ik), over = top - w, stand = `<p class="mute">Totaal deze ronde: ${vorige(ik) + w}</p>`;
+    if (!opTijd(ik)) return wacht("Boem!", `<p>Je zat er nog in. Geen punten voor deze pijl.</p>${stand}`);
+    return wacht(`+${pnt(w)}`, `<p>${over ? `Hij ontplofte bij ${top}. Je had nog ${pnt(over)} meer kunnen pakken.` : "Precies op tijd! Hoger ging niet."}</p>${stand}`);
+  }
+  if (ms !== null) return wacht("Je bent eruit!", `${CHUTE(me.color).replace("<svg", `<svg style="height:90px;margin:0 auto"`)}<p>Goed voor ${pnt(winst(ik))}. Kijk op het scherm hoe hoog hij nog komt.</p>`);
+  toon(`<div class="hoog"><div class="num" id="nu">0</div><p id="nuTekst" class="mute"></p></div><div id="balk">${"<i></i>".repeat(TOP)}</div><button class="pri" id="spring" disabled>Spring!</button>`);
+}
+function tikTel(f, dt){
+  if ($("vonken")) tekenVonken($("vonken"), dt);
+  if (!$("spring")) return;
+  const p = puntenOp(tijd());
+  if ($("spring").dataset.p === String(p) + f) return; $("spring").dataset.p = p + f;
+  $("nu").textContent = p; $("spring").disabled = p < 1;
+  $("nuTekst").textContent = f === "lont" ? "De lont brandt…" : p < 1 ? "Daar gaat hij!" : "punten als je nu springt";
+  [...$("balk").children].forEach((e,i) => e.classList.toggle("aan", i < p));
+}
+function boemTel(){
+  if (sprong(ik) !== null || !teams[ik]) return;
+  knal(root.clientWidth / 2, root.clientHeight * .4, root.clientWidth * 1.3);
+  root.classList.add("schud"); setTimeout(() => root.classList.remove("schud"), 600);
+  try { navigator.vibrate?.([120, 60, 250]); } catch {}
+}
+function initTel(){
+  // al bij het neerzetten van de vinger, want elke tiende seconde telt
+  const spring = e => {
+    const ms = tijd();
+    if (!e.target.closest("#spring") || fase() !== "vlucht" || puntenOp(ms) < 1 || sprong(ik) !== null) return;
+    write(() => db.doc("answers/" + ik).set({ qn:S.qn, ms })).then(render);
+  };
+  root.addEventListener("pointerdown", spring); root.addEventListener("click", spring);
+}
+
+const render = { tv:renderTV, regie:renderRegie, team:renderTel }[mode];
+const tik = { tv:tikTV, team:tikTel }[mode], boem = { tv:boemTV, team:boemTel }[mode];
+({ tv(){}, regie:initRegie, team:initTel })[mode]();
+render();
+(async () => {
+  try { db = await QDB.open("vuurpijl"); } catch { root.insertAdjacentHTML("beforeend", `<p>Geen verbinding met de quizserver. Open de quiz via de QR-code op het scherm.</p>`); return; }
+  db.doc("game/state").onSnapshot(s => {
+    const nieuw = { ...LEEG, ...(s.exists ? s.data() : {}) };
+    // alleen verse berichten zeggen iets over de klok, niet de bewaarde stand bij het openen
+    if (geladen && nieuw.at && nieuw.at !== S.at) meetKlok(nieuw.at);
+    S = nieuw; render();
+  });
+  db.doc("game/scores").onSnapshot(s => { scores = s.exists ? { rounds:{}, ...s.data() } : { rounds:{} }; render(); });
+  for (const [pad, zet] of [["teams", v => teams = v], ["answers", v => answers = v]])
+    db.collection(pad).onSnapshot(s => { const o = {}; for (const d of s.docs) o[d.id] = d.data(); zet(o); render(); });
+  geladen = true; render();
+  if (tik) requestAnimationFrame(lus);
+})();
+})();
+</script>
+<script src="../feest.js?v=3"></script>
+</body>
+</html>
