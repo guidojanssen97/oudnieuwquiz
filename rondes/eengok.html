@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eén gok</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vragen.css?v=1">
+</head>
+<body>
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js?v=4"></script>
+<script>
+// Vragen aanpassen kan hier; vragen.js regelt de rest.
+window.RONDE = {
+ "id": "eengok",
+ "naam": "Eén gok",
+ "type": "gok",
+ "acc": "#c792ff",
+ "intro": "Vijf hints, van vaag naar makkelijk. Je mag maar één keer gokken. Hoe eerder, hoe meer punten.",
+ "vraag": "Wie of wat ben ik?",
+ "vragen": [
+  {
+   "antwoord": "Slot",
+   "ok": [
+    "slot",
+    "sloten"
+   ],
+   "hints": [
+    "Loevestein is er een van",
+    "Zonder mij is je fiets zo weg",
+    "Ik ben ook gewoon het einde",
+    "In een casino zit er achter mij een automaat",
+    "Met Arne ervoor werd ik kampioen met Liverpool"
+   ],
+   "uitleg": ""
+  },
+  {
+   "antwoord": "De zonsverduistering",
+   "ok": [
+    "zonsverduistering",
+    "eclips",
+    "eclipse",
+    "zonneeclips",
+    "zonsverduistering 2026"
+   ],
+   "hints": [
+    "Ik duurde op mijn mooist maar ruim twee minuten",
+    "Heel Nederland googelde hoe laat ik kwam",
+    "Je mocht niet naar me kijken, en iedereen deed het toch",
+    "Op 12 augustus was ik in Spanje compleet",
+    "🌑 ☀️ 😎"
+   ],
+   "uitleg": ""
+  },
+  {
+   "antwoord": "Mol",
+   "ok": [
+    "mol"
+   ],
+   "hints": [
+    "Ik ben een stad in België",
+    "Bij scheikunde ben ik een enorm aantal: een 6 met 23 cijfers erachter",
+    "In de muziek haal ik een halve toon van je noot af",
+    "Ik verpest je gazon",
+    "Bram Krikke ontmaskerde mij in 2026 op tv"
+   ],
+   "uitleg": ""
+  },
+  {
+   "antwoord": "Oliebol",
+   "ok": [
+    "oliebol",
+    "oliebollen",
+    "smoutebol"
+   ],
+   "hints": [
+    "In de Gouden Eeuw werd ik al geschilderd, in een pot bij een keukenmeid",
+    "In België noemen ze mij smoutebol",
+    "Ik draai mezelf om tijdens het zwemmen",
+    "Soms zit ik vol krenten",
+    "❄️ poedersuiker, 31 december"
+   ],
+   "uitleg": ""
+  },
+  {
+   "antwoord": "Femke Kok",
+   "ok": [
+    "femke kok",
+    "kok"
+   ],
+   "hints": [
+    "Ik kom uit Friesland, maar mijn beroemdste race was in Milaan",
+    "In februari werd ik eerst tweede, zes dagen later eerste",
+    "Mijn afstand duurt nog geen 40 seconden",
+    "Ik won olympisch goud op de 500 meter, voor Jutta Leerdam",
+    "Mijn achternaam staat in elke restaurantkeuken"
+   ],
+   "uitleg": ""
+  },
+  {
+   "antwoord": "Paard",
+   "ok": [
+    "paard",
+    "paarden"
+   ],
+   "hints": [
+    "Op een bord mag ik als enige over anderen heen springen",
+    "In Troje was ik van hout",
+    "In de gymzaal heb ik geen hoofd",
+    "2026 was in China mijn jaar",
+    "🐴"
+   ],
+   "uitleg": ""
+  },
+  {
+   "antwoord": "GTA 6",
+   "ok": [
+    "gta 6",
+    "gta vi",
+    "gta6",
+    "gta",
+    "grand theft auto",
+    "grand theft auto 6",
+    "grand theft auto vi"
+   ],
+   "hints": [
+    "Er werd dertien jaar op mij gewacht",
+    "Ik verscheen op 19 november 2026",
+    "Op mijn eerste dag bracht ik 3,8 miljard dollar op",
+    "🚗 💥 🌴 🎮",
+    "Drie letters en een cijfer"
+   ],
+   "uitleg": ""
+  },
+  {
+   "antwoord": "Kimi Antonelli",
+   "ok": [
+    "kimi antonelli",
+    "antonelli",
+    "kimi",
+    "andrea kimi antonelli"
+   ],
+   "hints": [
+    "Ik haalde mijn rijbewijs pas in 2025, en dat was voor mijn werk best laat",
+    "Ik nam de stoel over van Lewis Hamilton",
+    "Ik ben Italiaan, maar rijd in een Duitse auto",
+    "Dit jaar hield ik Max Verstappen achter me",
+    "Ik ben de wereldkampioen Formule 1 van 2026"
+   ],
+   "uitleg": ""
+  },
+  {
+   "antwoord": "Champagne",
+   "ok": [
+    "champagne"
+   ],
+   "hints": [
+    "In mij staat zo'n twee tot drie keer zoveel druk als in een autoband",
+    "Ik zit vast met ijzerdraad",
+    "Dom Pérignon was monnik en wordt vaak met mij verbonden",
+    "Op het podium word ik vooral verspild",
+    "🍾 om middernacht"
+   ],
+   "uitleg": ""
+  },
+  {
+   "antwoord": "De maan",
+   "ok": [
+    "maan"
+   ],
+   "hints": [
+    "Ik ga elk jaar bijna 4 centimeter verder bij je vandaan",
+    "Jouw voetstap blijft op mij miljoenen jaren staan",
+    "In april 2026 vlogen er vier mensen om mij heen",
+    "Door mij is het eb en vloed",
+    "🌙"
+   ],
+   "uitleg": ""
+  }
+ ]
+};
+</script>
+<script src="vragen.js?v=1"></script>
+<script src="../feest.js?v=3"></script>
+</body>
+</html>

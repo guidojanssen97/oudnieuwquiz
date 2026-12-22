@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oliebollen inzetten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vragen.css?v=1">
+</head>
+<body>
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js?v=4"></script>
+<script>
+// Vragen aanpassen kan hier; vragen.js regelt de rest.
+window.RONDE = {
+ "id": "inzet",
+ "naam": "Oliebollen inzetten",
+ "type": "inzet",
+ "acc": "#ffb703",
+ "intro": "Tien oliebollen per vraag. Verdeel ze over de antwoorden: alleen wat op het goede antwoord ligt, telt.",
+ "vragen": [
+  {
+   "v": "Welke van deze vier bestond al toen de Titanic zonk?",
+   "opties": [
+    "Penicilline",
+    "Het Oreo-koekje",
+    "Mickey Mouse",
+    "De eerste televisie"
+   ],
+   "goed": 1,
+   "uitleg": "De Oreo kwam in maart 1912 op de markt, een maand voor de ramp. Mickey Mouse en penicilline zijn van 1928."
+  },
+  {
+   "v": "Welke van deze vruchten is volgens een bioloog een bes?",
+   "opties": [
+    "Aardbei",
+    "Framboos",
+    "Braam",
+    "Banaan"
+   ],
+   "goed": 3,
+   "uitleg": "Een banaan is botanisch een bes. De aardbei is een schijnvrucht, framboos en braam zijn verzamelingen steenvruchtjes."
+  },
+  {
+   "v": "Hoe vaak staan de grote en de kleine wijzer in 24 uur precies op elkaar?",
+   "opties": [
+    "12 keer",
+    "22 keer",
+    "23 keer",
+    "24 keer"
+   ],
+   "goed": 1,
+   "uitleg": "In twaalf uur gebeurt het elf keer: tussen elf en één uur maar één keer."
+  },
+  {
+   "v": "Op welk onderdeel won Nederland op de Winterspelen van 2026 géén medaille?",
+   "opties": [
+    "Massastart",
+    "Shorttrack 500 meter",
+    "Skeleton",
+    "Ploegenachtervolging vrouwen"
+   ],
+   "goed": 2,
+   "uitleg": "Alle twintig medailles kwamen van langebaan en shorttrack: 10 goud, 7 zilver en 3 brons."
+  },
+  {
+   "v": "Welk dier poept blokjes?",
+   "opties": [
+    "Wombat",
+    "Stokstaartje",
+    "Luiaard",
+    "Miereneter"
+   ],
+   "goed": 0,
+   "uitleg": "Zo rolt het niet weg. Wombats bakenen er hun gebied mee af."
+  },
+  {
+   "v": "Wat krijg je als je alle getallen op een roulettewiel optelt?",
+   "opties": [
+    "360",
+    "555",
+    "666",
+    "777"
+   ],
+   "goed": 2,
+   "uitleg": "Van 0 tot en met 36 is samen 666. Daarom heet het ook wel het duivelswiel."
+  },
+  {
+   "v": "Welk beroep kun je typen met alleen de bovenste letterrij van je toetsenbord?",
+   "opties": [
+    "Kapper",
+    "Portier",
+    "Postbode",
+    "Loodgieter"
+   ],
+   "goed": 1,
+   "uitleg": "Q W E R T Y U I O P: genoeg voor portier."
+  },
+  {
+   "v": "Van Dale koos het woord van het jaar 2026. Welk woord won?",
+   "opties": [
+    "Galgoritme",
+    "Vachthonger",
+    "Winterwee",
+    "Koeltekaart"
+   ],
+   "goed": 3,
+   "uitleg": "Een koeltekaart laat zien waar je tijdens een hittegolf verkoeling vindt."
+  },
+  {
+   "v": "Hoe zwaar is een miljoen euro in briefjes van honderd ongeveer?",
+   "opties": [
+    "1 kilo",
+    "10 kilo",
+    "50 kilo",
+    "100 kilo"
+   ],
+   "goed": 1,
+   "uitleg": "Het zijn tienduizend briefjes van elk ongeveer een gram."
+  },
+  {
+   "v": "Je gooit met twee dobbelstenen. Waarop heb je de meeste kans?",
+   "opties": [
+    "Samen precies 7",
+    "Minstens één zes",
+    "Dubbel",
+    "Samen 10 of meer"
+   ],
+   "goed": 1,
+   "uitleg": "Minstens één zes: 11 van de 36 worpen. De andere drie hebben elk 6 van de 36."
+  },
+  {
+   "v": "Welk land kreeg op 1 januari 2026 de euro én won in mei het Songfestival?",
+   "opties": [
+    "Kroatië",
+    "Roemenië",
+    "Bulgarije",
+    "Moldavië"
+   ],
+   "goed": 2,
+   "uitleg": "DARA won in Wenen met ‘Bangaranga’, de eerste Bulgaarse winst ooit."
+  },
+  {
+   "v": "Hoeveel maanden van het jaar hebben 28 dagen?",
+   "opties": [
+    "1",
+    "4",
+    "7",
+    "12"
+   ],
+   "goed": 3,
+   "uitleg": "Allemaal. De meeste hebben er alleen nog een paar extra."
+  }
+ ]
+};
+</script>
+<script src="vragen.js?v=1"></script>
+<script src="../feest.js?v=3"></script>
+</body>
+</html>

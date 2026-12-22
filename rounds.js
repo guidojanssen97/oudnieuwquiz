@@ -9,15 +9,23 @@ const ROUNDS = {
   doormidden: { name:"Nederland doormidden", kind:"phone", file:"doormidden.html", rules:["Trek op je telefoon één rechte lijn door Nederland.","Aan beide kanten moeten evenveel mensen wonen.","Precies 50/50 is 10 punten, elk procent ernaast kost een punt."] },
   letter: { name:"Letterronde", kind:"fysiek", file:"letterronde.html", rules:["Iedereen draagt vier letters: buik, rug en twee schouders.","Spel samen het antwoord, ieder laat één letter zien.","Goed gespeld: 3 punten, samen met een ander team 5 punten."] },
   opschaal: { name:"Op schaal", kind:"phone", file:"opschaal.html", rules:["Twee dingen, allebei even groot getekend.","Schuif op je telefoon het oranje ding naar zijn echte grootte.","Hoe dichter bij de echte verhouding, hoe meer punten: maximaal 10."] },
-  tekenduel: { name:"Tekenduel", kind:"phone", file:"tekenduel.html", rules:["Twee teams tekenen hetzelfde, uit het hoofd.","De tekeningen komen naast elkaar op de tv.","De andere teams stemmen op hun telefoon welke beter is."] }
+  tekenduel: { name:"Tekenduel", kind:"phone", file:"tekenduel.html", rules:["Twee teams tekenen hetzelfde, uit het hoofd.","De tekeningen komen naast elkaar op de tv.","De andere teams stemmen op hun telefoon welke beter is."] },
+  gelogen: { name:"Eén is gelogen", kind:"phone", file:"gelogen.html", rules:["Drie nieuwsberichten uit 2026: twee zijn echt, één is verzonnen.","Wijs op je telefoon de leugen aan: goed is 5 punten.","Heel zeker? Speel dubbel: 10 punten, maar fout kost er 5."] },
+  inzet: { name:"Oliebollen inzetten", kind:"phone", file:"inzet.html", rules:["Bij elke vraag krijg je tien oliebollen.","Verdeel ze op je telefoon over de vier antwoorden.","Alleen wat op het goede antwoord ligt, levert punten op."] },
+  kudde: { name:"Kudde of zwart schaap", kind:"phone", file:"kudde.html", rules:["Er is geen goed antwoord, dus niet overleggen.","Kudde: zit je bij de grootste groep, dan krijg je 5 punten.","Zwart schaap: de kleinste groep krijgt 5 punten, helemaal alleen zelfs 10."] },
+  volgorde: { name:"Op volgorde", kind:"phone", file:"volgorde.html", rules:["Sleep vijf dingen op je telefoon in de goede volgorde.","Alles goed is 10 punten.","Elk tweetal dat verkeerd om staat kost 2 punten."] },
+  eengok: { name:"Eén gok", kind:"phone", file:"eengok.html", rules:["Wie of wat ben ik? Er komen vijf hints, van vaag naar makkelijk.","Je mag maar één keer gokken, dus kies je moment.","Bij de eerste hint is goed 10 punten, elke hint later 2 minder."] },
+  marge: { name:"Van tot", kind:"phone", file:"marge.html", rules:["Geef geen getal, maar een marge: van zoveel tot zoveel.","Het antwoord moet ertussen zitten, anders krijg je niets.","Hoe smaller je marge, hoe meer punten: maximaal 10."] },
+  meten: { name:"Meten is weten", kind:"phone", file:"meten.html", rules:["Alles in deze ronde ligt hier in de kamer.","Schat eerst op je telefoon, daarna meten we het echt.","Precies goed is 10 punten, elke 5 procent ernaast kost een punt."] }
 };
-const DEFAULT_ORDER = ["hoofdstad","netniet","grafiek","opschaal","puzzel","doormidden","letter","tekenduel"];
+const DEFAULT_ORDER = ["hoofdstad","netniet","grafiek","opschaal","puzzel","doormidden","letter","tekenduel","gelogen","inzet","kudde","volgorde","eengok","marge","meten"];
 // teamgrootte per ronde: 1 = iedereen alleen; how: "random" of "punten" (eerlijk verdeeld op de stand)
 const TEAMS = { hoofdstad:{size:1,how:"random"}, netniet:{size:2,how:"random"}, grafiek:{size:1,how:"random"}, opschaal:{size:2,how:"punten"},
-  puzzel:{size:3,how:"punten"}, doormidden:{size:1,how:"random"}, letter:{size:4,how:"random"}, tekenduel:{size:2,how:"punten"} };
+  puzzel:{size:3,how:"punten"}, doormidden:{size:1,how:"random"}, letter:{size:4,how:"random"}, tekenduel:{size:2,how:"punten"},
+  gelogen:{size:2,how:"random"}, inzet:{size:2,how:"punten"}, kudde:{size:1,how:"random"}, volgorde:{size:2,how:"random"}, eengok:{size:1,how:"random"}, marge:{size:2,how:"random"}, meten:{size:3,how:"punten"} };
 const KIND = { phone:"Pak je telefoon erbij", laptop:"Op het grote scherm", fysiek:"Iedereen staan!" };
 const KIND_SHORT = { phone:"telefoon", laptop:"laptop", fysiek:"fysiek" };
-const AUTO = ["hoofdstad","netniet","grafiek","opschaal","puzzel","doormidden","letter","tekenduel"];
+const AUTO = ["hoofdstad","netniet","grafiek","opschaal","puzzel","doormidden","letter","tekenduel","gelogen","inzet","kudde","volgorde","eengok","marge","meten"];
 
 const GROUPNAMES = ["Oliebollen","Vuurpijlen","Knalerwten","Sterretjes","Appelflappen","Champagne","Rotjes","Gourmetters","Aftellers","Klokkenluiders","Nieuwjaarsduikers","Confetti"];
 const COLORS = ["#ff6b4a","#7cc6fe","#ffd23f","#6ee7a8","#c792ff","#ff8fc7","#ffffff","#ff9f1c","#2ec4b6","#b5e48c","#a0a0ff","#f15bb5"];

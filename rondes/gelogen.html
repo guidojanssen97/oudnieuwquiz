@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eén is gelogen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vragen.css?v=1">
+</head>
+<body>
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js?v=4"></script>
+<script>
+// Vragen aanpassen kan hier; vragen.js regelt de rest.
+window.RONDE = {
+ "id": "gelogen",
+ "naam": "Eén is gelogen",
+ "type": "leugen",
+ "acc": "#ff8fc7",
+ "intro": "Drie nieuwsberichten uit 2026. Twee zijn echt gebeurd, één is verzonnen. Welke?",
+ "vraag": "Welk bericht uit 2026 is verzonnen?",
+ "vragen": [
+  {
+   "naam": "Goudvis, papegaai, klomp",
+   "leugen": 1,
+   "opties": [
+    {
+     "t": "Een goudvis bestuurde zelf een autootje en kreeg daar een wereldrecord voor",
+     "u": "Blub, van de Nederlandse ingenieur Thomas de Wolf, maart 2026."
+    },
+    {
+     "t": "Een papegaai in Zwolle bestelde via een slimme speaker veertien pizza's",
+     "u": "Zelf verzonnen."
+    },
+    {
+     "t": "Een rijdende klomp staat bij Guinness World Records als snelste ter wereld",
+     "u": "Bestuurd door Klaas van Kruistum, op Breda International Airport."
+    }
+   ]
+  },
+  {
+   "naam": "Granaat, koe, zorgrobot",
+   "leugen": 2,
+   "opties": [
+    {
+     "t": "Een Frans ziekenhuis werd ontruimd omdat er een granaat uit de Eerste Wereldoorlog in een patiënt zat",
+     "u": "Toulouse, begin 2026. De explosievendienst kwam eraan te pas."
+    },
+    {
+     "t": "Een Oostenrijkse koe verbaasde biologen: ze krabt zichzelf met een bezem",
+     "u": "Koe Veronika gebruikt de borstel voor haar rug en de steel voor haar buik."
+    },
+    {
+     "t": "Een Belgische zorgrobot liep weg en werd drie dagen later in de Efteling gevonden",
+     "u": "Zelf verzonnen."
+    }
+   ]
+  },
+  {
+   "naam": "Ig Nobelprijzen",
+   "leugen": 0,
+   "v": "Voor welk onderzoek werd in 2026 géén Ig Nobelprijs uitgereikt?",
+   "opties": [
+    {
+     "t": "Katten spinnen langer bij ABBA dan bij Mozart",
+     "u": "Zelf verzonnen."
+    },
+    {
+     "t": "Duizend onderbroeken begraven om te zien hoe gezond de bodem is",
+     "u": "In ruim 25 landen. Hoe meer gaten, hoe meer leven in de grond."
+    },
+    {
+     "t": "Een urinoir ontwerpen dat niet terugspettert",
+     "u": "De prijs voor natuurkunde."
+    }
+   ]
+  },
+  {
+   "naam": "Wasbeer, zwaan, vogelspinnen",
+   "leugen": 1,
+   "opties": [
+    {
+     "t": "Een wasbeer reisde als verstekeling in een auto van Amerika naar Belarus",
+     "u": "Januari 2026. De douane vond hem bij aankomst."
+    },
+    {
+     "t": "Een zwaan hield twee dagen lang een pont over het IJ bezet",
+     "u": "Zelf verzonnen."
+    },
+    {
+     "t": "Op de luchthaven van Lima werden ruim 3000 vogelspinnen in vieze sokken onderschept",
+     "u": "November 2026, onderweg naar Duitsland."
+    }
+   ]
+  },
+  {
+   "naam": "Inbreker, bananen, beer",
+   "leugen": 0,
+   "opties": [
+    {
+     "t": "Een inbreker in Drachten viel in slaap in een beddenzaak en liet een review achter",
+     "u": "Zelf verzonnen."
+    },
+    {
+     "t": "In Amerika zocht de politie twee mannen die 96 bananen hadden gestolen",
+     "u": "April 2026, bij een winkel in Pennsylvania."
+    },
+    {
+     "t": "Een beer brak in bij een bibliotheek en at honing op, precies op de 100ste verjaardag van Winnie de Poeh",
+     "u": "14 oktober 2026, Mammoth Lakes in Californië."
+    }
+   ]
+  },
+  {
+   "naam": "Sport",
+   "leugen": 2,
+   "opties": [
+    {
+     "t": "Een Nederlander won voor het eerst de beroemde Britse kaasrolwedstrijd",
+     "u": "Niels Wennemars, mei 2026: ‘Ik ben hier een god’."
+    },
+    {
+     "t": "De troostfinale van het WK voetbal eindigde in 6-4",
+     "u": "Engeland won van Frankrijk, met tien goals de doelpuntrijkste wedstrijd van het toernooi."
+    },
+    {
+     "t": "Op het WK gaf een scheidsrechter per ongeluk rood aan zijn eigen grensrechter",
+     "u": "Zelf verzonnen."
+    }
+   ]
+  },
+  {
+   "naam": "Eten",
+   "leugen": 1,
+   "opties": [
+    {
+     "t": "Een Nederlandse werd in Schotland wereldkampioen pap koken",
+     "u": "Gina Saarberg uit Zutphen, oktober 2026. Ze nam Zutphens water mee."
+    },
+    {
+     "t": "Een Frans dorp verbood ketchup op alle terrassen",
+     "u": "Zelf verzonnen."
+    },
+    {
+     "t": "Een Duitse toerist eiste 100.000 dollar omdat de salsa in New York te pittig was",
+     "u": "De rechter wees het af: pittig is juist de bedoeling."
+    }
+   ]
+  },
+  {
+   "naam": "Eigen land",
+   "leugen": 2,
+   "opties": [
+    {
+     "t": "Archeologen dachten in Maastricht het skelet van musketier d'Artagnan te hebben gevonden",
+     "u": "Maart 2026. Later onderzoek wees erop dat hij het vrijwel zeker niet is."
+    },
+    {
+     "t": "De NOS schrapte het tv-jaaroverzicht, voor het eerst in zo'n zeventig jaar",
+     "u": "Vanwege de bezuinigingen op de publieke omroep."
+    },
+    {
+     "t": "Urk voerde na de warmste zomer ooit een verplichte siësta in",
+     "u": "Zelf verzonnen."
+    }
+   ]
+  }
+ ]
+};
+</script>
+<script src="vragen.js?v=1"></script>
+<script src="../feest.js?v=3"></script>
+</body>
+</html>
