@@ -202,7 +202,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <script src="lib/mqtt.min.js"></script>
 <script src="qdb.js?v=3"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="rounds.js?v=9"></script>
+<script src="rounds.js?v=10"></script>
 <script src="feest.js?v=3"></script>
 <script>
 {
@@ -388,7 +388,7 @@ function boot(){
       const R = ROUNDS[S.r], cfg = QUIZ.teamCfg(setup, S.r);
       sc.innerHTML = sparks() + `<div class="intro"><div class="nr">Ronde ${roundNo(S.r)} van ${active().length}</div><h1>${esc(R.name)}</h1>
         <ul>${R.rules.map(r => `<li>${esc(r)}</li>`).join("")}</ul>
-        <div class="tags"><span class="tag ${R.kind}">${KIND[R.kind]}</span><span class="tag size">${esc(QUIZ.sizeLabel(cfg.size))}${cfg.size > 1 ? ", " + esc(QUIZ.howLabel(cfg.how)) : ""}</span></div>
+        <div class="tags"><span class="tag ${R.kind}">${KIND[R.kind]}</span><span class="tag size">${esc(QUIZ.sizeLabel(cfg.size))}${cfg.size !== 1 ? ", " + esc(QUIZ.howLabel(cfg.how)) : ""}</span></div>
         ${teamCards(S.r)}</div>`;
     } else if (S.screen === "klaar" && ROUNDS[S.r]){
       // einde van een ronde: wie haalde de meeste punten in deze ronde?
@@ -430,10 +430,10 @@ function boot(){
       <div class="btns"><button class="sm" data-a="welkom">Welkom + QR</button><button class="sm" data-a="stand">Tussenstand</button><button class="sm" data-a="eind">Eindstand</button>
         ${view === "regie" ? "" : `<a class="sm" href="${esc(regieUrl)}" target="_blank" rel="noopener" style="align-self:center">Regie in apart venster</a>`}</div>
       <div><h3>Rondes</h3><ol class="rl">${o.map(id => { const R = ROUNDS[id], off = (setup.off || []).includes(id), cur = S.r === id && (S.screen === "intro" || S.screen === "ronde" || S.screen === "klaar"), cfg = QUIZ.teamCfg(setup, id), tl = teamsOf(id);
-        return `<li class="${cur ? "cur" : ""} ${off ? "off" : ""}"><span class="n">${off ? "–" : a.indexOf(id) + 1}</span><span>${esc(R.name)}<span class="k">${KIND_SHORT[R.kind]} · ${cfg.size === 1 ? "solo" : cfg.size === 2 ? "duo's" : "teams van " + cfg.size}${cfg.size > 1 ? (cfg.how === "punten" ? ", op stand" : ", willekeurig") : ""}${tl.length ? " · " + tl.length + (tl.length === 1 ? " team" : " teams") : ""}${cur ? " · nu: " + (S.screen === "intro" ? "intro" : "bezig") : ""}</span></span>
+        return `<li class="${cur ? "cur" : ""} ${off ? "off" : ""}"><span class="n">${off ? "–" : a.indexOf(id) + 1}</span><span>${esc(R.name)}<span class="k">${KIND_SHORT[R.kind]} · ${cfg.size === 0 ? "twee teams" : cfg.size === 1 ? "solo" : cfg.size === 2 ? "duo's" : "teams van " + cfg.size}${cfg.size !== 1 ? (cfg.how === "punten" ? ", op stand" : ", willekeurig") : ""}${tl.length ? " · " + tl.length + (tl.length === 1 ? " team" : " teams") : ""}${cur ? " · nu: " + (S.screen === "intro" ? "intro" : "bezig") : ""}</span></span>
         <span class="b">${off ? "" : `<button class="sm" data-a="intro" data-r="${id}" title="Toon de uitleg van deze ronde op de tv">Uitleg</button><button class="sm" data-a="ronde" data-r="${id}" title="Zet deze ronde op de tv; de vragen start je rechts">Speel</button>`}
         <button class="sm" data-a="cfg" data-r="${id}" aria-expanded="${openRound.has(id)}">Teams</button><button class="sm" data-a="up" data-r="${id}" aria-label="Omhoog">↑</button><button class="sm" data-a="off" data-r="${id}">${off ? "Aan" : "Uit"}</button></span>
-        ${openRound.has(id) ? `<div class="cfg"><label>Grootte <select data-cfg="size" data-r="${id}">${[1,2,3,4,5,6].map(n => `<option value="${n}"${n === cfg.size ? " selected" : ""}>${n === 1 ? "iedereen alleen" : n === 2 ? "tweetallen" : "teams van " + n}</option>`).join("")}</select></label>
+        ${openRound.has(id) ? `<div class="cfg"><label>Grootte <select data-cfg="size" data-r="${id}">${[...(QUIZ.TEAMS[id].size === 0 ? [0] : []),1,2,3,4,5,6].map(n => `<option value="${n}"${n === cfg.size ? " selected" : ""}>${n === 0 ? "twee teams" : n === 1 ? "iedereen alleen" : n === 2 ? "tweetallen" : "teams van " + n}</option>`).join("")}</select></label>
           <label>Indeling <select data-cfg="how" data-r="${id}"><option value="random"${cfg.how === "random" ? " selected" : ""}>willekeurig</option><option value="punten"${cfg.how === "punten" ? " selected" : ""}>eerlijk op de stand</option></select></label>
           <button class="sm" data-a="form" data-r="${id}">${tl.length ? "Opnieuw indelen" : "Nu indelen"}</button>
           <div class="mute" style="font-size:13px;flex-basis:100%">${tl.length ? tl.map(t => esc(t.name) + (t.name.startsWith("Team ") ? " (" + t.members.map(m => esc(players[m]?.name || "?")).join(", ") + ")" : "")).join(" · ") : "Nog niet ingedeeld. Dat gebeurt vanzelf bij de intro of de start."}</div></div>` : ""}</li>`; }).join("")}</ol></div>
