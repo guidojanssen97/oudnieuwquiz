@@ -35,6 +35,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:cl
 .tile.found{cursor:default}
 .side{display:grid;gap:16px}
 .clock{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:10px}
+.clock{display:none!important}
 #time{font:800 clamp(56px,7vw,92px)/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:-.02em}
 #time.low{color:var(--c2)}
 .bar{height:8px;background:#062a33;border-radius:9px;overflow:hidden}
@@ -118,7 +119,7 @@ body.qm #fs{display:none}
   </aside>
 </main>
 <footer>
-  <p class="help">Klik op een woord van een geraden verband: de vier woorden schuiven samen en het verband verschijnt. Of gebruik <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> (volgorde uit de editor). <kbd>Z</kbd> maakt ongedaan, <kbd>A</kbd> toont alles, <kbd>←</kbd> <kbd>→</kbd> wisselt van puzzel, <kbd>S</kbd> toont het spiekbriefje (let op: ook zichtbaar op de tv). De drie voorbeeldpuzzels kun je vervangen via Puzzels bewerken.</p>
+  <p class="help">Klik op een woord van een geraden verband: de vier woorden schuiven samen en het verband verschijnt. Of gebruik <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> (volgorde uit de editor). <kbd>Z</kbd> maakt ongedaan, <kbd>A</kbd> toont alles, <kbd>←</kbd> <kbd>→</kbd> wisselt van puzzel, <kbd>S</kbd> toont het spiekbriefje (let op: ook zichtbaar op de tv). De voorbeeldpuzzels kun je vervangen via Puzzels bewerken.</p>
 </footer>
 
 <div id="ed" role="dialog" aria-modal="true" aria-labelledby="edt">
@@ -149,7 +150,44 @@ const SAMPLES=[
  {name:"Puzzel 3",groups:[
   {link:"Oudejaarslekkernijen",words:["Oliebol","Appelflap","Appelbeignet","Nieuwjaarsrolletje"]},
   {link:"Vernoemd naar een Duitse stad",words:["Hamburger","Frankfurter","Berliner","Eau de Cologne"]},
-  {link:"Nummers van ABBA",words:["Happy New Year","Waterloo","Fernando","Dancing Queen"]}]}
+  {link:"Nummers van ABBA",words:["Happy New Year","Waterloo","Fernando","Dancing Queen"]}]},
+ // 22-12: nieuwe puzzels, met rode haringen (woorden die bij twee verbanden lijken te passen)
+ {name:"Puzzel 4",groups:[
+  {link:"Speelsteden van het WK voetbal 2026",words:["Toronto","Monterrey","Guadalajara","Seattle"]},
+  {link:"Sporten op de Winterspelen 2026",words:["Curling","Biatlon","Skeleton","Rodelen"]},
+  {link:"Eerdere gaststeden van de Winterspelen",words:["Vancouver","Calgary","Nagano","Lillehammer"]}]},
+ {name:"Puzzel 5",groups:[
+  {link:"Kun je kraken",words:["Noot","Code","Kluis","Pand"]},
+  {link:"Muziektermen",words:["Rust","Maat","Sleutel","Akkoord"]},
+  {link:"Gaan vooraf aan -bal",words:["Sneeuw","Gehakt","Voet","Kerst"]}]},
+ {name:"Puzzel 6",groups:[
+  {link:"Gaan na Kroon-",words:["Prins","Kurk","Luchter","Juwelen"]},
+  {link:"Sprookjesfiguren",words:["Doornroosje","Assepoester","Roodkapje","Klein Duimpje"]},
+  {link:"Maakt een knal",words:["Ballon","Rotje","Zweep","Startpistool"]}]},
+ {name:"Puzzel 7",groups:[
+  {link:"Chinese dierenriem (2026 is het jaar van het Paard)",words:["Rat","Tijger","Draak","Paard"]},
+  {link:"Westerse sterrenbeelden",words:["Ram","Stier","Kreeft","Schorpioen"]},
+  {link:"Schaakstukken",words:["Toren","Loper","Dame","Pion"]}]},
+ {name:"Puzzel 8",groups:[
+  {link:"Palindromen (van achteren hetzelfde)",words:["Lepel","Kok","Negen","Meetsysteem"]},
+  {link:"Er zit een getal in verstopt",words:["Pracht","Tweed","Zelf","Bedrieger"]},
+  {link:"Ambachten",words:["Bakker","Visser","Smid","Slager"]}]},
+ {name:"Puzzel 9",groups:[
+  {link:"Kerstversiering",words:["Piek","Slinger","Bal","Ster"]},
+  {link:"Hebben een staart",words:["Komeet","Vlieger","Muis","Vos"]},
+  {link:"Kun je opzetten",words:["Tent","Wekker","Bril","Keel"]}]},
+ {name:"Puzzel 10",groups:[
+  {link:"Kaassoorten",words:["Gouda","Brie","Feta","Mozzarella"]},
+  {link:"Sauzen",words:["Pesto","Mayonaise","Bearnaise","Ketchup"]},
+  {link:"Dansen",words:["Tango","Wals","Salsa","Foxtrot"]}]},
+ {name:"Puzzel 11",groups:[
+  {link:"NAVO-spelalfabet",words:["Hotel","Victor","Oscar","Romeo"]},
+  {link:"Toneelstukken van Shakespeare",words:["Hamlet","Othello","Macbeth","Lear"]},
+  {link:"Griekse mythologie",words:["Echo","Narcissus","Medusa","Atlas"]}]},
+ {name:"Puzzel 12",groups:[
+  {link:"Songfestival-winnaars 2023-2026",words:["Bangaranga","Wasted Love","The Code","Tattoo"]},
+  {link:"Kun je zetten",words:["Koffie","Wekker","Stap","Handtekening"]},
+  {link:"Hebben een geheime code",words:["Kluis","Pinpas","Wifi","Telefoon"]}]}
 ];
 const KEY="puzzelronde-v1";
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -159,6 +197,8 @@ const shuffled=()=>{const a=[...Array(12).keys()];for(let i=11;i>0;i--){const j=
 
 let S;
 function fresh(){return{puzzles:clone(SAMPLES),cur:0,secs:60,pts:10,minus:1,play:{}}}
+// nieuwe voorbeeldpuzzels eenmalig toevoegen aan een bestaande lijst (eigen puzzels blijven staan)
+function addNew(o){if(o.add22)return false;o.add22=1;const have=new Set(o.puzzles.map(p=>p.groups?.[0]?.link));for(const p of SAMPLES.slice(3))if(!have.has(p.groups[0].link))o.puzzles.push(clone(p));return true}
 function stored(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}window.syncHook?.()}
 function play(){let p=S.play[S.cur];if(!p||!Array.isArray(p.order)||p.order.length!==12){p=S.play[S.cur]={order:shuffled(),found:[],all:false,left:S.secs}}return p}
@@ -347,7 +387,7 @@ function joinQuiz(){
     d.onSnapshot(x=>{const j=x.exists?x.data()?.s:null;
       if(!doc){doc=d;if(!j){last=null;window.syncHook();return}}
       if(!j||j===last)return;let n;try{n=JSON.parse(j)}catch(e){return}if(!n||!Array.isArray(n.puzzles)||!n.puzzles.length)return;
-      last=j;const same=n.cur===S.cur;S=Object.assign(fresh(),n);if(S.cur>=S.puzzles.length)S.cur=0;
+      last=j;const same=n.cur===S.cur;S=Object.assign(fresh(),n);if(S.cur>=S.puzzles.length)S.cur=0;if(addNew(S))save();
       if($("ed").classList.contains("on"))return;
       draw(same);ensureTicker()});
   }).catch(()=>{});
@@ -356,6 +396,7 @@ function boot(d){
   const s=(d&&d.puzzles)?d:stored();
   S=(s&&Array.isArray(s.puzzles)&&s.puzzles.length)?Object.assign(fresh(),s):fresh();
   if(S.cur>=S.puzzles.length)S.cur=0;
+  if(addNew(S))save();
   if(S.run&&S.run.cur!==S.cur)S.run=null;
   buildBoard();draw(false);ensureTicker();
   window.claude?.hot?.snapshot?.(()=>JSON.parse(JSON.stringify(S)));

@@ -229,7 +229,23 @@ const BUILTIN = [
     [[2004,560],[2005,560],[2006,590],[2007,940],[2008,1000],[2009,740],[2010,720],[2011,690],[2012,680],[2013,750],[2014,700],[2015,574],[2016,482],[2017,473],[2018,434],[2019,396],[2020,385],[2021,108],[2022,256],[2023,389],[2024,365],[2025,367],[2026,474]]),
   mk("btc", { t:"Wat kostte één bitcoin op nieuwjaarsdag?", sub:"Koers op 1 januari in dollars, 2015 tot 2026", pre:"$ ", suf:"", ymin:0, ymax:120000, given:2015,
     src:"Yahoo Finance, Bitcoin's price every New Year's Day (2015-2025); StatMuse voor 1 januari 2026 (ongeveer)", url:"https://finance.yahoo.com/news/bitcoin-price-every-years-day-074715621.html" },
-    [[2015,314],[2016,436],[2017,998],[2018,13657],[2019,3843],[2020,7200],[2021,29374],[2022,47686],[2023,16625],[2024,44167],[2025,94419],[2026,88732]])
+    [[2015,314],[2016,436],[2017,998],[2018,13657],[2019,3843],[2020,7200],[2021,29374],[2022,47686],[2023,16625],[2024,44167],[2025,94419],[2026,88732]]),
+  // 22-12: nieuwe vragen, elk met een draai
+  mk("goud", { t:"Wat kostte een ons goud (troy ounce)?", sub:"Goudprijs op 1 januari in dollars, 2000 tot 2026. Let op het laatste jaar!", pre:"$ ", suf:"", ymin:0, ymax:5000, given:2006,
+    src:"officialdata.org, Gold prices since 1791 (prijs op 1 januari)", url:"https://officialdata.org/gold-price" },
+    [[2000,284],[2001,268],[2002,279],[2003,346],[2004,424],[2005,429],[2006,531],[2007,635],[2008,857],[2009,879],[2010,1118],[2011,1423],[2012,1600],[2013,1688],[2014,1225],[2015,1186],[2016,1075],[2017,1160],[2018,1314],[2019,1281],[2020,1525],[2021,1947],[2022,1800],[2023,1846],[2024,2073],[2025,2669],[2026,4330]]),
+  mk("wk", { t:"Hoeveel landen speelden mee op het WK voetbal?", sub:"Aantal deelnemers aan de eindronde, van het eerste WK in 1930 tot en met het WK van 2026", pre:"", suf:"", ymin:0, ymax:50, given:1954,
+    src:"FIFA, overzicht van alle WK-eindrondes (1942 en 1946 gingen niet door)", url:"https://inside.fifa.com/organisation/media-releases/spain-unprecedented-global-double-new-milestones-historic-world-cup-2026" },
+    [[1930,13],[1934,16],[1938,15],[1950,13],[1954,16],[1958,16],[1962,16],[1966,16],[1970,16],[1974,16],[1978,16],[1982,24],[1986,24],[1990,24],[1994,24],[1998,32],[2002,32],[2006,32],[2010,32],[2014,32],[2018,32],[2022,32],[2026,48]]),
+  mk("song", { t:"Hoeveel liedjes deden mee aan het Songfestival?", sub:"Aantal inzendingen per jaar, 1956 tot 2026 (inclusief halve finales). 2020 ging niet door.", pre:"", suf:"", ymin:0, ymax:50, given:1975,
+    src:"Six on Stage, Eurovision years (aantal liedjes per jaar); 2026: 35 landen na de boycot van onder meer Nederland", url:"https://eurovisionworld.com/esc/35-countries-will-take-part-in-eurovision-2026" },
+    [[1956,14],[1957,10],[1958,10],[1959,11],[1960,13],[1961,16],[1962,16],[1963,16],[1964,16],[1965,18],[1966,18],[1967,17],[1968,17],[1969,16],[1970,12],[1971,18],[1972,18],[1973,17],[1974,17],[1975,19],[1976,18],[1977,18],[1978,20],[1979,19],[1980,19],[1981,20],[1982,18],[1983,20],[1984,19],[1985,19],[1986,20],[1987,22],[1988,21],[1989,22],[1990,22],[1991,22],[1992,23],[1993,25],[1994,25],[1995,23],[1996,23],[1997,25],[1998,25],[1999,23],[2000,24],[2001,23],[2002,24],[2003,26],[2004,36],[2005,39],[2006,37],[2007,42],[2008,43],[2009,42],[2010,39],[2011,43],[2012,42],[2013,39],[2014,37],[2015,40],[2016,42],[2017,42],[2018,43],[2019,41],[2020,41],[2021,39],[2022,40],[2023,37],[2024,37],[2025,37],[2026,35]]),
+  mk("100m", { t:"Wat was het wereldrecord op de 100 meter (mannen)?", sub:"Snelste officiële tijd in seconden, 1912 tot 2026. Lager is sneller!", pre:"", suf:" s", ymin:9.4, ymax:10.8, given:1936,
+    src:"World Athletics, progressie van het wereldrecord 100 meter mannen (vanaf 1968 elektronisch gemeten)", url:"https://worldathletics.org/records/by-discipline/sprints/100-metres/outdoor/men" },
+    [[1912,10.6],[1920,10.6],[1921,10.4],[1929,10.4],[1930,10.3],[1935,10.3],[1936,10.2],[1955,10.2],[1956,10.1],[1959,10.1],[1960,10.0],[1967,10.0],[1968,9.95],[1982,9.95],[1983,9.93],[1987,9.93],[1988,9.92],[1990,9.92],[1991,9.86],[1993,9.86],[1994,9.85],[1995,9.85],[1996,9.84],[1998,9.84],[1999,9.79],[2004,9.79],[2005,9.77],[2006,9.77],[2007,9.74],[2008,9.69],[2009,9.58],[2026,9.58]]),
+  mk("netflix", { t:"Hoeveel betalende abonnees had Netflix?", sub:"Wereldwijd, eind van elk jaar, 2013 tot 2024 (daarna stopte Netflix met dit getal te melden)", pre:"", suf:"", ymin:0, ymax:350e6, given:2015,
+    src:"Netflix, kwartaalcijfers aan aandeelhouders (betaalde lidmaatschappen eind Q4)", url:"https://ir.netflix.net/financials/quarterly-earnings/default.aspx" },
+    [[2013,44.35e6],[2014,57.39e6],[2015,74.76e6],[2016,93.80e6],[2017,117.58e6],[2018,139.26e6],[2019,167.09e6],[2020,203.66e6],[2021,221.84e6],[2022,230.75e6],[2023,260.28e6],[2024,301.63e6]])
 ];
 
 let custom = [];
