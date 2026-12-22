@@ -249,6 +249,7 @@ function boot(){
 
   const order = () => QUIZ.order(setup);
   const active = () => QUIZ.active(setup);
+  const bordAan = () => !!setup.bord; // spelbord tussen de rondes, standaard uit
   const roundNo = id => active().indexOf(id) + 1;
   const playerList = () => QUIZ.playerList(players);
   const standings = () => QUIZ.standings(players, setup, scores, manual, rteams);
@@ -314,7 +315,8 @@ function boot(){
     if (S.screen === "welkom") return a.length ? setState({ screen:"intro", r:a[0] }) : setState({ screen:"stand" });
     if (S.screen === "intro") return setState({ screen:"ronde" });
     if (S.screen === "ronde") return setState({ screen:"klaar" });
-    if (S.screen === "klaar") return setState({ screen:"stand" });
+    if (S.screen === "klaar") return setState({ screen: bordAan() ? "bord" : "stand" });
+    if (S.screen === "bord") return setState({ screen:"stand" });
     if (S.screen === "stand"){ const nx = a[i + 1]; return nx ? setState({ screen:"intro", r:nx }) : setState({ screen:"eind" }); }
   }
   function nowLabel(){
@@ -323,6 +325,7 @@ function boot(){
     if (S.screen === "intro" && R) return `Uitleg ronde ${roundNo(S.r)}: ${R.name}`;
     if (S.screen === "ronde" && R) return `Ronde ${roundNo(S.r)}: ${R.name} (bezig)`;
     if (S.screen === "klaar" && R) return `Einde ronde ${roundNo(S.r)}: ${R.name}`;
+    if (S.screen === "bord") return "Het spelbord";
     if (S.screen === "stand") return "Tussenstand";
     if (S.screen === "eind") return "Eindstand";
     return "";
@@ -332,7 +335,8 @@ function boot(){
     if (S.screen === "welkom") return a.length ? "Uitleg " + ROUNDS[a[0]].name : "Tussenstand";
     if (S.screen === "intro") return "Begin " + (ROUNDS[S.r]?.name || "ronde");
     if (S.screen === "ronde") return "Einde " + (ROUNDS[S.r]?.name || "ronde");
-    if (S.screen === "klaar") return "Tussenstand";
+    if (S.screen === "klaar") return bordAan() ? "Het spelbord" : "Tussenstand";
+    if (S.screen === "bord") return "Tussenstand";
     if (S.screen === "stand") return a[i + 1] ? "Uitleg " + ROUNDS[a[i + 1]].name : "Eindstand";
     return "";
   }
@@ -349,7 +353,7 @@ function boot(){
       if (e.target.closest("input,select,textarea")) return;
       if (e.key === "m" || e.key === "M") $("menu").classList.contains("hide") ? $("menuBtn").click() : $("menuClose").click();
       else if (e.key === "Escape") $("menuClose").click();
-      else if ((e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") && S.screen !== "ronde"){ e.preventDefault(); nextStep(); }
+      else if ((e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") && S.screen !== "ronde" && S.screen !== "bord"){ e.preventDefault(); nextStep(); }
     });
   } else {
     $("regie").classList.remove("hide");
@@ -366,7 +370,13 @@ function boot(){
 
   function drawTV(){
     const inRound = S.screen === "ronde" && ROUNDS[S.r];
-    window.FEEST?.scene(inRound ? "ronde" : S.screen);
+    const opBord = S.screen === "bord" && ROUNDS[S.r];
+    window.FEEST?.scene(inRound || opBord ? "ronde" : S.screen);
+    if (opBord){
+      if (frameFor !== "bord:" + S.r){ frameFor = "bord:" + S.r; $("frame").src = "rondes/bord.html" + QDB.qsFor() + "&na=" + S.r + "#tv"; }
+      $("frame").classList.remove("hide"); $("screen").classList.add("hide");
+      return;
+    }
     if (inRound){
       if (frameFor !== S.r){ frameFor = S.r; $("frame").src = "rondes/" + ROUNDS[S.r].file + QDB.qsFor() + (ROUNDS[S.r].kind === "phone" ? "#tv" : ""); }
       $("frame").classList.remove("hide"); $("screen").classList.add("hide");
@@ -426,9 +436,11 @@ function boot(){
       <div class="ph"><span class="dot" id="${el.id}Dot"></span><span>Quizcode</span><span class="code">${esc(room)}</span><span class="mute" id="${el.id}St"></span></div>
       <div class="nowbox"><span class="lbl">Nu op de tv</span><b>${esc(nowLabel())}</b>
         <div class="btns" style="margin-top:6px"><button class="pri" data-a="next" ${nextLabel() ? "" : "disabled"}>Volgende: ${esc(nextLabel() || "klaar")} →</button></div>
-        <p class="flow">De rode knop zet de quiz één stap verder: uitleg → ronde → einde ronde → tussenstand → volgende ronde. De vragen van een ronde start je rechts, in de bediening van die ronde.</p></div>
-      <div class="btns"><button class="sm" data-a="welkom">Welkom + QR</button><button class="sm" data-a="stand">Tussenstand</button><button class="sm" data-a="eind">Eindstand</button>
+        <p class="flow">De rode knop zet de quiz één stap verder: uitleg → ronde → einde ronde${bordAan() ? " → spelbord" : ""} → tussenstand → volgende ronde. De vragen van een ronde start je rechts, in de bediening van die ronde.</p></div>
+      <div class="btns"><button class="sm" data-a="welkom">Welkom + QR</button><button class="sm" data-a="stand">Tussenstand</button><button class="sm" data-a="eind">Eindstand</button>${bordAan() && ROUNDS[S.r] ? `<button class="sm" data-a="bord">Spelbord</button>` : ""}
         ${view === "regie" ? "" : `<a class="sm" href="${esc(regieUrl)}" target="_blank" rel="noopener" style="align-self:center">Regie in apart venster</a>`}</div>
+      <div class="nowbox"><b>Spelbord tussen de rondes</b><p class="flow">Na elke ronde lopen vaste teams over het bord. De uitslag van de ronde bepaalt hun oliebollen en dobbelsteen. De gewone puntenstand verandert er niet door.</p>
+        <div class="btns"><button class="sm" data-a="bordaan" aria-pressed="${bordAan()}">${bordAan() ? "Staat aan, zet uit" : "Staat uit, zet aan"}</button></div></div>
       <div><h3>Rondes</h3><ol class="rl">${o.map(id => { const R = ROUNDS[id], off = (setup.off || []).includes(id), cur = S.r === id && (S.screen === "intro" || S.screen === "ronde" || S.screen === "klaar"), cfg = QUIZ.teamCfg(setup, id), tl = teamsOf(id);
         return `<li class="${cur ? "cur" : ""} ${off ? "off" : ""}"><span class="n">${off ? "–" : a.indexOf(id) + 1}</span><span>${esc(R.name)}<span class="k">${KIND_SHORT[R.kind]} · ${cfg.size === 0 ? "vier teams" : cfg.size === 1 ? "solo" : cfg.size === 2 ? "duo's" : "teams van " + cfg.size}${cfg.size !== 1 ? (cfg.how === "punten" ? ", op stand" : ", willekeurig") : ""}${tl.length ? " · " + tl.length + (tl.length === 1 ? " team" : " teams") : ""}${cur ? " · nu: " + (S.screen === "intro" ? "intro" : "bezig") : ""}</span></span>
         <span class="b">${off ? "" : `<button class="sm" data-a="intro" data-r="${id}" title="Toon de uitleg van deze ronde op de tv">Uitleg</button><button class="sm" data-a="ronde" data-r="${id}" title="Zet deze ronde op de tv; de vragen start je rechts">Speel</button>`}
@@ -464,7 +476,8 @@ function boot(){
     const b = e.target.closest("[data-a]"); if (!b) return;
     const a = b.dataset.a, r = b.dataset.r;
     if (a === "next") nextStep();
-    else if (a === "welkom" || a === "stand" || a === "eind") setState({ screen:a });
+    else if (a === "bordaan") db.doc("quiz/setup").set({ ...setup, bord:!bordAan() });
+    else if (a === "welkom" || a === "stand" || a === "eind" || a === "bord") setState({ screen:a });
     else if (a === "intro" || a === "ronde") setState({ screen:a, r });
     else if (a === "cfg"){ openRound.has(r) ? openRound.delete(r) : openRound.add(r); changed(); }
     else if (a === "form"){
@@ -510,6 +523,10 @@ function boot(){
     if (inRound){ // elke ronde wordt vanaf hier bediend; de tv toont alleen het beeld
       $("qmNote").innerHTML = `<b>Bediening: ${esc(R.name)}</b> <span class="mute">· ${S.screen === "intro" ? "de tv toont nu de uitleg. Klik links op de rode knop om de ronde te beginnen; daarna start je hier de vragen." : "start en onthul hier de vragen. Klik links op de rode knop als de ronde klaar is."}${R.kind === "phone" || R.manual ? " Niet op de tv laten zien: hier staan de antwoorden." : ""}</span>`;
       if (qmFor !== S.r){ qmFor = S.r; $("qmFrame").src = "rondes/" + R.file + QDB.qsFor() + "#quizmaster"; if (S.screen === "ronde") regieTab("bediening"); }
+      $("qmFrame").classList.remove("hide");
+    } else if (S.screen === "bord" && R){
+      $("qmNote").innerHTML = `<b>Bediening: het spelbord</b> <span class="mute">· hier start je het lopen en help je teams met een haperende telefoon.</span>`;
+      if (qmFor !== "bord"){ qmFor = "bord"; $("qmFrame").src = "rondes/bord.html" + QDB.qsFor() + "#quizmaster"; regieTab("bediening"); }
       $("qmFrame").classList.remove("hide");
     } else {
       $("qmFrame").classList.add("hide");

@@ -154,6 +154,11 @@ function boot(){
       $("frame").classList.remove("hide"); $("wrap").classList.add("hide");
       return;
     }
+    if (me && S.screen === "bord"){ // spelbord tussen de rondes: elke telefoon doet mee
+      if (frameFor !== "bord"){ frameFor = "bord"; $("frame").src = "rondes/bord.html" + QDB.qsFor() + "#team"; }
+      $("frame").classList.remove("hide"); $("wrap").classList.add("hide");
+      return;
+    }
     if (frameFor){ $("frame").src = "about:blank"; frameFor = null; }
     $("frame").classList.add("hide"); $("wrap").classList.remove("hide");
 
