@@ -443,7 +443,7 @@ function boot(){
       const eind = S.screen === "eind", many = st.length > 10;
       const lead = st.length && st[0].total > 0 ? st.filter(t => t.total === st[0].total) : [];
       sc.innerHTML = (eind ? sparks(40) : "") + `<div class="stand"><h1>${(eind ? "Eindstand" : "Tussenstand") + (bordAan() ? " van de quizrondes" : "")}</h1>
-        ${eind && lead.length ? `<div class="winner pop">${lead.length > 1 ? "Gedeelde winst" : "Winnaar"}: ${lead.map(t => esc(t.name)).join(" en ")}</div>` : ""}
+        ${eind && lead.length ? `<div class="winner pop">${bordAan() ? (lead.length > 1 ? "Beste quizteams" : "Beste quizteam") : lead.length > 1 ? "Gedeelde winst" : "Winnaar"}: ${lead.map(t => esc(t.name)).join(" en ")}</div>` : ""}
         <div class="rows${many ? " many" : ""}">${st.map((t,i) => { const rk = st.findIndex(x => x.total === t.total) + 1; return `<div class="srow${rk === 1 ? " top" : ""}"><span class="rk">${rk}.</span><span class="nm">${esc(t.name)}</span>
           <div class="bar"><span style="width:${Math.max(0, t.total) / max * 100}%;background:${t.color};animation-delay:${(st.length - i) * 0.08}s"></span></div><span class="tt">${t.total}</span>
           ${t.parts.length && !many ? `<div class="parts">${t.parts.map(([id,v]) => `<span>${esc(id === "bonus" ? "bonus" : ROUNDS[id].name)} ${v > 0 ? "+" : ""}${v}</span>`).join(" · ")}</div>` : ""}</div>`; }).join("") || `<p class="mute empty">Nog geen spelers.</p>`}</div></div>`;
