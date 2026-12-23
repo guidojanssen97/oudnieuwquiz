@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Waterduel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vragen.css?v=1">
+<style>
+:root{--acc:#5cc8ff}
+svg{display:block}
+.water{fill:#3fb4f5}
+.golf{fill:#8fdcff}
+.rand{fill:none;stroke:var(--ink);stroke-width:4;stroke-linejoin:round;stroke-linecap:round}
+.dop{fill:var(--c,var(--acc))}
+
+/* tv */
+#tv{display:flex;flex-direction:column;gap:2vh;padding:clamp(44px,5.6vh,64px) 3vw clamp(70px,11vh,120px)}
+#kop{text-align:center}
+#veld{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr);gap:2vw}
+.kant{display:flex;flex-direction:column;align-items:center;gap:1.4vh;min-height:0;text-align:center;border-radius:28px;padding:2vh 1vw;background:color-mix(in srgb,var(--c) 10%,var(--bg2));border:4px solid transparent}
+.kant.wint{border-color:var(--c)}
+.kant h2{font-size:clamp(22px,2.4vw,46px);color:var(--c);overflow-wrap:anywhere}
+.kant .leden{font-size:clamp(14px,1.1vw,22px);color:var(--mute)}
+.spul{flex:1;min-height:0;display:flex;justify-content:center;gap:2vw;width:100%}
+.spul figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:.8vh;min-height:0;flex:1}
+.spul svg{flex:1;min-height:0;max-width:100%}
+.spul figcaption{font-weight:700;font-size:clamp(15px,1.3vw,25px);white-space:nowrap}
+.spul .ml{font-family:"Archivo Black",sans-serif;font-weight:400;font-size:clamp(24px,2.6vw,50px);line-height:1.1;font-variant-numeric:tabular-nums}
+#tv .welkom{max-width:none}
+.prog{margin-top:.7em;font-size:clamp(20px,2.2vw,42px)}
+#mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;text-align:center}
+#stand{font-family:"Archivo Black",sans-serif;font-size:clamp(70px,9.5vw,190px);line-height:.95;white-space:nowrap}
+#zeg{font-size:clamp(24px,2.5vw,48px);min-height:2.2em;display:grid;place-items:center}
+#beurten{width:100%;border-collapse:collapse;font-weight:700;font-size:clamp(15px,1.35vw,26px);font-variant-numeric:tabular-nums}
+#beurten td{padding:.28em .4em;border-top:1px solid var(--line);width:40%}
+#beurten td:nth-child(2){width:20%;color:var(--mute);font-weight:600}
+#beurten .w{font-family:"Archivo Black",sans-serif;font-weight:400}
+
+/* telefoon */
+#ph .spul{flex:0 0 auto;height:min(34vh,290px);gap:10px}
+#ph .spul figcaption{font-size:15px;color:var(--mute)}
+#ph .spul .ml{font-size:26px;color:var(--ink)}
+#ph .st{display:flex;justify-content:space-between;gap:10px;font-weight:800}
+#giet{min-height:84px;font-size:22px;border-radius:22px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#giet.aan{filter:brightness(1.2)}
+.fijn{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.fijn button{padding:0;font-size:18px;touch-action:manipulation}
+#vast{min-height:58px;font-size:19px;border-color:var(--ink)}
+
+/* regie */
+#rg .duo{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+#rg .duo select{width:100%}
+</style>
+</head>
+<body>
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js?v=4"></script>
+<script>
+// Waterduel: vier teams, twee wedstrijden na elkaar. Per wedstrijd twee teams, elk een flesje van 500 ml. Best of 5: wie het meeste schenkt wint de beurt.
+// #tv = alleen beeld, #quizmaster = bediening in de regie, #team = telefoon.
+(() => {
+const FLES = 500, BEURTEN = 5, NODIG = 3, PUNTEN = 10;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff";
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mode = location.hash === "#team" ? "team" : location.hash === "#quizmaster" ? "regie" : "tv";
+addEventListener("hashchange", () => location.reload());
+const root = document.createElement("div"); root.id = { team:"ph", regie:"rg", tv:"tv" }[mode]; document.body.prepend(root);
+
+// S: a en b zijn team-id's, turns = [[ml van a, ml van b], ...], qn telt elke beurt, duel telt elk duel
+const LEEG = { a:null, b:null, turns:[], phase:"idle", qn:0, duel:0 };
+let db = null, S = { ...LEEG }, teams = {}, players = {}, answers = {}, scores = { rounds:{} };
+
+const teamList = () => Object.entries(teams).map(([id,t]) => ({ id, name:String(t.name || "Team"), color:okColor(t.color), at:t.at || 0, members:Array.isArray(t.members) ? t.members : [] })).sort((a,b) => a.at - b.at);
+const team = id => teamList().find(t => t.id === id);
+// na opnieuw indelen bestaan de oude teams niet meer: dan begint de ronde weer bij het begin
+const live = () => S.phase !== "idle" && !!teams[S.a] && !!teams[S.b];
+const winst = turns => [turns.filter(([a,b]) => a > b).length, turns.filter(([a,b]) => b > a).length];
+const over = (turns, i) => FLES - turns.reduce((s,t) => s + t[i], 0);
+// null = duel loopt nog, 0 of 1 = winnaar, -1 = niemand (ook als niemand de drie nog kan halen)
+function uitslag(turns){
+  const w = winst(turns);
+  if (w[0] >= NODIG) return 0;
+  if (w[1] >= NODIG) return 1;
+  return Math.max(...w) + BEURTEN - turns.length < NODIG ? -1 : null;
+}
+const keuze = id => { const x = answers[id]; return x && x.qn === S.qn && Number.isInteger(x.ml) ? x.ml : null; };
+const duur = ([a,b]) => still ? 0 : Math.max(a, b) ? 3500 : 900; // hoelang het schenken op de tv duurt
+
+// wedstrijden: al gespeeld (staat bij de punten), en welke twee teams nu aan de beurt zijn
+const gespeeld = () => Object.entries(scores.rounds || {}).filter(([k,r]) => k !== "d" + S.duel && (r.teams || []).length === 2 && r.teams.every(t => teams[t]));
+const geweest = () => new Set([...Object.values(scores.rounds || {}).flatMap(r => r.teams || []), ...(live() ? [S.a, S.b] : [])]);
+const volgende = () => { const g = geweest(), l = teamList().filter(t => !g.has(t.id)); return l.length > 1 ? [l[0].id, l[1].id] : null; };
+function wedstrijd(){ const n = gespeeld().length + 1, tot = Math.floor(teamList().length / 2); return tot > 1 ? `wedstrijd ${n}` + (n <= tot ? ` van ${tot}` : "") : ""; }
+
+let fout = "";
+async function write(fn){
+  try { await fn(); fout = ""; } catch (e) { fout = "Opslaan mislukt: " + (e?.message || e); }
+  if ($("melding")) $("melding").textContent = fout;
+  return !fout;
+}
+
+// ---------- tekening ----------
+let clip = 0;
+const GOLF = "M-100 0Q-75 -7 -50 0T0 0T50 0T100 0T150 0T200 0V230H-100Z";
+function vat(soort, naam){
+  const id = "c" + (++clip), fles = soort === "fles";
+  const vorm = fles ? "M38 22H62V44Q62 54 74 64Q82 71 82 84V200Q82 212 70 212H30Q18 212 18 200V84Q18 71 26 64Q38 54 38 44Z" : "M12 70H88L78 204Q77 212 69 212H31Q23 212 22 204Z";
+  return `<svg viewBox="0 0 100 220" role="img" aria-label="${fles ? "flesje" : "glas"}" data-vat="${naam}" data-soort="${soort}"><clipPath id="${id}"><path d="${vorm}"/></clipPath>
+    <g clip-path="url(#${id})"><g class="peil" style="transform:translateY(230px)"><path class="water" d="${GOLF}"><animateTransform attributeName="transform" type="translate" from="0 0" to="-100 0" dur="3s" repeatCount="${still ? 0 : "indefinite"}"/></path></g></g>
+    ${fles ? `<rect class="dop" x="35" y="6" width="30" height="13" rx="4"/>` : ""}<path class="rand" d="${vorm}"/></svg>`;
+}
+function peil(naam, deel){
+  const s = root.querySelector(`[data-vat="${naam}"]`); if (!s) return;
+  const top = s.dataset.soort === "fles" ? 58 : 80; // hoogte van het water als het vat vol is
+  s.querySelector(".peil").style.transform = `translateY(${deel <= 0 ? 230 : 212 - (212 - top) * Math.min(1, deel)}px)`;
+}
+
+// ---------- tv ----------
+let tvKey = "", getoond = null, loop = 0;
+function renderTV(){
+  const a = team(S.a), b = team(S.b), bezig = live();
+  const key = JSON.stringify([bezig, S, a, b, Object.values(players).map(p => p.name), wedstrijd(), bezig ? 0 : teamList(), S.phase === "open" ? [keuze(S.a) != null, keuze(S.b) != null] : 0]);
+  if (key === tvKey) return; tvKey = key;
+  cancelAnimationFrame(loop);
+  if (!bezig){
+    getoond = S.qn;
+    root.innerHTML = `<div class="welkom"><div class="big">Waterduel</div><p style="margin-top:.8em;font-size:clamp(20px,2vw,36px)">Elk team heeft een flesje van ${FLES} ml. Schenk slim, want het moet genoeg zijn voor ${BEURTEN} beurten.</p>${programma()}</div>`;
+    return;
+  }
+  if (S.phase !== "reveal") return beeld(S.turns, null);
+  const laatste = S.turns[S.turns.length - 1], D = duur(laatste);
+  if (getoond === S.qn || getoond === null || !D){ getoond = S.qn; return beeld(S.turns, 1); }
+  // beide glazen lopen even snel vol: wie het minst schonk, stopt het eerst
+  beeld(S.turns, 0);
+  const t0 = performance.now(), max = Math.max(...laatste, 1);
+  const stap = nu => {
+    const f = Math.min(1, Math.max(0, (nu - t0) / D));
+    giet(S.turns, laatste.map(v => Math.min(v, f * max)));
+    if (f < 1) loop = requestAnimationFrame(stap);
+    else { getoond = S.qn; beeld(S.turns, 1); if (uitslag(S.turns) >= 0) window.FEEST?.vuurwerk(7, 3000); }
+  };
+  loop = requestAnimationFrame(stap);
+}
+// wie speelt tegen wie: de teams in volgorde, twee aan twee
+function programma(){
+  const l = teamList(), h = [];
+  for (let i = 0; i + 1 < l.length; i += 2) h.push(`<p class="prog"><b style="color:${l[i].color}">${esc(l[i].name)}</b> tegen <b style="color:${l[i + 1].color}">${esc(l[i + 1].name)}</b></p>`);
+  return h.join("");
+}
+function giet(turns, nu){
+  const eerder = turns.slice(0, -1), schaal = Math.max(150, ...turns[turns.length - 1]) * 1.05;
+  nu.forEach((v,i) => {
+    const rest = over(eerder, i) - v;
+    peil("glas" + i, v / schaal); peil("fles" + i, rest / FLES);
+    $("ml" + i).textContent = Math.round(v) + " ml"; $("rest" + i).textContent = "nog " + Math.round(rest) + " ml";
+  });
+}
+// f: null = er wordt geschonken, 0 = onthulling begint, 1 = uitslag van de beurt staat er
+function beeld(turns, f){
+  const klaar = f === 1, zien = f === 0 ? turns.slice(0, -1) : turns, w = winst(zien), uit = klaar ? uitslag(turns) : null;
+  const T = [team(S.a), team(S.b)], l = turns[turns.length - 1], nr = turns.length + (f === null ? 1 : 0);
+  const beurtW = klaar ? (l[0] > l[1] ? 0 : l[1] > l[0] ? 1 : -1) : null;
+  const zeg = f === null ? "Schenk in het geheim" : f === 0 ? "Wie schonk het meest?"
+    : uit === -1 ? "Niemand wint het duel" : uit != null ? `${esc(T[uit].name)} wint het duel!` : beurtW < 0 ? "Gelijk! Niemand wint deze beurt" : `${esc(T[beurtW].name)} wint deze beurt`;
+  const kant = i => { const t = T[i], leden = t.members.map(m => players[m]?.name).filter(Boolean);
+    const caption = f === null ? (keuze(t.id) != null ? "✓ geschonken" : "schenkt…") : "";
+    return `<section class="kant ${uit === i || (uit === null && beurtW === i) ? "wint" : ""}" style="--c:${t.color}"><h2>${esc(t.name)}</h2>${t.name.startsWith("Team ") ? `<p class="leden">${leden.map(esc).join(", ")}</p>` : ""}
+      <div class="spul"><figure>${vat("fles", "fles" + i)}<figcaption id="rest${i}">nog ${over(zien, i)} ml</figcaption></figure><figure>${vat("glas", "glas" + i)}<figcaption class="ml" id="ml${i}">${f === null ? "?" : ""}</figcaption></figure></div><p style="font-weight:700;font-size:clamp(16px,1.4vw,27px);min-height:1.5em">${caption}</p></section>`; };
+  root.innerHTML = `<div id="kop">Waterduel${wedstrijd() ? " · " + wedstrijd() : ""} · beurt ${nr} van ${BEURTEN} · wie het eerst ${NODIG} beurten wint</div><div id="veld">${kant(0)}
+    <div id="mid"><div id="stand"><span style="color:${T[0].color}">${w[0]}</span> – <span style="color:${T[1].color}">${w[1]}</span></div><h1 id="zeg"><span>${zeg}</span></h1>
+    <table id="beurten">${Array.from({ length:BEURTEN }, (_,i) => { const t = zien[i], c = j => t ? `<td class="${t[j] > t[1 - j] ? "w" : ""}" ${t[j] > t[1 - j] ? `style="color:${T[j].color}"` : ""}>${t[j]} ml</td>` : "<td>·</td>"; return `<tr>${c(0)}<td>${i + 1}</td>${c(1)}</tr>`; }).join("")}</table></div>${kant(1)}</div>`;
+  if (f === null) [0,1].forEach(i => peil("fles" + i, over(turns, i) / FLES));
+  else giet(turns, klaar ? l : [0,0]);
+}
+
+// ---------- regie ----------
+function initRegie(){
+  root.innerHTML = `<h1>Waterduel</h1>
+    <div id="ctrl"><button id="bGo"></button><button id="bReveal">Onthul</button><button id="bOpnieuw">Duel opnieuw</button></div>
+    <p id="melding" style="color:var(--no)"></p>
+    <div class="vak" id="kies"><h2>Wie spelen er?</h2><div class="duo"><select id="selA" aria-label="Eerste team"></select><b>tegen</b><select id="selB" aria-label="Tweede team"></select></div></div>
+    <div class="vak"><h2 id="wat"></h2><div id="lijst"></div></div>
+    <p class="mute">De winnaar krijgt ${PUNTEN} punten per speler. Wint niemand ${NODIG} beurten, dan krijgt niemand punten. Het duel stopt ook als niemand de ${NODIG} meer kan halen.</p>
+    <button id="wis" style="align-self:flex-start">Ronde wissen</button>`;
+  const start = (a, b, duel) => write(async () => {
+    const rounds = { ...(scores.rounds || {}) };
+    if (rounds["d" + duel]){ delete rounds["d" + duel]; await db.doc("game/scores").set({ rounds }); }
+    await db.doc("game/state").set({ a, b, turns:[], phase:"open", qn:(S.qn | 0) + 1, duel });
+  });
+  $("bGo").onclick = () => {
+    if (live() && uitslag(S.turns) === null){ if (S.phase === "reveal") write(() => db.doc("game/state").set({ ...S, phase:"open", qn:S.qn + 1 })); return; }
+    const [a, b] = [$("selA").value, $("selB").value]; delete $("kies").dataset.eigen;
+    start(a, b, (S.duel | 0) + 1);
+  };
+  $("bReveal").onclick = () => {
+    const ml = [S.a, S.b].map((id,i) => { const v = keuze(id); return v == null ? null : Math.max(0, Math.min(over(S.turns, i), v)); });
+    if (S.phase !== "open" || ml.includes(null)) return;
+    const turns = [...S.turns, ml], u = uitslag(turns);
+    write(async () => {
+      await db.doc("game/state").set({ ...S, turns, phase:"reveal" });
+      if (u !== null) await db.doc("game/scores").set({ rounds:{ ...(scores.rounds || {}), ["d" + S.duel]:{ teams:[S.a, S.b], pts:u < 0 ? {} : { [[S.a, S.b][u]]:{ p:PUNTEN } } } } });
+    });
+  };
+  const zeker = (b, tekst, fn) => { let aan = 0; b.onclick = () => { if (aan){ aan = 0; b.textContent = tekst; fn(); return; } aan = 1; b.textContent = "Zeker? Klik nog eens"; setTimeout(() => { aan = 0; b.textContent = tekst; }, 4000); }; };
+  zeker($("bOpnieuw"), "Duel opnieuw", () => { if (live()) start(S.a, S.b, S.duel); });
+  zeker($("wis"), "Ronde wissen", () => write(async () => {
+    await db.doc("game/scores").set({ rounds:{} });
+    for (const t of Object.keys(answers)) await db.doc("answers/" + t).delete();
+    await db.doc("game/state").set({ ...LEEG, qn:(S.qn | 0) + 1, duel:S.duel | 0 });
+  }));
+  $("selA").onchange = $("selB").onchange = () => { $("kies").dataset.eigen = "1"; renderRegie(); };
+}
+function renderRegie(){
+  const tl = teamList(), bezig = live(), uit = bezig ? uitslag(S.turns) : null, klaar = uit !== null;
+  for (const [id, std] of [["selA", 0], ["selB", 1]]){
+    const s = $(id), was = s.value, html = tl.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
+    if (s.dataset.h !== html){ s.dataset.h = html; s.innerHTML = html; s.value = teams[was] ? was : tl[std]?.id ?? ""; }
+  }
+  // vanzelf de twee teams die nog niet gespeeld hebben, tenzij de quizmaster zelf koos
+  const nu = volgende();
+  if (nu && !$("kies").dataset.eigen && (!bezig || klaar)) [$("selA").value, $("selB").value] = nu;
+  const nr = gespeeld().length + (klaar ? 2 : 1), knop = tl.length > 3 && nu ? "Start wedstrijd " + nr : klaar ? "Nieuw duel" : "Start duel";
+  const kan = !!teams[$("selA").value] && !!teams[$("selB").value] && $("selA").value !== $("selB").value;
+  $("kies").classList.toggle("hide", bezig && !klaar);
+  $("bGo").textContent = !bezig || klaar ? knop : "Volgende beurt";
+  $("bGo").disabled = !db || (bezig && !klaar ? S.phase !== "reveal" : !kan);
+  $("bGo").className = (klaar && !nu) || (bezig && S.phase === "open") ? "" : "pri";
+  const beide = bezig && S.phase === "open" && keuze(S.a) != null && keuze(S.b) != null;
+  $("bReveal").disabled = !beide; $("bReveal").className = beide ? "pri" : "";
+  $("bOpnieuw").disabled = !bezig;
+  if (!bezig){
+    $("wat").textContent = "Klaar om te starten";
+    $("lijst").innerHTML = `<p class="mute">${tl.length < 2 ? "Er zijn nog geen twee teams. Die komen vanzelf als de ronde begint en er minstens twee spelers zijn." : "Klik op ${knop}. Daarna schenken beide teams op hun telefoon."}</p>`; return;
+  }
+  const T = [team(S.a), team(S.b)], w = winst(S.turns);
+  $("wat").textContent = (wedstrijd() ? wedstrijd().replace("w", "W") + " · " : "") + (klaar ? (uit < 0 ? "Afgelopen: niemand wint" : `Afgelopen: ${T[uit].name} wint`) : `Beurt ${S.turns.length + (S.phase === "open" ? 1 : 0)} van ${BEURTEN}` + (S.phase === "open" ? (beide ? ": beide teams hebben geschonken" : ": wachten op de teams") : ": onthuld"));
+  $("lijst").innerHTML = T.map((t,i) => { const k = S.phase === "open" ? keuze(t.id) : null;
+    return `<div class="rrow"><i class="dot" style="background:${t.color}"></i><b>${esc(t.name)}</b><b>${w[i]} gewonnen</b><span class="a">${S.phase === "open" ? (k == null ? "nog niet geschonken · " : `schenkt nu ${k} ml · `) : ""}nog ${over(S.turns, i)} ml in de fles${S.turns.length ? " · eerder: " + S.turns.map(x => x[i]).join(", ") + " ml" : ""}</span></div>`; }).join("");
+}
+
+// antwoord van een nepspeler (nepspelers.js)
+window.NEP = (id, qn) => {
+  if (S.qn !== qn) return;
+  const i = S.a === id ? 0 : S.b === id ? 1 : -1; if (i < 0) return null;
+  const rest = over(S.turns, i), nog = BEURTEN - S.turns.length;
+  return { doc:{ qn, ml:nog === 1 ? rest : Math.round(Math.min(rest, Math.random() < .15 ? 0 : rest / nog * (.5 + Math.random() * 1.3))) } };
+};
+// ---------- telefoon ----------
+let myId = null; try { myId = JSON.parse(localStorage.getItem(QDB.key("current"))); } catch {}
+let telKey = "", ml = 0, mag = 0, houd = 0, telGetoond = null;
+function renderTel(){
+  const me = team(myId), i = S.a === myId ? 0 : S.b === myId ? 1 : -1, bezig = live(), k = keuze(myId);
+  const key = JSON.stringify([!!db, me, S, bezig, k, geweest().has(myId), bezig && [team(S.a)?.name, team(S.b)?.name], telGetoond]);
+  if (key === telKey) return; telKey = key;
+  stopGiet();
+  const kop = `<header><span>Waterduel</span>${me ? `<span><i class="dot" style="background:${me.color}"></i> ${esc(me.name)}</span>` : ""}</header>`;
+  const wacht = (big, klein = "") => { root.innerHTML = `${kop}<div class="wacht"><div class="big">${big}</div>${klein}</div><p id="melding" class="mute" style="text-align:center">${esc(fout)}</p>`; };
+  if (!db) return wacht("Verbinden…");
+  if (!me) return wacht("Kijk naar het scherm", `<p class="mute">Je team speelt deze ronde mee op een andere telefoon.</p>`);
+  if (!bezig){ telGetoond = S.qn; return wacht("Zo begint het", `<p class="mute">Jullie krijgen een flesje van ${FLES} ml. Schenk elke beurt een hoeveelheid naar keuze. Wie het meeste schenkt, wint de beurt.</p>`); }
+  if (i < 0){ telGetoond = S.qn; return wacht("Kijk naar het scherm", `<p class="mute">${esc(team(S.a).name)} speelt nu tegen ${esc(team(S.b).name)}.</p>${geweest().has(myId) ? "" : "<p>Straks zijn jullie aan de beurt.</p>"}`); }
+  const w = winst(S.turns);
+  if (S.phase === "reveal"){
+    const l = S.turns[S.turns.length - 1];
+    // de telefoon verklapt de uitslag niet voordat de tv klaar is
+    if (telGetoond !== S.qn){ const q = S.qn; setTimeout(() => { telGetoond = q; render(); }, duur(l) + 300); return wacht("Kijk naar het scherm!"); }
+    const u = uitslag(S.turns), v = l[i] - l[1 - i], stand = `<p class="mute">Jullie ${l[i]} ml, zij ${l[1 - i]} ml. Stand: ${w[i]} – ${w[1 - i]}.</p>`;
+    if (u !== null) return wacht(u === i ? "Jullie winnen het duel!" : u < 0 ? "Niemand wint" : "Verloren", stand + (u === i ? `<p style="font-weight:800;color:var(--ok)">+${PUNTEN} punten</p>` : ""));
+    return wacht(v > 0 ? "Beurt gewonnen!" : v < 0 ? "Beurt verloren" : "Gelijk", stand + `<p class="mute">Jullie hebben nog ${over(S.turns, i)} ml.</p>`);
+  }
+  telGetoond = null;
+  mag = over(S.turns, i);
+  if (k != null) return wacht(`${k} ml geschonken`, `<p class="mute">Laat het niet aan de tegenstander zien.</p><button id="terug" style="align-self:center">Toch aanpassen</button>`);
+  if (ml > mag || renderTel.qn !== S.qn) ml = 0;
+  renderTel.qn = S.qn;
+  root.innerHTML = `${kop}<div class="st"><span>Beurt ${S.turns.length + 1} van ${BEURTEN}</span><span>Stand ${w[i]} – ${w[1 - i]}</span></div>
+    <div class="spul" style="--c:${me.color}"><figure>${vat("fles", "fles")}<figcaption>Flesje<br><span class="ml" id="rest"></span></figcaption></figure><figure>${vat("glas", "glas")}<figcaption>Glas<br><span class="ml" id="inglas"></span></figcaption></figure></div>
+    <button class="pri" id="giet">Houd vast om te schenken</button>
+    <div class="fijn"><button data-d="-10">−10</button><button data-d="-1">−1</button><button data-d="1">+1</button><button data-d="10">+10</button></div>
+    <button id="vast"></button><p id="melding" class="mute" style="text-align:center">${esc(fout)}</p>`;
+  telWater();
+}
+function telWater(){
+  if (!$("giet")) return;
+  const n = Math.round(ml);
+  peil("glas", ml / FLES); peil("fles", (mag - ml) / FLES);
+  $("inglas").textContent = n + " ml"; $("rest").textContent = (mag - n) + " ml";
+  $("vast").textContent = n ? `Dit is ons glas: ${n} ml` : "Niets schenken: 0 ml";
+}
+const zet = v => { ml = Math.max(0, Math.min(mag, v)); telWater(); };
+function stopGiet(){ if (!houd) return; cancelAnimationFrame(houd); houd = 0; ml = Math.round(ml); $("giet")?.classList.remove("aan"); telWater(); }
+function initTel(){
+  // vasthouden: begint rustig en gaat steeds sneller
+  root.addEventListener("pointerdown", e => {
+    if (!e.target.closest("#giet") || houd) return;
+    e.preventDefault(); $("giet").classList.add("aan");
+    const t0 = performance.now(); let vorig = t0;
+    const stap = nu => { const dt = Math.max(0, Math.min(100, nu - vorig)); vorig = nu; zet(ml + dt / 1000 * Math.min(140, 30 + (nu - t0) / 1000 * 50)); houd = requestAnimationFrame(stap); };
+    houd = requestAnimationFrame(stap);
+  });
+  for (const ev of ["pointerup", "pointercancel", "blur"]) addEventListener(ev, stopGiet);
+  root.addEventListener("contextmenu", e => { if (e.target.closest("button")) e.preventDefault(); });
+  root.addEventListener("click", async e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.d) zet(Math.round(ml) + +b.dataset.d);
+    else if (b.id === "vast" && S.phase === "open"){ b.disabled = true; if (!await write(() => db.doc("answers/" + myId).set({ qn:S.qn, ml:Math.round(ml), at:Date.now() }))) b.disabled = false; }
+    else if (b.id === "terug" && S.phase === "open"){ ml = keuze(myId) ?? 0; renderTel.qn = S.qn; write(() => db.doc("answers/" + myId).delete()); }
+  });
+}
+
+const render = { tv:renderTV, regie:renderRegie, team:renderTel }[mode];
+({ tv(){}, regie:initRegie, team:initTel })[mode]();
+render();
+(async () => {
+  try { db = await QDB.open("water"); } catch { root.insertAdjacentHTML("beforeend", `<p>Geen verbinding met de quizserver. Open de quiz via de QR-code op het scherm.</p>`); return; }
+  db.doc("game/state").onSnapshot(s => { S = { ...LEEG, ...(s.exists ? s.data() : {}) }; render(); });
+  db.doc("game/scores").onSnapshot(s => { scores = s.exists ? { rounds:{}, ...s.data() } : { rounds:{} }; render(); });
+  for (const [pad, zetIn] of [["teams", v => teams = v], ["players", v => players = v], ["answers", v => answers = v]])
+    db.collection(pad).onSnapshot(s => { const o = {}; for (const d of s.docs) o[d.id] = d.data(); zetIn(o); render(); });
+  render();
+})();
+})();
+</script>
+<script src="../feest.js?v=6"></script>
+</body>
+</html>

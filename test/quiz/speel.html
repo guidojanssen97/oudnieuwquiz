@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1630">
+<title>Doe mee met de quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&family=Pacifico&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1630;--bg2:#0e1d3d;--ink:#fff7ea;--mute:#c9d4ea;--acc:#ff4d5e;--sky:#7cc6fe;--gold:#ffd23f;--line:rgba(255,247,234,.18)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse 120% 50% at 50% -10%,#24467f 0%,transparent 65%),radial-gradient(ellipse 80% 40% at 110% 110%,rgba(255,77,94,.22),transparent 70%),var(--bg);background-attachment:fixed;color:var(--ink);font:17px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input{font:inherit;font-size:17px;color:inherit}
+button{min-height:52px;padding:0 20px;border-radius:999px;border:2px solid var(--line);background:transparent;cursor:pointer;font-weight:700}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--bg2)}
+button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+input{min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);padding:0 14px;width:100%}
+.hide{display:none!important}
+.mute{color:var(--mute)}
+.wrap{min-height:100%;display:flex;flex-direction:column;padding:max(34px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom))}
+.card{background:linear-gradient(160deg,rgba(255,207,63,.07),transparent 40%),var(--bg2);border:1px solid rgba(255,207,63,.22);box-shadow:0 18px 50px rgba(0,0,0,.35);border-radius:22px;padding:22px;display:grid;gap:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px}
+.top .t{font-family:"Archivo Black",sans-serif;font-size:20px}
+.top .y{color:var(--gold)}
+.colors{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.colors button{aspect-ratio:1;min-height:0;padding:0;border-radius:50%;border:3px solid transparent}
+.colors button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--bg2) inset}
+.others{display:flex;flex-wrap:wrap;gap:8px}
+.others button{min-height:44px;font-size:15px}
+.wait{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;text-align:center;align-items:center}
+.wait .big{font-size:clamp(30px,9vw,46px)}
+.me{display:inline-flex;gap:10px;align-items:center;padding:8px 18px;border-radius:999px;background:var(--bg2);font-weight:800}
+.me i{width:14px;height:14px;border-radius:50%}
+.rank{font-family:"Archivo Black",sans-serif;font-size:clamp(60px,22vw,120px);line-height:1;color:var(--gold)}
+#frame{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+#err{text-align:center;margin-top:12px}
+.tm{display:grid;gap:2px;padding:12px 18px;border-radius:16px;background:var(--bg2);border-left:6px solid var(--line);text-align:left;min-width:min(100%,300px)}
+.tm b{font-size:19px}
+.top .t{display:flex;align-items:center;gap:8px}
+.tree{width:22px;height:26px;flex:none}
+.wait .big{text-shadow:0 4px 0 rgba(0,0,0,.25)}
+.rank{text-shadow:0 0 .3em rgba(255,207,63,.5)}
+.hey{font-family:Pacifico,cursive;color:var(--acc);font-size:22px;transform:rotate(-3deg)}
+.foot{margin-top:auto;padding-top:20px;text-align:center}
+.foot button{min-height:40px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div class="top"><span class="t"><svg class="tree" viewBox="0 0 22 26" aria-hidden="true"><path d="M11 1l6 8h-3l5 7h-3l5 7H1l5-7H3l5-7H5z" fill="#2f9e6f"/><rect x="9" y="23" width="4" height="3" fill="#8a5a2b"/><circle cx="11" cy="2" r="2" fill="#ffcf3f"/><circle cx="8" cy="12" r="1.3" fill="#ff4d5e"/><circle cx="14" cy="17" r="1.3" fill="#4cc9ff"/><circle cx="9" cy="20" r="1.3" fill="#ffcf3f"/></svg>Oud en nieuw quiz <span class="y">2027</span></span><span id="st" class="mute" style="font-size:14px"></span></div>
+
+  <div id="noRoom" class="card hide">
+    <h2>Scan de QR-code op het tv-scherm</h2>
+    <p class="mute" style="margin:0">Of vul de quizcode in die op het scherm staat.</p>
+    <input id="codeIn" maxlength="12" placeholder="Quizcode" autocomplete="off" style="text-transform:uppercase">
+    <button class="pri" id="bCode">Doe mee</button>
+  </div>
+
+  <div id="join" class="card hide">
+    <h2>Jouw naam</h2>
+    <input id="tName" maxlength="20" placeholder="Bijvoorbeeld Sanne" autocomplete="off" enterkeyhint="go">
+    <p class="mute" style="margin:0">Kies een kleur</p>
+    <div class="colors" id="tColors"></div>
+    <button class="pri" id="tGo">Meedoen</button>
+    <div id="tOther" class="hide"><p class="mute" style="margin:0 0 8px">Al aangemeld? Kies jezelf:</p><div class="others" id="tList"></div></div>
+  </div>
+
+  <div id="wait" class="wait hide"></div>
+  <p id="err" class="mute"></p>
+  <div class="foot hide" id="foot"><button id="bSwitch">Ik ben iemand anders</button></div>
+</div>
+<iframe id="frame" class="hide" title="Ronde"></iframe>
+
+<script src="lib/mqtt.min.js"></script>
+<script src="qdb.js?v=3"></script>
+<script src="rounds.js?v=15"></script>
+<script src="feest.js?v=6"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const COLORS = ["#ff6b4a","#7cc6fe","#ffd23f","#6ee7a8","#c792ff","#ff8fc7","#ffffff","#ff9f1c","#2ec4b6","#b5e48c","#a0a0ff","#f15bb5"];
+const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const { ROUNDS } = QUIZ;
+
+if (!QDB.room){
+  $("noRoom").classList.remove("hide");
+  const go = () => { const c = $("codeIn").value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (c.length >= 4) location.search = "?room=" + c; };
+  $("bCode").onclick = go;
+  $("codeIn").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+} else boot();
+
+function boot(){
+  const db = QDB.db("");
+  let S = { screen:"welkom" }, setup = {}, players = {}, scores = {}, manual = {}, rteams = {}, synced = false;
+  let pickColor = null, frameFor = null;
+  const meId = () => store.get(QDB.key("me"));
+  const setMe = id => store.set(QDB.key("me"), id);
+
+  QDB.onStatus(s => { $("st").textContent = s === "verbonden" ? "" : s === "verbinden" ? "verbinden…" : "geen verbinding"; });
+  QDB.ready().then(() => { synced = true; render(); });
+  db.doc("quiz/state").onSnapshot(s => { S = { screen:"welkom", ...(s.exists ? s.data() : {}) }; render(); });
+  db.doc("quiz/setup").onSnapshot(s => { setup = s.exists ? s.data() : {}; render(); });
+  db.doc("quiz/manual").onSnapshot(s => { manual = s.exists ? s.data() : {}; render(); });
+  db.collection("players").onSnapshot(s => { players = {}; for (const d of s.docs) players[d.id] = d.data(); render(); });
+  for (const id of Object.keys(ROUNDS)){
+    db.collection(id + "/teams").onSnapshot(s => { rteams[id] = {}; for (const d of s.docs) rteams[id][d.id] = d.data(); render(); });
+    if (QUIZ.AUTO.includes(id)) db.doc(id + "/game/scores").onSnapshot(s => { scores[id] = s.exists ? s.data() : null; render(); });
+  }
+
+  $("tColors").addEventListener("click", e => { const b = e.target.closest("button"); if (b){ pickColor = b.dataset.c; drawColors(); } });
+  $("tGo").onclick = join;
+  $("tName").addEventListener("keydown", e => { if (e.key === "Enter") join(); });
+  $("tList").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b){ setMe(b.dataset.t); render(); } });
+  $("bSwitch").onclick = () => { setMe(null); render(); };
+  $("wait").addEventListener("click", async e => {
+    const b = e.target.closest("[data-take]"); if (!b) return;
+    b.disabled = true;
+    try { await db.doc(S.r + "/teams/" + b.dataset.take).update({ cap: meId() }); } catch (err) { $("err").textContent = "Lukt niet: " + err.message; }
+  });
+
+  function drawColors(){
+    const taken = new Set(Object.values(players).map(t => t.color));
+    if (!pickColor || taken.has(pickColor)) pickColor = COLORS.find(c => !taken.has(c)) || COLORS[Math.floor(Math.random() * COLORS.length)];
+    $("tColors").innerHTML = COLORS.map(c => `<button type="button" data-c="${c}" aria-label="kleur ${c}" aria-pressed="${c === pickColor}" style="background:${c}${taken.has(c) ? ";opacity:.35" : ""}"></button>`).join("");
+  }
+  async function join(){
+    const name = $("tName").value.trim().slice(0, 20);
+    if (!name){ $("tName").focus(); return; }
+    if (Object.values(players).some(t => String(t.name).toLowerCase() === name.toLowerCase())){ $("err").textContent = "Die naam is al bezet. Ben jij dat? Kies jezelf hieronder, of kies een andere naam."; return; }
+    $("tGo").disabled = true; $("err").textContent = "";
+    const id = "p" + Math.random().toString(36).slice(2, 10);
+    try { await db.doc("players/" + id).set({ name, color:pickColor, at:Date.now() }); setMe(id); $("tName").value = ""; }
+    catch (e) { $("err").textContent = "Aanmelden lukte niet: " + e.message; }
+    $("tGo").disabled = false; render();
+  }
+
+  const nm = id => esc(players[id]?.name || "?");
+  function render(){
+    if (!synced){ $("wait").classList.remove("hide"); $("wait").innerHTML = `<div class="big">Verbinden…</div><p class="mute">Even geduld, de quiz wordt geladen.</p>`; return; }
+    const me = players[meId()];
+    const R = ROUNDS[S.r];
+    const inRound = me && R && (S.screen === "intro" || S.screen === "ronde") && QUIZ.active(setup).includes(S.r);
+    const team = inRound ? QUIZ.teamList(rteams[S.r]).find(t => t.members.includes(meId())) : null;
+    const isCap = team && (team.cap === meId() || !team.members.includes(team.cap));
+    // telefoonronde: wie namens het team speelt, krijgt de ronde zelf in beeld
+    if (team && R.kind === "phone" && S.screen === "ronde" && isCap){
+      const key = S.r + "|" + team.id;
+      if (frameFor !== key){ frameFor = key; store.set(QDB.key("current"), team.id); $("frame").src = "rondes/" + R.file + QDB.qsFor() + "#team"; }
+      $("frame").classList.remove("hide"); $("wrap").classList.add("hide");
+      return;
+    }
+    if (me && S.screen === "bord"){ // spelbord tussen de rondes: elke telefoon doet mee
+      if (frameFor !== "bord"){ frameFor = "bord"; $("frame").src = "rondes/bord.html" + QDB.qsFor() + "#team"; }
+      $("frame").classList.remove("hide"); $("wrap").classList.add("hide");
+      return;
+    }
+    if (frameFor){ $("frame").src = "about:blank"; frameFor = null; }
+    $("frame").classList.add("hide"); $("wrap").classList.remove("hide");
+
+    if (!me){
+      $("join").classList.remove("hide"); $("wait").classList.add("hide"); $("foot").classList.add("hide");
+      drawColors();
+      const list = QUIZ.playerList(players);
+      $("tOther").classList.toggle("hide", !list.length);
+      $("tList").innerHTML = list.map(t => `<button data-t="${esc(t.id)}"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${t.color};margin-right:8px"></span>${esc(t.name)}</button>`).join("");
+      return;
+    }
+    $("join").classList.add("hide"); $("wait").classList.remove("hide"); $("foot").classList.remove("hide");
+    const chip = `<span class="me"><i style="background:${QUIZ.okColor(me.color)}"></i>${esc(me.name)}</span>`;
+    let h = "";
+    if (S.screen === "stand" || S.screen === "eind"){
+      const st = QUIZ.standings(players, setup, scores, manual, rteams), mine = st.find(t => t.id === meId());
+      const rk = st.findIndex(t => t.total === mine.total) + 1;
+      h = `${chip}<p class="mute" style="margin:0">${S.screen === "eind" ? "Eindstand" : "Tussenstand"}</p><div class="rank">${rk}e</div><div class="big">${mine.total} ${Math.abs(mine.total) === 1 ? "punt" : "punten"}</div><p class="mute">van de ${st.length} spelers</p>`;
+    } else if (S.screen === "klaar" && R){
+      const st = QUIZ.standings(players, setup, scores, manual, rteams), mine = st.find(t => t.id === meId());
+      const v = (mine?.parts.find(([id]) => id === S.r) || [,0])[1];
+      h = `${chip}<p class="mute" style="margin:0">Einde van ${esc(R.name)}</p><div class="big">${v > 0 ? "+" : ""}${v} ${Math.abs(v) === 1 ? "punt" : "punten"}</div><p class="mute">Kijk naar het scherm, zo komt ${setup.bord ? "het spelbord" : "de tussenstand"}.</p>`;
+    } else if (inRound){
+      const mates = team ? team.members.filter(m => m !== meId()) : [];
+      const teamTxt = !team ? `<p class="mute">Je wordt zo ingedeeld.</p>`
+        : !mates.length ? `<div class="tm"><b>Je speelt deze ronde alleen</b></div>`
+        : `<div class="tm" style="border-color:${team.color}"><span class="mute">${team.name.startsWith("Team ") ? esc(team.name) : "Jouw team"}</span><b>Met ${mates.map(nm).join(", ").replace(/, ([^,]*)$/, " en $1")}</b></div>`;
+      let what;
+      if (R.kind !== "phone") what = `<div class="big">Kijk naar het scherm</div><p class="mute">${R.kind === "fysiek" ? "Deze ronde speel je zonder telefoon. Zoek je team op!" : "Deze ronde speel je zonder telefoon. Ga bij je team zitten."}</p>`;
+      else if (S.screen === "intro") what = `<div class="big">Zo begint het</div><p class="mute">${team && mates.length ? (isCap ? "Jij speelt op jouw telefoon voor het hele team." : nm(team.cap) + " speelt op diens telefoon voor jullie team.") : "Houd je telefoon bij de hand."}</p>`;
+      else what = `<div class="big">Kijk mee bij ${nm(team?.cap)}</div><p class="mute">Die telefoon antwoordt voor jullie team.</p><button data-take="${esc(team?.id || "")}">Ik neem het over</button>`;
+      h = `${chip}<p class="mute" style="margin:0">Nu: ${esc(R.name)}</p>${teamTxt}${what}`;
+    } else {
+      h = `${chip}<div class="hey">Proost!</div><div class="big">Je bent aangemeld!</div><p class="mute">Laat deze pagina open. Per ronde zie je hier met wie je speelt, en telefoonrondes verschijnen vanzelf.</p>`;
+    }
+    $("wait").innerHTML = h;
+    window.FEEST?.scene(S.screen);
+  }
+  render();
+}
+}
+</script>
+</body>
+</html>

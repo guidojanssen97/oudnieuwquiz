@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Teken de grafiek</title>
+<meta name="claude:search" content="Quizronde voor een feest: op het tv-scherm staat een lege grafiek en elk team tekent op de eigen telefoon met de vinger hoe een getal door de jaren heen veranderde, zoals het aantal inwoners of de huizenprijs. De quizmaster onthult alle getekende lijnen tegelijk, waarna de echte lijn eroverheen wordt getrokken en punten automatisch worden berekend. Lijkt op een schets-de-grafiek-spel met scorebord en QR-code.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#3b0d1e;--bg2:#2a0815;--land:#f4ead5;--ink:#fff7ea;--mute:#e8c9c9;--acc:#ff6b4a;--sky:#7cc6fe;--gold:#ffd23f;--line:rgba(255,247,234,.18)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:transparent;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--ink)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#2a0815}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+select,input,textarea{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);padding:0 12px}
+textarea{padding:10px 12px;width:100%;min-height:160px;font-family:ui-monospace,monospace;font-size:15px}
+.hide{display:none!important}
+.mute{color:var(--mute)}
+svg.chart{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+.ax text{font:600 14px Archivo,sans-serif;fill:var(--mute)}
+.ax line{stroke:var(--line)}
+.zone{fill:rgba(124,198,254,.07)}
+.qmark{font:400 120px "Archivo Black",sans-serif;fill:rgba(124,198,254,.12)}
+.given{fill:none;stroke:var(--land);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.tline{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.real{fill:none;stroke:var(--gold);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(0,0,0,.7))}
+.lbl{font:700 18px Archivo,sans-serif;paint-order:stroke;stroke:#2a0815;stroke-width:6px;stroke-linejoin:round}
+.drawin{stroke-dasharray:1;stroke-dashoffset:1;animation:drawin 2.8s ease-in-out forwards}
+.fade{animation:fade .6s ease both}
+@keyframes drawin{to{stroke-dashoffset:0}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.drawin{animation:none;stroke-dasharray:none;stroke-dashoffset:0}.fade{animation:none}}
+
+/* TV */
+#tv{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,26vw);grid-template-rows:auto minmax(0,1fr) auto;height:100vh}
+#tvHead{grid-column:1/-1;display:flex;align-items:baseline;gap:24px;padding:22px 32px 6px;flex-wrap:wrap}
+#tv.clean:not(.host) #tvHead{padding-top:46px}
+#tvHead h1{font-size:clamp(28px,3.4vw,52px)}
+#tvSub{font-size:clamp(18px,1.8vw,26px);color:var(--sky);font-weight:800}
+#timer{margin-left:auto;font:400 clamp(40px,5vw,72px)/1 "Archivo Black",sans-serif;color:var(--acc)}
+#stage{position:relative;padding:8px 24px 12px;min-height:0}
+#tvChart{position:absolute;left:24px;top:8px;width:calc(100% - 48px);height:calc(100% - 48px)}
+#srcLine{position:absolute;left:24px;right:24px;bottom:8px;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#side{background:var(--bg2);padding:20px 22px;overflow:auto;display:flex;flex-direction:column;gap:16px}
+#side h2{font-size:22px}
+.team{display:grid;grid-template-columns:18px minmax(0,1fr) auto auto auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:clamp(16px,1.3vw,22px)}
+.dot{width:18px;height:18px;border-radius:50%;display:inline-block}
+.team b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team .st{font-size:14px;color:var(--mute)}
+.team .st.ok{color:var(--sky);font-weight:800}
+.team .pts{font-family:"Archivo Black";font-size:clamp(18px,1.6vw,28px)}
+.team .gain{color:var(--acc);font-weight:800;font-size:15px}
+.team .x{min-height:32px;padding:0 10px;font-size:13px}
+#join{display:flex;gap:16px;align-items:center;background:var(--land);color:#2a0815;border-radius:18px;padding:14px}
+#join img,#join canvas{display:block;width:120px!important;height:120px!important}
+#join p{margin:0;font-size:15px;line-height:1.3}
+#join code{font-size:12px;overflow-wrap:anywhere}
+#ctrl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 24px;background:#000a;border-top:1px solid var(--line)}
+#ctrl label{display:flex;gap:8px;align-items:center;font-size:15px}
+#ctrl .sep{flex:1}
+#msg{font-size:14px;color:var(--mute)}
+#idleArt{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:40px}
+#idleArt .big{font-size:clamp(40px,6vw,96px);color:var(--land)}
+#idleArt svg{width:min(520px,70%);height:auto;margin:0 auto 20px;display:block}
+#board{position:absolute;inset:12px 24px;background:var(--bg);display:flex;flex-direction:column;gap:14px;justify-content:center;padding:20px 6%}
+.bar{display:grid;grid-template-columns:minmax(120px,22%) minmax(0,1fr) 70px;gap:16px;align-items:center;font-size:clamp(18px,2vw,30px);font-weight:800}
+.bar i{display:block;height:clamp(22px,3vw,44px);border-radius:8px;transition:width .8s}
+.bar span:last-child{font-family:"Archivo Black";text-align:right}
+#tv.clean #ctrl,#tv.clean .team .x{display:none}
+#bShow{position:fixed;right:10px;bottom:10px;min-height:36px;padding:0 12px;font-size:13px;opacity:.25;display:none}
+#bShow:hover,#bShow:focus-visible{opacity:1}
+#tv.clean:not(.host) #bShow{display:none}
+#tv.host #tvHead h1{font-size:26px}
+#tv.host #idleArt .big{font-size:36px}
+@media(max-width:800px){#tv{grid-template-columns:1fr;height:auto}#stage{height:62vh}#tv.host #ctrl{order:-1;position:sticky;top:0;z-index:2;background:var(--bg2)}}
+
+/* editor */
+#ed{position:fixed;inset:0;background:#000c;z-index:10;overflow:auto;padding:20px}
+#ed .card{max-width:760px;margin:0 auto}
+#ed .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
+#ed label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+#ed label input{color:var(--ink)}
+#edList{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+#edList div{display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0}
+
+/* Phone */
+#ph{max-width:640px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:16px}
+#ph header{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:12px}
+#ph header h1{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#phTeam{display:flex;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:8px;font-weight:800;padding:6px 12px;border-radius:999px;background:var(--bg2);white-space:nowrap;max-width:52vw;overflow:hidden;text-overflow:ellipsis}
+.card{background:var(--bg2);border-radius:18px;padding:20px}
+.colors{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 18px}
+.colors button{width:44px;height:44px;padding:0;border-radius:50%;border:3px solid transparent}
+.colors button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px var(--bg2) inset}
+#phPlay{display:flex;flex-direction:column;flex:1;gap:8px}
+#phQ{font-size:22px}
+#phSubQ{margin:0;color:var(--mute);font-size:15px}
+#phBar{display:flex;gap:10px;align-items:center;justify-content:space-between}
+#phInfo{font-size:17px;font-weight:700;color:var(--sky)}
+#phChart{flex:1;min-height:52vh;touch-action:none;position:relative;background:var(--bg2);border-radius:16px}
+#phChart svg{position:absolute;inset:0}
+#phBtns{display:grid;grid-template-columns:auto 1fr;gap:10px}
+.wait{flex:1;display:grid;place-items:center;text-align:center}
+.wait .big{font-size:clamp(30px,8vw,48px);color:var(--land)}
+#phResChart{height:42vh;position:relative;margin:16px 0;background:var(--bg2);border-radius:16px}
+#phResChart svg{position:absolute;inset:0}
+.result{font-size:20px;margin:6px 0}
+.result b{font-family:"Archivo Black";font-weight:400;font-size:40px;color:var(--acc)}
+</style>
+<style>#join #qr{flex:none;width:120px;height:120px;overflow:hidden}#join #qr canvas{display:none!important}</style>
+</head>
+<body>
+
+<!-- ============ TV / quizmaster ============ -->
+<div id="tv" class="hide">
+  <div id="tvHead"><h1 id="tvTitle">Teken de grafiek</h1><span id="tvSub"></span><span id="timer"></span></div>
+  <div id="stage">
+    <div id="idleArt"><div>
+      <svg viewBox="0 0 520 220" aria-hidden="true"><path d="M20 190 C 90 180, 120 120, 180 130 S 280 40, 330 70 S 420 160, 500 30" fill="none" stroke="#7cc6fe" stroke-width="10" stroke-linecap="round" stroke-dasharray="4 22"/><path d="M20 190 C 100 170, 140 150, 200 110 S 300 90, 360 100 S 450 60, 500 50" fill="none" stroke="#ffd23f" stroke-width="12" stroke-linecap="round"/></svg>
+      <div class="big">Teken de grafiek</div>
+      <p class="mute" style="font-size:22px">Pak je telefoon erbij en houd een vinger klaar.</p>
+    </div></div>
+    <svg class="chart hide" id="tvChart"></svg>
+    <div id="srcLine"></div>
+    <div id="board" class="hide"></div>
+  </div>
+  <aside id="side">
+    <div id="join"><div id="qr"></div><p><b>Doe mee met je team</b><br>Scan met je telefoon, of open:<br><code id="joinUrl"></code></p></div>
+    <div><h2>Teams</h2><div id="teams"><p class="mute">Nog geen teams. Scan de QR-code om mee te doen.</p></div></div>
+  </aside>
+  <div id="ctrl">
+    <select id="pick" aria-label="Vraag kiezen"></select>
+    <label hidden>Tijd <select id="dur"><option value="0" selected>geen</option></select></label>
+    <button class="pri" id="bStart">Start vraag</button>
+    <button id="bStop">Stop invoer</button>
+    <button class="pri" id="bReveal">Onthul</button>
+    <button id="bBoard">Tussenstand</button>
+    <span class="sep"></span>
+    <span id="msg"></span>
+    <button id="bEdit">Eigen vragen</button>
+    <button id="bReset">Scores op 0</button>
+    <button id="bWipe">Ronde wissen</button>
+    <button id="bHide" title="Verberg de bediening (toets H)">Verberg</button>
+  </div>
+  <button id="bShow" title="Bediening tonen (toets H)">bediening</button>
+</div>
+
+<!-- ============ Editor ============ -->
+<div id="ed" class="hide">
+  <div class="card">
+    <h2 style="font-size:26px">Eigen vragen</h2>
+    <p class="mute" style="margin:6px 0 0">Eigen vragen worden gedeeld opgeslagen en staan daarna in de vragenlijst onder "Eigen vragen".</p>
+    <div id="edList"></div>
+    <h2 style="font-size:20px;margin-top:16px" id="edHead">Nieuwe vraag</h2>
+    <div class="grid">
+      <label style="grid-column:1/-1">Vraag <input id="eT" placeholder="Hoeveel kostte een kilo Goudse kaas?"></label>
+      <label style="grid-column:1/-1">Toelichting onder de vraag <input id="eSub" placeholder="Gemiddelde winkelprijs per jaar"></label>
+      <label>Voor het getal <input id="ePre" placeholder="€"></label>
+      <label>Na het getal <input id="eSuf" placeholder="%"></label>
+      <label>Y-as van <input id="eMin" inputmode="decimal" placeholder="0"></label>
+      <label>Y-as tot <input id="eMax" inputmode="decimal" placeholder="20"></label>
+      <label>Gegeven t/m jaar <input id="eGiven" inputmode="numeric" placeholder="1990"></label>
+      <label style="grid-column:1/-1">Bron <input id="eSrc" placeholder="CBS StatLine"></label>
+    </div>
+    <label class="mute" style="font-size:14px">Data: één regel per jaar, jaartal en waarde (bijvoorbeeld <code>1990 4,85</code>)</label>
+    <textarea id="eData" placeholder="1990 4,85&#10;1995 5,20&#10;2000 5,90"></textarea>
+    <p id="edErr" style="color:var(--acc);min-height:1.5em;margin:8px 0"></p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="pri" id="edSave">Opslaan</button><button id="edNew">Leeg formulier</button><span style="flex:1"></span><button id="edClose">Sluiten</button></div>
+  </div>
+</div>
+
+<!-- ============ Phone / team ============ -->
+<div id="ph" class="hide">
+  <header><h1>Teken de grafiek</h1><span id="phTeam"></span></header>
+  <div id="phJoin" class="card hide">
+    <h2 style="font-size:26px;margin-bottom:12px">Jullie teamnaam</h2>
+    <input id="tName" maxlength="24" placeholder="Bijvoorbeeld De Oliebollen" style="width:100%" autocomplete="off">
+    <p class="mute" style="margin:16px 0 0">Kies een kleur</p>
+    <div class="colors" id="tColors"></div>
+    <button class="pri" id="tGo" style="width:100%">Meedoen</button>
+    <p id="tOther" class="hide" style="margin-top:16px"><span class="mute">Of speel verder als:</span> <span id="tList"></span></p>
+  </div>
+  <div id="phWait" class="wait hide"><div style="width:100%"><div class="big" id="waitBig">Wacht op de volgende grafiek</div><p class="mute" id="waitSmall">Kijk naar het tv-scherm.</p><div id="phRes"></div></div></div>
+  <div id="phPlay" class="hide">
+    <h2 id="phQ"></h2>
+    <p id="phSubQ"></p>
+    <div id="phBar"><span id="phInfo">Teken met je vinger van links naar rechts</span><span id="phTimer" class="big" style="color:var(--acc);font-size:30px"></span></div>
+    <div id="phChart"></div>
+    <div id="phBtns"><button id="bClear">Opnieuw</button><button class="pri" id="bSend" disabled style="min-height:56px;font-size:19px">Verstuur</button></div>
+    <p class="mute" id="sendNote" style="text-align:center;margin:4px 0 0">Je kunt je lijn aanpassen en opnieuw versturen tot de quizmaster de invoer stopt.</p>
+  </div>
+  <p id="phErr" class="mute" style="text-align:center"></p>
+</div>
+
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js?v=3"></script>
+<script src="../lib/qrcode.min.js"></script>
+<script>
+{
+const JOIN_URL = QDB.phoneUrl();
+const COLORS = ["#ff6b4a","#7cc6fe","#ffd23f","#6ee7a8","#c792ff","#ff8fc7","#ffffff","#ff9f1c","#2ec4b6","#b5e48c","#a0a0ff","#f15bb5"];
+const N = 41; // samples per drawn line
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff";
+const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+// ---------- questions (real data, with sources) ----------
+const mk = (id, o, rows) => ({ id, ...o, xs: rows.map(r => r[0]), vs: rows.map(r => r[1]) });
+const BUILTIN = [
+  mk("inw", { t:"Hoeveel inwoners had Nederland?", sub:"Bevolking op 1 januari, 1900 tot 2026", pre:"", suf:"", ymin:0, ymax:20e6, given:1920,
+    src:"CBS StatLine, Bevolking, huishoudens en bevolkingsontwikkeling; vanaf 1899 (tabel 85524NED)", url:"https://www.cbs.nl/nl-nl/cijfers/detail/85524NED" },
+    [[1900,5104000],[1910,5858000],[1920,6754000],[1930,7832000],[1940,8834000],[1950,10027000],[1960,11417000],[1970,12958000],[1980,14091000],[1990,14893000],[2000,15864000],[2010,16575000],[2020,17408000],[2023,17811000],[2025,18044000],[2026,18130000]]),
+  mk("geb", { t:"Hoeveel baby's werden er per jaar geboren?", sub:"Levendgeborenen in Nederland per jaar, 1950 tot 2025", pre:"", suf:"", ymin:100000, ymax:300000, given:1955,
+    src:"CBS StatLine, Geboorte; kerncijfers (tabellen 37422ned en 85722NED)", url:"https://www.cbs.nl/nl-nl/cijfers/detail/85722NED" },
+    [[1950,229718],[1951,228407],[1952,231888],[1953,227964],[1954,228173],[1955,229222],[1956,231492],[1957,233892],[1958,236859],[1959,242518],[1960,239128],[1961,247407],[1962,246150],[1963,249879],[1964,250914],[1965,245216],[1966,239611],[1967,238678],[1968,237112],[1969,247588],[1970,238912],[1971,227180],[1972,214133],[1973,194993],[1974,185982],[1975,177876],[1976,177090],[1977,173296],[1978,175550],[1979,174979],[1980,181294],[1981,178569],[1982,172071],[1983,170246],[1984,174436],[1985,178136],[1986,184513],[1987,186667],[1988,186647],[1989,188979],[1990,197965],[1991,198665],[1992,196734],[1993,195748],[1994,195611],[1995,190513],[1996,189521],[1997,192443],[1998,199408],[1999,200445],[2000,206619],[2001,202603],[2002,202083],[2003,200297],[2004,194007],[2005,187910],[2006,185057],[2007,181336],[2008,184634],[2009,184915],[2010,184397],[2011,180060],[2012,175959],[2013,171341],[2014,175181],[2015,170510],[2016,172520],[2017,169836],[2018,168525],[2019,169680],[2020,168681],[2021,179441],[2022,167504],[2023,164487],[2024,166143],[2025,166588]]),
+  mk("huis", { t:"Wat kostte een gemiddeld huis?", sub:"Gemiddelde verkoopprijs van een bestaande koopwoning, 1995 tot 2025", pre:"€ ", suf:"", ymin:0, ymax:600000, given:1995,
+    src:"CBS, Koopwoning kostte gemiddeld 480 duizend euro in 2025 (gegevens Kadaster)", url:"https://www.cbs.nl/nl-nl/nieuws/2026/08/koopwoning-kostte-gemiddeld-480-duizend-euro-in-2025" },
+    [[1995,93800],[1996,102600],[1997,113200],[1998,124500],[1999,144800],[2000,172100],[2001,188400],[2002,199800],[2003,204800],[2004,212700],[2005,222700],[2006,235800],[2007,248300],[2008,254900],[2009,238300],[2010,239500],[2011,240100],[2012,226700],[2013,213400],[2014,222200],[2015,230200],[2016,243800],[2017,263300],[2018,287300],[2019,308000],[2020,334500],[2021,386700],[2022,428600],[2023,416200],[2024,451000],[2025,479500]]),
+  mk("seh", { t:"Hoeveel vuurwerkslachtoffers op de spoedeisende hulp?", sub:"Per jaarwisseling. Het jaartal is het nieuwe jaar: 2021 is oud en nieuw 2020-2021.", pre:"", suf:"", ymin:0, ymax:1200, given:2006,
+    src:"VeiligheidNL, Ongevallen met vuurwerk (SEH-bezoeken rond de jaarwisseling), via Datagraver", url:"https://datagraver.com/oud-en-nieuw-vuurwerk/" },
+    [[2004,560],[2005,560],[2006,590],[2007,940],[2008,1000],[2009,740],[2010,720],[2011,690],[2012,680],[2013,750],[2014,700],[2015,574],[2016,482],[2017,473],[2018,434],[2019,396],[2020,385],[2021,108],[2022,256],[2023,389],[2024,365],[2025,367],[2026,474]]),
+  mk("btc", { t:"Wat kostte één bitcoin op nieuwjaarsdag?", sub:"Koers op 1 januari in dollars, 2015 tot 2026", pre:"$ ", suf:"", ymin:0, ymax:120000, given:2015,
+    src:"Yahoo Finance, Bitcoin's price every New Year's Day (2015-2025); StatMuse voor 1 januari 2026 (ongeveer)", url:"https://finance.yahoo.com/news/bitcoin-price-every-years-day-074715621.html" },
+    [[2015,314],[2016,436],[2017,998],[2018,13657],[2019,3843],[2020,7200],[2021,29374],[2022,47686],[2023,16625],[2024,44167],[2025,94419],[2026,88732]]),
+  // 22-12: nieuwe vragen, elk met een draai
+  mk("goud", { t:"Wat kostte een troy ounce goud (31 gram)?", sub:"Goudprijs op 1 januari in dollars, 2000 tot 2026", pre:"$ ", suf:"", ymin:0, ymax:5000, given:2006,
+    src:"officialdata.org, Gold prices since 1791 (prijs op 1 januari)", url:"https://officialdata.org/gold-price" },
+    [[2000,284],[2001,268],[2002,279],[2003,346],[2004,424],[2005,429],[2006,531],[2007,635],[2008,857],[2009,879],[2010,1118],[2011,1423],[2012,1600],[2013,1688],[2014,1225],[2015,1186],[2016,1075],[2017,1160],[2018,1314],[2019,1281],[2020,1525],[2021,1947],[2022,1800],[2023,1846],[2024,2073],[2025,2669],[2026,4330]]),
+  mk("wk", { t:"Hoeveel landen speelden mee op het WK voetbal?", sub:"Aantal deelnemers aan de eindronde, van het eerste WK in 1930 tot en met het WK van 2026", pre:"", suf:"", ymin:0, ymax:50, given:1954,
+    src:"FIFA, overzicht van alle WK-eindrondes (1942 en 1946 gingen niet door)", url:"https://inside.fifa.com/organisation/media-releases/spain-unprecedented-global-double-new-milestones-historic-world-cup-2026" },
+    [[1930,13],[1934,16],[1938,15],[1950,13],[1954,16],[1958,16],[1962,16],[1966,16],[1970,16],[1974,16],[1978,16],[1982,24],[1986,24],[1990,24],[1994,24],[1998,32],[2002,32],[2006,32],[2010,32],[2014,32],[2018,32],[2022,32],[2026,48]]),
+  mk("song", { t:"Hoeveel liedjes deden mee aan het Songfestival?", sub:"Aantal inzendingen per jaar, 1956 tot 2026 (inclusief halve finales). 2020 ging niet door.", pre:"", suf:"", ymin:0, ymax:50, given:1975,
+    src:"Six on Stage, Eurovision years (aantal liedjes per jaar); 2026: 35 landen na de boycot van onder meer Nederland", url:"https://eurovisionworld.com/esc/35-countries-will-take-part-in-eurovision-2026" },
+    [[1956,14],[1957,10],[1958,10],[1959,11],[1960,13],[1961,16],[1962,16],[1963,16],[1964,16],[1965,18],[1966,18],[1967,17],[1968,17],[1969,16],[1970,12],[1971,18],[1972,18],[1973,17],[1974,17],[1975,19],[1976,18],[1977,18],[1978,20],[1979,19],[1980,19],[1981,20],[1982,18],[1983,20],[1984,19],[1985,19],[1986,20],[1987,22],[1988,21],[1989,22],[1990,22],[1991,22],[1992,23],[1993,25],[1994,25],[1995,23],[1996,23],[1997,25],[1998,25],[1999,23],[2000,24],[2001,23],[2002,24],[2003,26],[2004,36],[2005,39],[2006,37],[2007,42],[2008,43],[2009,42],[2010,39],[2011,43],[2012,42],[2013,39],[2014,37],[2015,40],[2016,42],[2017,42],[2018,43],[2019,41],[2020,41],[2021,39],[2022,40],[2023,37],[2024,37],[2025,37],[2026,35]]),
+  mk("100m", { t:"Wat was het wereldrecord op de 100 meter (mannen)?", sub:"Snelste officiële tijd in seconden, 1912 tot 2026. Lager is sneller!", pre:"", suf:" s", ymin:9.4, ymax:10.8, given:1936,
+    src:"World Athletics, progressie van het wereldrecord 100 meter mannen (vanaf 1968 elektronisch gemeten)", url:"https://worldathletics.org/records/by-discipline/sprints/100-metres/outdoor/men" },
+    [[1912,10.6],[1920,10.6],[1921,10.4],[1929,10.4],[1930,10.3],[1935,10.3],[1936,10.2],[1955,10.2],[1956,10.1],[1959,10.1],[1960,10.0],[1967,10.0],[1968,9.95],[1982,9.95],[1983,9.93],[1987,9.93],[1988,9.92],[1990,9.92],[1991,9.86],[1993,9.86],[1994,9.85],[1995,9.85],[1996,9.84],[1998,9.84],[1999,9.79],[2004,9.79],[2005,9.77],[2006,9.77],[2007,9.74],[2008,9.69],[2009,9.58],[2026,9.58]]),
+  mk("netflix", { t:"Hoeveel betalende abonnees had Netflix?", sub:"Wereldwijd, eind van elk jaar, 2013 tot 2024 (daarna stopte Netflix met dit getal te melden)", pre:"", suf:"", ymin:0, ymax:350e6, given:2015,
+    src:"Netflix, kwartaalcijfers aan aandeelhouders (betaalde lidmaatschappen eind Q4)", url:"https://ir.netflix.net/financials/quarterly-earnings/default.aspx" },
+    [[2013,44.35e6],[2014,57.39e6],[2015,74.76e6],[2016,93.80e6],[2017,117.58e6],[2018,139.26e6],[2019,167.09e6],[2020,203.66e6],[2021,221.84e6],[2022,230.75e6],[2023,260.28e6],[2024,301.63e6]])
+];
+
+let custom = [];
+let db = null;
+let S = { q:null, qn:0, phase:"idle", endsAt:null };
+let teams = {}, answers = {}, scores = { rounds:{} };
+
+const mode = location.hash === "#team" ? "team" : "tv";
+const host = location.hash === "#quizmaster";
+addEventListener("hashchange", () => location.reload());
+
+// ---------- maths ----------
+const span = q => [q.xs[0], q.xs[q.xs.length - 1]];
+const givenVal = q => { let v = q.vs[0]; q.xs.forEach((x, i) => { if (x <= q.given) v = q.vs[i]; }); return v; };
+const sampleX = (q, i) => { const [, x1] = span(q); return q.given + (x1 - q.given) * i / (N - 1); };
+// fill gaps in a drawn line: sample 0 is the given value; holes are interpolated, the tail stays flat
+function fillLine(q, ys){
+  const a = Array.from({ length:N }, (_, i) => (ys && isFinite(ys[i]) && ys[i] !== null) ? +ys[i] : null);
+  a[0] = givenVal(q);
+  let last = 0;
+  for (let i = 1; i < N; i++){
+    if (a[i] === null) continue;
+    for (let j = last + 1; j < i; j++) a[j] = a[last] + (a[i] - a[last]) * (j - last) / (i - last);
+    last = i;
+  }
+  for (let j = last + 1; j < N; j++) a[j] = a[last];
+  return a;
+}
+function lineAt(q, f, x){
+  const [, x1] = span(q), t = (x - q.given) / (x1 - q.given) * (N - 1);
+  const i = Math.max(0, Math.min(N - 2, Math.floor(t))), r = t - i;
+  return f[i] + (f[i + 1] - f[i]) * r;
+}
+// points: 10 for a perfect line, 0 when the average miss is 15% of the y-axis or more
+function score(q, ys){
+  const f = fillLine(q, ys), range = q.ymax - q.ymin;
+  let sum = 0, n = 0;
+  q.xs.forEach((x, i) => { if (x > q.given){ sum += Math.abs(lineAt(q, f, x) - q.vs[i]); n++; } });
+  const err = n ? sum / n / range : 1;
+  return { err: Math.round(err * 1000) / 10, p: Math.max(0, Math.round(10 * (1 - err / 0.15))) };
+}
+function results(){
+  const q = S.q; if (!q) return [];
+  const rs = Object.entries(answers).filter(([t, a]) => teams[t] && a && a.qn === S.qn && Array.isArray(a.ys))
+    .map(([t, a]) => ({ t, ys:a.ys, ...score(q, a.ys) }));
+  rs.sort((a, b) => a.err - b.err);
+  return rs;
+}
+function totals(){
+  const tot = {}; for (const t in teams) tot[t] = 0;
+  for (const r of Object.values(scores.rounds || {})) for (const [t, v] of Object.entries(r.pts || {})) if (t in tot) tot[t] += (+v.p || 0);
+  return tot;
+}
+
+// antwoord van een nepspeler (nepspelers.js)
+window.NEP = (id, qn) => {
+  const q = S.q; if (!q || S.qn !== qn) return;
+  // de echte lijn, met een afwijking die naar rechts groter wordt
+  const echt = fillLine(q, null), R = q.ymax - q.ymin, scheef = (Math.random() - .5) * .45, golf = Math.random() * 6;
+  const waarde = x => { for (let i = 1; i < q.xs.length; i++) if (x <= q.xs[i]) return q.vs[i-1] + (q.vs[i] - q.vs[i-1]) * (x - q.xs[i-1]) / (q.xs[i] - q.xs[i-1]); return q.vs[q.vs.length - 1]; };
+  return { doc:{ qn, ys:echt.map((v, i) => { const t = i / (N - 1); return i ? Math.round(Math.max(q.ymin, Math.min(q.ymax, waarde(sampleX(q, i)) + R * (scheef * t + .03 * t * Math.sin(golf + t * 9)))) * 1000) / 1000 : v; }) } };
+};
+// ---------- formatting ----------
+function fmt(q, v, short){
+  const a = Math.abs(v);
+  let s;
+  if (a >= 1e6) s = (v / 1e6).toLocaleString("nl-NL", { maximumFractionDigits: short ? 0 : 1 }) + " mln";
+  else if (short && a >= 1e4) s = (v / 1e3).toLocaleString("nl-NL", { maximumFractionDigits:0 }) + "k";
+  else s = v.toLocaleString("nl-NL", { maximumFractionDigits: a < 10 ? 2 : a < 100 ? 1 : 0 });
+  return (q.pre || "") + s + (q.suf || "");
+}
+function niceStep(range, n){
+  const raw = range / n, p = 10 ** Math.floor(Math.log10(raw)), m = raw / p;
+  return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p;
+}
+
+// ---------- chart ----------
+// returns scales and svg markup; layers: {lines:[{ys,color,label,cls,delay}], real:bool, realAnim:bool, drawn:{ys,color}}
+function chart(q, W, H, o = {}){
+  const small = W < 520;
+  const M = { l: small ? 54 : 84, r: small ? 14 : 26, t: 16, b: small ? 30 : 38 };
+  const [x0, x1] = span(q);
+  const sx = x => M.l + (x - x0) / (x1 - x0) * (W - M.l - M.r);
+  const sy = y => M.t + (q.ymax - y) / (q.ymax - q.ymin) * (H - M.t - M.b);
+  const fs = small ? 12 : Math.max(14, Math.min(20, W / 70));
+  let s = `<g class="ax">`;
+  const ys = niceStep(q.ymax - q.ymin, small ? 4 : 5);
+  for (let v = Math.ceil(q.ymin / ys) * ys; v <= q.ymax + 1e-9; v += ys)
+    s += `<line x1="${M.l}" x2="${W - M.r}" y1="${sy(v)}" y2="${sy(v)}"/><text x="${M.l - 8}" y="${sy(v) + fs * 0.35}" text-anchor="end" style="font-size:${fs}px">${esc(fmt(q, v, true))}</text>`;
+  const sp = x1 - x0, xs = sp <= 14 ? (small && sp > 8 ? 2 : 1) : sp <= 30 ? 5 : sp <= 80 ? (small ? 20 : 10) : (small ? 25 : 20);
+  for (let x = Math.ceil(x0 / xs) * xs; x <= x1; x += xs)
+    s += `<text x="${sx(x)}" y="${H - M.b + fs + 8}" text-anchor="middle" style="font-size:${fs}px">${x}</text>`;
+  s += `</g>`;
+  // drawing zone
+  s += `<rect class="zone" x="${sx(q.given)}" y="${M.t}" width="${sx(x1) - sx(q.given)}" height="${H - M.t - M.b}"/>`;
+  if (o.qmark) s += `<text class="qmark" x="${(sx(q.given) + sx(x1)) / 2}" y="${(M.t + H - M.b) / 2 + 40}" text-anchor="middle">?</text>`;
+  // given part
+  const gi = q.xs.map((x, i) => [x, q.vs[i]]).filter(p => p[0] <= q.given);
+  if (gi.length > 1) s += `<path class="given" d="${gi.map((p, i) => (i ? "L" : "M") + sx(p[0]).toFixed(1) + " " + sy(p[1]).toFixed(1)).join("")}"/>`;
+  for (const p of gi) s += `<circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="${small ? 5 : 7}" fill="var(--land)"/>`;
+  const lp = d => fillLine(q, d).map((v, i) => (i ? "L" : "M") + sx(sampleX(q, i)).toFixed(1) + " " + sy(v).toFixed(1)).join("");
+  // team lines
+  for (const L of o.lines || []){
+    const st = L.delay ? ` style="animation-delay:${L.delay}s"` : "";
+    s += `<path class="tline ${L.cls || ""}"${st} d="${lp(L.ys)}" stroke="${L.color}" opacity=".9"/>`;
+    if (L.label){ const f = fillLine(q, L.ys); s += `<text class="lbl ${L.cls || ""}"${st} x="${sx(x1) + 4}" y="${sy(f[N - 1]) + 6}" text-anchor="end" fill="${L.color}" dx="-6" dy="-10">${esc(L.label)}</text>`; }
+  }
+  // the line being drawn on a phone
+  if (o.drawn){
+    const known = o.drawn.ys.map((v, i) => v === null ? null : i).filter(i => i !== null);
+    const end = known.length ? Math.max(...known) : 0;
+    const f = fillLine(q, o.drawn.ys).slice(0, end + 1);
+    if (f.length > 1) s += `<path class="tline" style="stroke-width:5" d="${f.map((v, i) => (i ? "L" : "M") + sx(sampleX(q, i)).toFixed(1) + " " + sy(v).toFixed(1)).join("")}" stroke="${o.drawn.color}"/>`;
+    s += `<circle cx="${sx(sampleX(q, end))}" cy="${sy(f[f.length - 1])}" r="9" fill="${o.drawn.color}" stroke="#2a0815" stroke-width="3"/>`;
+  }
+  // real line
+  if (o.real){
+    const rp = q.xs.map((x, i) => [x, q.vs[i]]).filter(p => p[0] >= q.given);
+    const st = o.realDelay ? ` style="animation-delay:${o.realDelay}s"` : "";
+    s += `<path class="real ${o.realAnim ? "drawin" : ""}"${st} pathLength="1" d="${rp.map((p, i) => (i ? "L" : "M") + sx(p[0]).toFixed(1) + " " + sy(p[1]).toFixed(1)).join("")}"/>`;
+    const lastP = rp[rp.length - 1];
+    const st2 = ` style="animation-delay:${(o.realDelay || 0) + (o.realAnim ? 2.8 : 0)}s"`;
+    s += `<g class="fade"${st2}><circle cx="${sx(lastP[0])}" cy="${sy(lastP[1])}" r="${small ? 6 : 9}" fill="var(--gold)" stroke="#2a0815" stroke-width="3"/>`
+      + `<text class="lbl" x="${sx(lastP[0]) - 14}" y="${sy(lastP[1]) + (sy(lastP[1]) > H - M.b - 50 ? -18 : fs * 1.3 + 14)}" text-anchor="end" fill="var(--gold)" style="font-size:${fs * 1.3}px">${esc(fmt(q, lastP[1]))}</text></g>`;
+  }
+  return { svg:s, sx, sy, M, W, H, inv: (px, py) => [x0 + (px - M.l) / (W - M.l - M.r) * (x1 - x0), q.ymax - (py - M.t) / (H - M.t - M.b) * (q.ymax - q.ymin)] };
+}
+function sizeOf(el){ const r = el.getBoundingClientRect(); return [Math.max(200, Math.round(r.width)), Math.max(160, Math.round(r.height))]; }
+
+
+async function connect(){
+  const note = mode === "tv" ? $("msg") : $("phErr");
+  note.textContent = "Verbinden…";
+  const t = setTimeout(() => { if (!db) note.textContent = "Nog geen verbinding met de quizserver. Controleer de wifi of mobiele data."; }, 10000);
+  db = await QDB.open("grafiek").catch(() => null);
+  clearTimeout(t);
+  if (!db){ note.textContent = "Geen verbinding met de quizserver. Open de quiz via de QR-code op het scherm."; return; }
+  note.textContent = "";
+  db.doc("game/state").onSnapshot(s => { if (s.exists) S = { ...S, ...s.data() }; changed(); }, e => note.textContent = "Fout bij lezen: " + (e?.message || e));
+  db.doc("game/scores").onSnapshot(s => { scores = s.exists ? { rounds:{}, ...s.data() } : { rounds:{} }; changed(); });
+  db.doc("game/custom").onSnapshot(s => { custom = s.exists && Array.isArray(s.data().list) ? s.data().list : []; if (mode === "tv"){ fillPick(); drawEdList(); } });
+  db.collection("teams").onSnapshot(s => { teams = {}; for (const d of s.docs) teams[d.id] = d.data(); changed(); });
+  db.collection("answers").onSnapshot(s => { answers = {}; for (const d of s.docs) answers[d.id] = d.data(); changed(); });
+}
+function changed(){ if (mode === "tv") renderTV(); else renderTeam(); }
+
+async function write(fn, label){
+  try { await fn(); return true; }
+  catch (e) {
+    const m = String(e?.message || e);
+    const note = mode === "tv" ? $("msg") : $("phErr");
+    note.textContent = /grant|writer|permission|denied|level/i.test(m) ? "Geen schrijfrechten: " + label + " kan alleen met toegang tot deze pagina." : "Opslaan mislukt (" + label + "): " + m;
+    return false;
+  }
+}
+
+// ---------- TV ----------
+let lastSig = "", boardOn = false;
+const allQ = () => [...BUILTIN, ...custom];
+function fillPick(){
+  const sel = $("pick"), cur = sel.value;
+  const used = new Set(Object.values(scores.rounds || {}).map(r => r.id));
+  const opt = q => `<option value="${esc(q.id)}">${used.has(q.id) ? "✓ " : ""}${esc(q.t)}</option>`;
+  sel.innerHTML = `<optgroup label="Vragen">${BUILTIN.map(opt).join("")}</optgroup>` + (custom.length ? `<optgroup label="Eigen vragen">${custom.map(opt).join("")}</optgroup>` : "");
+  if (cur && allQ().some(q => q.id === cur)) sel.value = cur;
+}
+function initTV(){
+  $("tv").classList.remove("hide");
+  if (host) { $("tv").classList.add("host"); $("bHide").remove(); $("join").remove(); $("bShow").remove(); }
+  else $("tv").classList.add("clean");
+  fillPick();
+  const url = JOIN_URL || location.href.split("#")[0] + "#team";
+  if (!host){
+    $("joinUrl").textContent = url;
+    try { new QRCode($("qr"), { text:url, width:240, height:240, correctLevel:QRCode.CorrectLevel.M }); } catch { $("qr").remove(); }
+  }
+  $("bStart").onclick = () => {
+    const dur = +$("dur").value;
+    let q = allQ().find(x => x.id === $("pick").value);
+    if (S.phase === "reveal" && S.q && q && q.id === S.q.id){ // pick the next unused question
+      const used = new Set(Object.values(scores.rounds || {}).map(r => r.id));
+      q = allQ().find(x => !used.has(x.id)) || q;
+      $("pick").value = q.id;
+    }
+    if (!q) return;
+    boardOn = false;
+    write(() => db.doc("game/state").set({ q, qn:(S.qn|0) + 1, phase:"open", endsAt: dur ? Date.now() + dur*1000 + 1500 : null }), "vraag starten");
+  };
+  $("bStop").onclick = () => write(() => db.doc("game/state").update({ phase:"closed", endsAt:null }), "stoppen");
+  $("bReveal").onclick = reveal;
+  $("bBoard").onclick = () => { boardOn = !boardOn; lastSig = ""; renderTV(); };
+  armTwice($("bReset"), "Zeker? Klik nog eens", () => write(async () => { await db.doc("game/scores").set({ rounds:{} }); await db.doc("game/state").set({ q:null, qn:(S.qn|0)+1, phase:"idle", endsAt:null }); }, "scores wissen"));
+  armTwice($("bWipe"), "Alles weg? Klik nog eens", () => write(async () => {
+    for (const t of Object.keys(answers)) await db.doc("answers/" + t).delete();
+    await db.doc("game/scores").set({ rounds:{} });
+    await db.doc("game/state").set({ q:null, qn:(S.qn|0)+1, phase:"idle", endsAt:null });
+  }, "teams wissen"));
+  if (!host) $("bHide").onclick = () => $("tv").classList.add("clean");
+  if (!host) $("bShow").onclick = () => $("tv").classList.remove("clean");
+  addEventListener("keydown", e => { if (!host && e.key.toLowerCase() === "h" && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) $("tv").classList.toggle("clean"); });
+  $("teams").addEventListener("click", e => { const b = e.target.closest("[data-del]"); if (b) armDel(b); });
+  initEditor();
+  const ro = new ResizeObserver(() => { lastSig = ""; renderTV(); }); ro.observe($("stage"));
+  setInterval(tick, 250);
+  renderTV();
+}
+function armTwice(btn, text, fn){
+  const orig = btn.textContent; let armed = false, t;
+  btn.onclick = () => {
+    if (!armed){ armed = true; btn.textContent = text; t = setTimeout(() => { armed = false; btn.textContent = orig; }, 3000); return; }
+    clearTimeout(t); armed = false; btn.textContent = orig; fn();
+  };
+}
+function armDel(b){
+  if (b.dataset.armed){ const id = b.dataset.del; write(async () => { await db.doc("teams/" + id).delete(); await db.doc("answers/" + id).delete().catch(() => {}); }, "team verwijderen"); return; }
+  b.dataset.armed = 1; b.textContent = "zeker?"; setTimeout(() => { delete b.dataset.armed; b.textContent = "×"; }, 3000);
+}
+function tick(){
+  const el = mode === "tv" ? $("timer") : $("phTimer");
+  if (S.phase === "open" && S.endsAt){
+    const left = Math.max(0, Math.ceil((S.endsAt - Date.now() - 1500) / 1000));
+    el.textContent = left;
+    if (mode === "tv" && Date.now() > S.endsAt && db && !tick.busy){
+      tick.busy = true; write(() => db.doc("game/state").update({ phase:"closed", endsAt:null }), "tijd om").finally(() => tick.busy = false);
+    }
+  } else el.textContent = "";
+}
+async function reveal(){
+  boardOn = false;
+  const q = S.q; if (!q) return;
+  const key = "q" + S.qn;
+  if (!(scores.rounds || {})[key]){
+    const pts = {};
+    for (const r of results()) pts[r.t] = { p:r.p, err:r.err };
+    const rounds = { ...(scores.rounds || {}), [key]: { id:q.id, pts } };
+    await write(() => db.doc("game/scores").set({ rounds }), "punten opslaan");
+  }
+  write(() => db.doc("game/state").update({ phase:"reveal", endsAt:null }), "onthullen");
+}
+function renderTV(){
+  const q = S.q, ph = S.phase;
+  const live = q && ph !== "idle";
+  $("idleArt").classList.toggle("hide", !!live || boardOn);
+  $("tvChart").classList.toggle("hide", !live || boardOn);
+  $("board").classList.toggle("hide", !boardOn);
+  $("join")?.classList.toggle("hide", ph === "open" || ph === "reveal" || Object.keys(teams).length > 0);
+  $("tvTitle").textContent = live ? q.t : "Teken de grafiek";
+  const rs = live ? results() : [], nTeams = Object.keys(teams).length;
+  $("tvSub").textContent = !live ? "" : ph === "open" ? `${rs.length} van ${nTeams} teams hebben getekend` : ph === "closed" ? "Invoer gesloten" : (rs[0] ? `Het dichtst bij: ${teams[rs[0].t]?.name ?? ""}` : "De echte lijn");
+  $("srcLine").textContent = live ? (q.sub || "") + (ph === "reveal" && q.src ? " · Bron: " + q.src : "") : "";
+  if (host && q && ph !== "reveal" && $("pick").value !== q.id && document.activeElement !== $("pick") && allQ().some(x => x.id === q.id)) $("pick").value = q.id;
+
+  $("bStart").textContent = ph === "reveal" ? "Volgende vraag" : "Start vraag";
+  $("bStop").disabled = ph !== "open";
+  $("bReveal").disabled = !(ph === "open" || ph === "closed");
+
+  const tot = totals(), got = {}; for (const r of rs) got[r.t] = r;
+  const round = (scores.rounds || {})["q" + S.qn];
+  const ids = Object.keys(teams).sort((a,b) => (tot[b] - tot[a]) || String(teams[a].name).localeCompare(teams[b].name));
+  $("teams").innerHTML = ids.length ? ids.map(t => {
+    const tm = teams[t];
+    let st = "";
+    if (ph === "open" || ph === "closed") st = got[t] ? `<span class="st ok">✓ getekend</span>` : `<span class="st">${ph === "open" ? "tekent…" : "geen lijn"}</span>`;
+    if (ph === "reveal" && round) st = round.pts?.[t] ? `<span class="gain">+${round.pts[t].p}</span>` : `<span class="st">—</span>`;
+    const del = ph === "idle" || ph === "reveal" ? `<button class="x" data-del="${esc(t)}" title="Team verwijderen">×</button>` : "";
+    return `<div class="team"><span class="dot" style="background:${okColor(tm.color)}"></span><b>${esc(tm.name)}</b>${st || "<span></span>"}<span class="pts">${tot[t]}</span>${del}</div>`;
+  }).join("") : `<p class="mute">Nog geen teams. Scan de QR-code om mee te doen.</p>`;
+
+  if (boardOn){
+    const max = Math.max(1, ...ids.map(t => tot[t]));
+    $("board").innerHTML = `<h1 style="font-size:clamp(32px,4vw,56px);margin-bottom:10px">Tussenstand</h1>` + ids.map(t => `<div class="bar"><span>${esc(teams[t].name)}</span><span><i style="width:${Math.max(1, tot[t]/max*100)}%;background:${okColor(teams[t].color)}"></i></span><span>${tot[t]}</span></div>`).join("");
+  }
+
+  if (!live || boardOn) return;
+  const svg = $("tvChart"), [W, H] = sizeOf(svg);
+  const sig = [q.id, S.qn, ph, W, H, ph === "reveal" ? rs.map(x => x.t + teams[x.t]?.name + teams[x.t]?.color).join() : ""].join("|");
+  if (sig === lastSig) return;
+  lastSig = sig;
+  let o = { qmark: ph !== "reveal" };
+  if (ph === "reveal"){
+    const order = [...rs].reverse(); // furthest first, closest last
+    const step = Math.min(0.5, 3 / Math.max(1, order.length));
+    o.lines = order.map((a, i) => ({ ys:a.ys, color:okColor(teams[a.t].color), label:teams[a.t].name, cls:"fade", delay:0.3 + i*step }));
+    o.real = true; o.realAnim = true; o.realDelay = 0.8 + order.length*step;
+  }
+  const c = chart(q, W, H, o);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = c.svg;
+}
+
+// ---------- editor ----------
+let edId = null;
+function initEditor(){
+  $("bEdit").onclick = () => { $("ed").classList.remove("hide"); drawEdList(); };
+  $("edClose").onclick = () => $("ed").classList.add("hide");
+  $("edNew").onclick = () => edLoad(null);
+  $("edSave").onclick = edSave;
+  $("edList").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const q = custom.find(x => x.id === b.dataset.id); if (!q) return;
+    if (b.dataset.act === "edit") edLoad(q);
+    if (b.dataset.act === "del"){
+      if (!b.dataset.armed){ b.dataset.armed = 1; b.textContent = "zeker?"; setTimeout(() => { delete b.dataset.armed; b.textContent = "verwijder"; }, 3000); return; }
+      write(() => db.doc("game/custom").set({ list: custom.filter(x => x.id !== q.id) }), "vraag verwijderen");
+      if (edId === q.id) edLoad(null);
+    }
+  });
+}
+function drawEdList(){
+  if (!$("edList")) return;
+  $("edList").innerHTML = custom.length ? custom.map(q => `<div><span>${esc(q.t)}</span><span style="display:flex;gap:6px"><button data-act="edit" data-id="${esc(q.id)}">bewerk</button><button data-act="del" data-id="${esc(q.id)}">verwijder</button></span></div>`).join("") : `<p class="mute">Nog geen eigen vragen.</p>`;
+}
+const numNL = s => { s = String(s).trim().replace(/\s/g, ""); if (/,/.test(s)) s = s.replace(/\./g, "").replace(",", "."); return parseFloat(s); };
+function edLoad(q){
+  edId = q ? q.id : null;
+  $("edHead").textContent = q ? "Vraag bewerken" : "Nieuwe vraag";
+  $("eT").value = q?.t ?? ""; $("eSub").value = q?.sub ?? ""; $("ePre").value = (q?.pre ?? "").trim(); $("eSuf").value = (q?.suf ?? "").trim();
+  $("eMin").value = q ? String(q.ymin).replace(".", ",") : ""; $("eMax").value = q ? String(q.ymax).replace(".", ",") : "";
+  $("eGiven").value = q?.given ?? ""; $("eSrc").value = q?.src ?? "";
+  $("eData").value = q ? q.xs.map((x, i) => x + " " + String(q.vs[i]).replace(".", ",")).join("\n") : "";
+  $("edErr").textContent = "";
+}
+function edSave(){
+  const err = m => { $("edErr").textContent = m; };
+  const t = $("eT").value.trim(); if (!t) return err("Vul een vraag in.");
+  const rows = $("eData").value.split("\n").map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^(\d{3,4})[\s:;=\t]+(.+)$/); return m ? [+m[1], numNL(m[2])] : null; });
+  if (rows.some(r => !r || !isFinite(r[1]))) return err("Elke dataregel moet een jaartal en een getal hebben, zoals 1990 4,85.");
+  rows.sort((a, b) => a[0] - b[0]);
+  if (rows.length < 3) return err("Geef minstens drie jaren.");
+  const vals = rows.map(r => r[1]);
+  let ymin = numNL($("eMin").value), ymax = numNL($("eMax").value);
+  if (!isFinite(ymin)) ymin = Math.min(0, ...vals);
+  if (!isFinite(ymax)) ymax = Math.max(...vals) * 1.25;
+  if (ymax <= ymin) return err("De y-as moet hoger eindigen dan hij begint.");
+  let given = parseInt($("eGiven").value, 10);
+  if (!isFinite(given)) given = rows[0][0];
+  if (given < rows[0][0] || given >= rows[rows.length - 1][0]) return err("Het gegeven jaar moet tussen het eerste en het laatste jaar liggen.");
+  const pre = $("ePre").value.trim(), suf = $("eSuf").value.trim();
+  const q = { id: edId || "c" + Math.random().toString(36).slice(2, 9), t, sub:$("eSub").value.trim(), pre: pre ? pre + " " : "", suf: suf ? (suf === "%" ? suf : " " + suf) : "", ymin, ymax, given, src:$("eSrc").value.trim(), url:"", xs: rows.map(r => r[0]), vs: vals };
+  const list = edId ? custom.map(x => x.id === edId ? q : x) : [...custom, q];
+  write(() => db.doc("game/custom").set({ list }), "vraag opslaan").then(ok => { if (ok){ edLoad(null); $("edErr").textContent = "Opgeslagen."; } });
+}
+
+// ---------- Team phone ----------
+let myId = null, line = null, pickColor = null, lineFor = null;
+function myTeams(){ return store.get(QDB.key("teams")) || []; }
+function initTeam(){
+  $("ph").classList.remove("hide");
+  myId = store.get(QDB.key("current"));
+  $("tGo").onclick = joinTeam;
+  $("tName").addEventListener("keydown", e => { if (e.key === "Enter") joinTeam(); });
+  $("tColors").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; pickColor = b.dataset.c; drawColors(); });
+  $("tList").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; myId = b.dataset.t; store.set(QDB.key("current"), myId); lineFor = null; renderTeam(); });
+  $("phTeam").addEventListener("click", e => { if (e.target.closest("button")) { myId = null; store.set(QDB.key("current"), null); lineFor = null; renderTeam(); } });
+  $("bSend").onclick = sendLine;
+  $("bClear").onclick = () => { line = Array(N).fill(null); drawPhone(); renderTeam(); };
+  const ro = new ResizeObserver(() => { if (!$("phPlay").classList.contains("hide")) drawPhone(); }); ro.observe($("phChart"));
+  setupDrawing();
+  setInterval(tick, 250);
+  renderTeam();
+}
+function drawColors(){
+  const taken = new Set(Object.entries(teams).filter(([t]) => t !== myId).map(([,v]) => v.color));
+  if (!pickColor || taken.has(pickColor)) pickColor = COLORS.find(c => !taken.has(c)) || COLORS[0];
+  $("tColors").innerHTML = COLORS.map(c => `<button type="button" data-c="${c}" aria-label="kleur ${c}" aria-pressed="${c === pickColor}" style="background:${c}${taken.has(c) ? ";opacity:.25" : ""}"></button>`).join("");
+}
+async function joinTeam(){
+  const name = $("tName").value.trim().slice(0, 24);
+  if (!name){ $("tName").focus(); return; }
+  if (!db){ $("phErr").textContent = "Nog geen verbinding, probeer het zo opnieuw."; return; }
+  const id = "t" + Math.random().toString(36).slice(2, 10);
+  const ok = await write(() => db.doc("teams/" + id).set({ name, color:pickColor, at:Date.now() }), "team aanmaken");
+  if (!ok) return;
+  const list = myTeams(); list.push(id); store.set(QDB.key("teams"), list); store.set(QDB.key("current"), id);
+  myId = id; $("tName").value = ""; renderTeam();
+}
+const drawnEnd = () => { let e = 0; (line || []).forEach((v, i) => { if (v !== null) e = i; }); return e; };
+const isComplete = () => drawnEnd() >= Math.round((N - 1) * 0.9);
+async function sendLine(){
+  if (!line || !myId || !isComplete()) return;
+  $("bSend").disabled = true;
+  const ys = fillLine(S.q, line).map(v => Math.round(v * 1000) / 1000);
+  const ok = await write(() => db.doc("answers/" + myId).set({ qn:S.qn, ys, at:Date.now() }), "lijn versturen");
+  if (ok) sentSig = S.qn + ":" + JSON.stringify(line);
+  renderTeam();
+}
+let sentSig = "", cur = null;
+function setupDrawing(){
+  const box = $("phChart");
+  let down = false, lastI = null;
+  const at = e => {
+    if (!cur) return null;
+    const r = box.getBoundingClientRect();
+    const [x, y] = cur.inv(e.clientX - r.left, e.clientY - r.top);
+    const q = S.q, [, x1] = span(q);
+    const t = (Math.max(q.given, Math.min(x1, x)) - q.given) / (x1 - q.given);
+    return { i: Math.round(t * (N - 1)), y: Math.max(q.ymin, Math.min(q.ymax, y)) };
+  };
+  const put = p => {
+    if (!p || p.i < 1) { if (p) showVal(p); return; }
+    if (lastI !== null && lastI.i !== p.i){
+      const a = lastI, d = p.i > a.i ? 1 : -1;
+      for (let j = a.i + d; j !== p.i; j += d) if (j >= 1) line[j] = a.y + (p.y - a.y) * (j - a.i) / (p.i - a.i);
+    }
+    line[p.i] = p.y; lastI = p; showVal(p);
+    drawPhone(); updSend();
+  };
+  box.addEventListener("pointerdown", e => { if (S.phase !== "open" || !cur) return; down = true; lastI = null; try { box.setPointerCapture(e.pointerId); } catch {} e.preventDefault(); put(at(e)); });
+  box.addEventListener("pointermove", e => { if (down) put(at(e)); });
+  const up = () => { down = false; lastI = null; };
+  box.addEventListener("pointerup", up); box.addEventListener("pointercancel", up);
+}
+function showVal(p){ const x = Math.round(sampleX(S.q, Math.max(0, p.i))); $("phInfo").textContent = `${x}: ${fmt(S.q, p.y)}`; }
+function drawPhone(){
+  const q = S.q; if (!q || !line) return;
+  const box = $("phChart"), [W, H] = sizeOf(box);
+  cur = chart(q, W, H, { qmark: drawnEnd() === 0, drawn:{ ys:line, color:okColor(teams[myId]?.color) } });
+  box.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}">${cur.svg}</svg>`;
+}
+function updSend(){
+  const a = answers[myId], mine = a && a.qn === S.qn;
+  const sent = sentSig === S.qn + ":" + JSON.stringify(line) && mine;
+  const done = isComplete();
+  $("bSend").disabled = !done || sent;
+  $("bSend").textContent = sent ? "Verstuurd ✓" : !done ? "Teken door tot het eind" : mine ? "Verstuur nieuwe lijn" : "Verstuur";
+}
+function renderTeam(){
+  const me = myId && teams[myId];
+  const show = id => { for (const x of ["phJoin","phWait","phPlay"]) $(x).classList.toggle("hide", x !== id); };
+  $("phTeam").innerHTML = me ? `<span class="chip"><span class="dot" style="background:${okColor(me.color)}"></span>${esc(me.name)}</span> <button style="min-height:36px;padding:0 12px;font-size:14px">wissel</button>` : "";
+  if (!me){
+    show("phJoin"); drawColors();
+    const mine = myTeams().filter(t => teams[t]);
+    $("tOther").classList.toggle("hide", !mine.length);
+    $("tList").innerHTML = mine.map(t => `<button data-t="${esc(t)}" style="margin:4px 4px 0 0"><span class="dot" style="background:${okColor(teams[t].color)};vertical-align:middle"></span> ${esc(teams[t].name)}</button>`).join("");
+    lineFor = null; return;
+  }
+  const q = S.q;
+  if (S.phase === "open" && q){
+    const fresh = $("phPlay").classList.contains("hide");
+    show("phPlay");
+    if (lineFor !== myId + ":" + S.qn){
+      lineFor = myId + ":" + S.qn;
+      const a = answers[myId];
+      if (a && a.qn === S.qn && Array.isArray(a.ys)){ line = a.ys.map(v => +v); line[0] = null; sentSig = S.qn + ":" + JSON.stringify(line); }
+      else { line = Array(N).fill(null); sentSig = ""; }
+      $("phInfo").textContent = "Teken met je vinger van links naar rechts";
+      $("phQ").textContent = q.t; $("phSubQ").textContent = q.sub || "";
+      requestAnimationFrame(drawPhone);
+    } else if (line.every(v => v === null) && answers[myId]?.qn === S.qn && Array.isArray(answers[myId].ys)){
+      line = answers[myId].ys.map(v => +v); line[0] = null; sentSig = S.qn + ":" + JSON.stringify(line); requestAnimationFrame(drawPhone);
+    } else if (fresh) requestAnimationFrame(drawPhone);
+    updSend();
+    return;
+  }
+  show("phWait"); lineFor = null;
+  let big = "Wacht op de volgende grafiek", small = "Kijk naar het tv-scherm.", res = "";
+  const a = answers[myId], mine = q && a && a.qn === S.qn && Array.isArray(a.ys);
+  if (S.phase === "closed"){ big = "Invoer gesloten"; small = mine ? "Jullie lijn is binnen. Even wachten op de onthulling." : "Helaas, geen lijn ingestuurd."; }
+  if (S.phase === "reveal" && q){
+    const rd = (scores.rounds || {})["q" + S.qn]?.pts?.[myId];
+    big = rd ? `+${rd.p} punten` : "Geen punten";
+    small = q.t;
+    res = `<div id="phResChart"></div>` + (rd ? `<p class="result">Gemiddeld ${rd.err.toLocaleString("nl-NL")}% van de as ernaast</p>` : `<p class="result mute">Geen lijn ingestuurd.</p>`) + `<p class="mute">Totaal: ${totals()[myId] ?? 0} punten</p>`;
+  }
+  $("waitBig").textContent = big; $("waitSmall").textContent = small; $("phRes").innerHTML = res;
+  if (S.phase === "reveal" && q){
+    const box = $("phResChart"), [W, H] = sizeOf(box);
+    const c = chart(q, W, H, { lines: mine ? [{ ys:a.ys, color:okColor(me.color) }] : [], real:true });
+    box.innerHTML = `<svg class="chart" viewBox="0 0 ${W} ${H}">${c.svg}</svg>`;
+  }
+}
+// ---------- boot ----------
+try { if (mode === "tv") initTV(); else initTeam(); } catch (e) { console.error(e); }
+connect();
+}
+</script>
+<script src="../feest.js?v=6"></script>
+</body>
+</html>

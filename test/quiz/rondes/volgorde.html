@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Op volgorde</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vragen.css?v=1">
+</head>
+<body>
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js?v=4"></script>
+<script>
+// Vragen aanpassen kan hier; vragen.js regelt de rest.
+window.RONDE = {
+ "id": "volgorde",
+ "naam": "Op volgorde",
+ "type": "volgorde",
+ "acc": "#7cc6fe",
+ "intro": "Sleep vijf dingen op je telefoon in de goede volgorde. Alles goed is 10 punten, elk verwisseld paar kost er 2.",
+ "vragen": [
+  {
+   "v": "Eerste helft van 2026: wat gebeurde er eerst?",
+   "van": "het eerst",
+   "tot": "het laatst",
+   "items": [
+    [
+     "Brand verwoest de toren van de Vondelkerk",
+     "1 januari"
+    ],
+    [
+     "Jutta Leerdam wint olympisch goud",
+     "9 februari"
+    ],
+    [
+     "Rob Jetten wordt premier",
+     "23 februari"
+    ],
+    [
+     "Artemis II vertrekt naar de maan",
+     "1 april"
+    ],
+    [
+     "De finale van het Songfestival in Wenen",
+     "16 mei"
+    ]
+   ],
+   "uitleg": ""
+  },
+  {
+   "v": "Wat werd het eerst uitgevonden?",
+   "van": "het oudst",
+   "tot": "het nieuwst",
+   "items": [
+    [
+     "Conservenblik",
+     "1810"
+    ],
+    [
+     "Aansteker",
+     "1823"
+    ],
+    [
+     "Lucifer",
+     "1826"
+    ],
+    [
+     "Postzegel",
+     "1840"
+    ],
+    [
+     "Blikopener",
+     "1855"
+    ]
+   ],
+   "uitleg": "De aansteker is dus ouder dan de lucifer, en blikjes moest je tientallen jaren met hamer en beitel openen."
+  },
+  {
+   "v": "Wat gaat het hardst?",
+   "van": "het langzaamst",
+   "tot": "het snelst",
+   "items": [
+    [
+     "Een slak",
+     "enkele meters per uur"
+    ],
+    [
+     "Fatbike zoals het mag van de wet",
+     "25 km/u"
+    ],
+    [
+     "Haas op volle snelheid",
+     "ongeveer 70 km/u"
+    ],
+    [
+     "Achtbaan Goliath in Walibi",
+     "106 km/u"
+    ],
+    [
+     "Slechtvalk in duikvlucht",
+     "ruim 300 km/u"
+    ]
+   ],
+   "uitleg": ""
+  },
+  {
+   "v": "Tweede helft van 2026: wat gebeurde er eerst?",
+   "van": "het eerst",
+   "tot": "het laatst",
+   "items": [
+    [
+     "Marokko schakelt Oranje uit",
+     "30 juni"
+    ],
+    [
+     "Spanje wordt wereldkampioen",
+     "19 juli"
+    ],
+    [
+     "De zonsverduistering",
+     "12 augustus"
+    ],
+    [
+     "De laatste Grand Prix op Zandvoort",
+     "23 augustus"
+    ],
+    [
+     "GTA 6 ligt in de winkel",
+     "19 november"
+    ]
+   ],
+   "uitleg": ""
+  },
+  {
+   "v": "Welke moeder is het langst zwanger?",
+   "van": "het kortst",
+   "tot": "het langst",
+   "items": [
+    [
+     "Hamster",
+     "16 dagen"
+    ],
+    [
+     "Konijn",
+     "31 dagen"
+    ],
+    [
+     "Hond",
+     "63 dagen"
+    ],
+    [
+     "Schaap",
+     "5 maanden"
+    ],
+    [
+     "Olifant",
+     "22 maanden"
+    ]
+   ],
+   "uitleg": ""
+  },
+  {
+   "v": "Welke film kwam het eerst uit?",
+   "van": "het oudst",
+   "tot": "het nieuwst",
+   "items": [
+    [
+     "Home Alone",
+     "1990"
+    ],
+    [
+     "The Lion King",
+     "1994"
+    ],
+    [
+     "Titanic",
+     "1997"
+    ],
+    [
+     "Shrek",
+     "2001"
+    ],
+    [
+     "Avatar",
+     "2009"
+    ]
+   ],
+   "uitleg": ""
+  },
+  {
+   "v": "Wie of wat bestaat het langst?",
+   "van": "het oudst",
+   "tot": "het jongst",
+   "items": [
+    [
+     "Nintendo",
+     "1889"
+    ],
+    [
+     "Ajax",
+     "1900"
+    ],
+    [
+     "HEMA",
+     "1926"
+    ],
+    [
+     "LEGO",
+     "1932"
+    ],
+    [
+     "Barbie",
+     "1959"
+    ]
+   ],
+   "uitleg": ""
+  },
+  {
+   "v": "Wie is het oudst?",
+   "van": "het oudst",
+   "tot": "het jongst",
+   "items": [
+    [
+     "André van Duin",
+     "1947"
+    ],
+    [
+     "Paul de Leeuw",
+     "1962"
+    ],
+    [
+     "Linda de Mol",
+     "1964"
+    ],
+    [
+     "Chantal Janzen",
+     "1979"
+    ],
+    [
+     "Jutta Leerdam",
+     "1998"
+    ]
+   ],
+   "uitleg": ""
+  }
+ ]
+};
+</script>
+<script src="vragen.js?v=3"></script>
+<script src="../feest.js?v=6"></script>
+</body>
+</html>
