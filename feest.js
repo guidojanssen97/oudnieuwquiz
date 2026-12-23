@@ -32,7 +32,7 @@
 .fx-garland .b::before{content:"";position:absolute;left:2px;top:-4px;width:6px;height:5px;border-radius:2px;background:#5d6b62}
 .fx-garland .b::after{content:"";position:absolute;left:2px;top:3px;width:3px;height:5px;border-radius:50%;background:rgba(255,255,255,.55)}
 @keyframes fxTw{0%,100%{opacity:1;filter:none}50%{opacity:.35;box-shadow:none}}
-.fx-garland.sm{height:44px}.fx-garland.sm .b{width:7px;height:11px;margin-left:-3.5px}
+.fx-garland.rust .b{animation:none}.fx-garland.sm{height:44px}.fx-garland.sm .b{width:7px;height:11px;margin-left:-3.5px}
 .fx-town{position:fixed;left:0;right:0;bottom:0;height:16vh;pointer-events:none;z-index:-1}
 .fx-town svg{width:100%;height:100%;display:block}
 .fx-town .w{animation:fxWin 7s steps(1) infinite}
@@ -54,6 +54,8 @@
   const el = (tag, cls, html) => { const e = D.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
   const rnd = (a, b) => a + Math.random() * (b - a);
   const BULBS = ["#ff3b4e", "#ffcf3f", "#3ddc84", "#4cc9ff", "#ff8fd0"];
+
+  let cur = null; // welk scherm er nu staat
 
   // ---------- lichtjesslinger ----------
   function garland(small){
@@ -91,6 +93,8 @@
     const flake = any => ({ x:rnd(0, w), y:any ? rnd(0, h) : -6, r:rnd(.8, 3.2), s:rnd(.35, 1.1), a:rnd(.35, .9), p:rnd(0, 6.28), d:rnd(.004, .015) });
     size(); addEventListener("resize", size);
     const frame = () => {
+      // achter een ronde of het spelbord ziet niemand deze sneeuw: dan niet tekenen, dat scheelt haperingen
+      if (cur === "bord" || cur === "ronde"){ setTimeout(() => requestAnimationFrame(frame), 400); return; }
       x.clearRect(0, 0, w, h);
       for (const f of F){
         if (!still){ f.y += f.s * (0.6 + f.r * .35); f.p += f.d; f.x += Math.sin(f.p) * .5; if (f.y > h + 6){ Object.assign(f, flake(false)); } }
@@ -261,12 +265,12 @@
   function santaLoop(first){ clearTimeout(santaT); santaT = setTimeout(() => { kerstman(); santaLoop(); }, first || rnd(80000, 150000)); }
 
   // ---------- scènes ----------
-  let deco = [], cur = null;
+  let deco = [];
   function scene(name){
     if (name === cur) return; cur = name;
     const shell = name !== "ronde" && name !== "bord";
     for (const d of deco) d.classList.toggle("fx-hide", !shell);
-    if (gar) gar.classList.toggle("sm", !shell);
+    if (gar){ gar.classList.toggle("sm", !shell); gar.classList.toggle("rust", name === "bord"); }
     if (fire) fire.style.display = name === "bord" ? "none" : ""; // geen vuurwerk van het vorige scherm over de berg
     feest(false);
     if (mode === "tv"){

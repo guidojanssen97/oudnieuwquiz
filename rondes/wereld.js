@@ -24,7 +24,9 @@ const ster=memo((r,d=.2)=>{const s=new T.Shape();for(let i=0;i<10;i++){const a=M
 const punt=memo((w,h,d)=>{const s=new T.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(0,h);s.closePath();const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);return g});
 const MAT={stof:new T.MeshStandardMaterial({vertexColors:true,roughness:.72}),glans:new T.MeshStandardMaterial({vertexColors:true,roughness:.22,metalness:.05}),goud:new T.MeshStandardMaterial({vertexColors:true,roughness:.25,metalness:.75}),licht:new T.MeshBasicMaterial({vertexColors:true}),ijs:new T.MeshStandardMaterial({color:"#a8e4ff",roughness:.08,metalness:.1,transparent:true,opacity:.86})};
 
-for(const m of Object.values(MAT))m.envMapIntensity=m===MAT.glans?.75:m===MAT.goud||m===MAT.ijs?1:.38;
+// figuren krijgen een zacht randje licht, zodat ze los komen van de achtergrond
+for(const [n,v] of [["fig",MAT.stof],["figglans",MAT.glans]]){const m=MAT[n]=v.clone();m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace("#include <opaque_fragment>","float rand=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6);outgoingLight+=rand*(diffuseColor.rgb*.55+vec3(.16,.2,.34));\n#include <opaque_fragment>")}}
+for(const m of Object.values(MAT))m.envMapIntensity=m===MAT.glans||m===MAT.figglans?.75:m===MAT.goud||m===MAT.ijs?1:.38;
 
 // ---------- figuren: kijken naar +z, voeten op 0, ongeveer 2,2 hoog ----------
 function ogen(b,y,z,d,s=.17,w=true){for(const k of [-1,1]){if(w)b.add(bol(),"#ffffff",k*d,y,z,{sx:s*1.05,sy:s*1.4,sz:s*.55});b.add(bol(),"#141a33",k*d*.94,y-.01,z+s*.3,{sx:s*.62,sy:s*.95,sz:s*.42});b.add(bol(1,8,6),"#ffffff",k*d*.94+s*.22,y+s*.36,z+s*.66,{s:s*.24})}}
@@ -52,7 +54,7 @@ const lijven={
 const LEDEN={pip:[.66,1.18,"#22407f","#22407f","#ff9a1f","#ff9a1f",-.5],sne:[.7,1.12,"#7a4b2a","#e5344a","#27304f","#27304f"],kur:[.55,1.02,"#c9955c","#ffffff","#9c6a37","#e5344a"],den:[.72,.98,"#1d8a55","#e5344a","#7a4a26","#7a4a26"],ren:[.56,1.16,"#9a6238","#6d4527","#6d4527","#3f2716"],bal:[.82,1.12,"#8f4fe0","#ffffff","#5a2f9e","#ffcf3f"]};
 const vorm=memo(id=>{const b=new Bouw();lijven[id](b);const L=LEDEN[id];return {lijf:b.geo(),arm:arm(L[2],L[3])().geo(),been:been(L[4],L[5])().geo()}});
 function figuur(id,{glans=id==="bal"||id==="kur"}={}){
-  const v=vorm(id),L=LEDEN[id],g=new T.Group(),alles=new T.Group(),mat=glans?MAT.glans:MAT.stof,me=(q,x,y,o=alles)=>{const m=new T.Mesh(q,mat);m.castShadow=true;m.receiveShadow=true;m.position.set(x,y,0);o.add(m);return m};
+  const v=vorm(id),L=LEDEN[id],g=new T.Group(),alles=new T.Group(),mat=glans?MAT.figglans:MAT.fig,me=(q,x,y,o=alles)=>{const m=new T.Mesh(q,mat);m.castShadow=true;m.receiveShadow=true;m.position.set(x,y,0);o.add(m);return m};
   const lijf=me(v.lijf,0,0),aL=me(v.arm,-L[0],L[1]),aR=me(v.arm,L[0],L[1]),bL=me(v.been,-.25,.34),bR=me(v.been,.25,.34);g.add(alles);
   return Object.assign(g,{fig:id,delen:{alles,lijf,aL,aR,bL,bR},doe:"rust",fase:R()*9,plat:1})}
 // houding per beeld: rust, ren, sprong, juich, sip, duw, val, zit, draag, trek
@@ -128,7 +130,7 @@ function deeltjes(scene,n=1400,opt=T.AdditiveBlending){
   m.stap=dt=>{for(let j=0;j<n;j++){if(p[j*3+1]<-900)continue;a[j]+=dt;const q=a[j]/d[j];if(q>=1){p[j*3+1]=-999;continue}const w=Math.exp(-1.6*dt);v[j*3]*=w;v[j*3+1]=v[j*3+1]*w-z[j]*dt;v[j*3+2]*=w;p[j*3]+=v[j*3]*dt;p[j*3+1]+=v[j*3+1]*dt;p[j*3+2]+=v[j*3+2]*dt;const f=opt===T.AdditiveBlending?(1-q)**1.5*1.6:1;c[j*3]=kl[j*3]*f;c[j*3+1]=kl[j*3+1]*f;c[j*3+2]=kl[j*3+2]*f}g.attributes.position.needsUpdate=true;g.attributes.color.needsUpdate=true};return m}
 
 // ---------- één tekenlus voor het bord en de spellen ----------
-let rd=null,nu=null,vw=1,vh=1,env=null;const elke=new Set();
+let pauze=false,rd=null,nu=null,vw=1,vh=1,env=null;const elke=new Set();
 function begin(canvas){
   // eerst mooi proberen, anders eenvoudiger; lukt niets, dan meldt het bord dat zelf
   for(const o of [{antialias:true,powerPreference:"high-performance"},{antialias:false},{antialias:false,powerPreference:"low-power",precision:"mediump"}]){try{rd=new T.WebGLRenderer({canvas,...o});break}catch{rd=null}}if(!rd)return false;
@@ -137,14 +139,19 @@ function begin(canvas){
   const s=new T.Scene();s.add(new T.Mesh(new T.SphereGeometry(20,16,12),new T.MeshBasicMaterial({color:"#8fa6dc",side:T.BackSide})));for(const [x,y,z,w,k] of [[0,14,0,12,"#ffffff"],[-14,4,6,7,"#ffe0b8"],[12,3,-8,6,"#9fc4ff"]]){const m=new T.Mesh(new T.PlaneGeometry(w,w),new T.MeshBasicMaterial({color:new T.Color(k).multiplyScalar(4),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)}
   env=new T.PMREMGenerator(rd).fromScene(s,.04).texture;
   let dpr=Math.min(2,devicePixelRatio||1),traag=0,snel=0;const maat=()=>{const r=canvas.parentElement.getBoundingClientRect();vw=Math.max(1,r.width);vh=Math.max(1,r.height);rd.setPixelRatio(dpr);rd.setSize(vw,vh,false);if(nu){nu.cam.aspect=vw/vh;nu.cam.updateProjectionMatrix()}};new ResizeObserver(maat).observe(canvas.parentElement);maat();
-  let l=performance.now(),zuinig=false,tel=0;const lus=n=>{requestAnimationFrame(lus);const ruw=(n-l)/1000,dt=Math.min(.12,ruw);l=n;
+  let l=performance.now(),zuinig=false,tel=0,som=0,aantal=0,vorig=0;const lus=n=>{requestAnimationFrame(lus);const ruw=(n-l)/1000,dt=Math.min(.12,ruw);l=n;
     // te trage computer: iets minder scherp tekenen
-    if(ruw<.5){if(ruw>1/28)traag++;else traag=Math.max(0,traag-2);if(traag>50&&dpr>.6){dpr=Math.max(.6,dpr*.8);traag=0;maat()}else if(traag>50)zuinig=true}
+    // elke halve seconde kijken of het beeld vloeiend loopt; helpt minder scherp tekenen niet, dan weer terug
+    if(ruw<.25&&!pauze){som+=ruw;if(++aantal>=30){const g=som/aantal;som=aantal=0;if(g>1/48){if(++traag>1){traag=0;if(dpr>.65&&!(vorig&&g>vorig*.93)){vorig=g;dpr=Math.max(.65,dpr*.78);maat()}else if(!zuinig)zuinig=true}}else traag=0}}
     // blijft het traag, dan de schaduwen maar om de drie beelden bijwerken
-    if(zuinig){rd.shadowMap.autoUpdate=false;if(++tel%3===0)rd.shadowMap.needsUpdate=true}
+    if(zuinig){rd.shadowMap.autoUpdate=false;if(++tel%2===0)rd.shadowMap.needsUpdate=true}
     for(const f of elke)f(dt,n);if(nu){nu.stap?.(dt,n/1000);rd.render(nu.scene,nu.cam)}};requestAnimationFrame(lus);return true}
 // materialen vooraf klaarmaken zonder de pagina vast te zetten (op Windows kan dat even duren)
-const warm=w=>Promise.race([rd.compileAsync(w.scene,w.cam),new Promise(ok=>setTimeout(ok,25000))]).catch(()=>{});
+const warm=async w=>{pauze=true;try{await Promise.race([rd.compileAsync(w.scene,w.cam),new Promise(ok=>setTimeout(ok,25000))])}catch{}
+  // één keer onzichtbaar klein tekenen: zo staan ook plaatjes en vormen klaar op de grafische kaart
+  try{const d=new T.WebGLRenderTarget(8,8);rd.setRenderTarget(d);rd.render(w.scene,w.cam);rd.setRenderTarget(null);d.dispose();
+    // gemaakte programma's bewaren, ook als het decor straks wordt opgeruimd
+    for(const p of rd.info.programs)if(!p.bewaar){p.bewaar=1;p.usedTimes+=1e6}}catch{rd.setRenderTarget(null)}pauze=false};
 const wereld=(fov=40)=>{const scene=new T.Scene(),cam=new T.PerspectiveCamera(fov,vw/vh,.5,900);scene.environment=env;return {scene,cam}};
 const toon=w=>{nu=w;if(w){w.cam.aspect=vw/vh;w.cam.updateProjectionMatrix()}};
 const opruimen=w=>{w.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry&&!o.geometry.bewaar&&!Object.values(MAT).includes(o.geometry))o.geometry.dispose();for(const m of [o.material].flat())if(m&&!Object.values(MAT).includes(m)&&m!==RAAM){if(m.map&&m.map!==vlok&&m.map!==gloed)m.map.dispose();m.dispose()}})};

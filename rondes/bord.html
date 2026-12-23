@@ -123,7 +123,7 @@ button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:
 #roep .start,#roep .klaar{color:var(--gold);font-size:14cqw;-webkit-text-stroke-width:2.8cqw}
 @keyframes roep{0%{transform:scale(2.4) rotate(-6deg);opacity:0}18%{transform:scale(.92) rotate(2deg);opacity:1}28%{transform:none}80%{transform:none;opacity:1}100%{transform:scale(.8);opacity:0}}
 #wis::before{content:"";position:absolute;left:50%;top:50%;width:0;height:0;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 0 #0b1630}
-#wis.aan::before{width:130cqw;height:130cqw;box-shadow:0 0 0 130cqw #0b1630;animation:iris .85s ease-in-out both}@keyframes iris{0%{width:130cqw;height:130cqw}42%,55%{width:0;height:0}100%{width:130cqw;height:130cqw}}
+#wis.dicht::before{box-shadow:0 0 0 130cqw #0b1630;animation:dicht .4s ease-in both}#wis.open::before{box-shadow:0 0 0 130cqw #0b1630;animation:open .42s ease-out both}@keyframes dicht{from{width:130cqw;height:130cqw}to{width:0;height:0}}@keyframes open{from{width:0;height:0}to{width:130cqw;height:130cqw}}#uitl .gel{font-size:1.6cqw;color:#bfe3ff;margin-top:.5cqw}.cijfer{font-size:3.4cqw!important}
 #rail{position:absolute;right:1.2cqw;top:3.2cqw;bottom:11cqw;width:7.4cqw;border-radius:2cqw;background:rgba(8,17,38,.72)}
 #rail::before{content:"";position:absolute;left:50%;top:3.6cqw;bottom:3.4cqw;width:.8cqw;margin-left:-.4cqw;border-radius:1cqw;background:linear-gradient(#ffcf3f,#7cc6fe 60%,#fff)}
 #rail i{position:absolute;left:0;right:0;text-align:center;font:400 1.35cqw/1 "Archivo Black",sans-serif;color:var(--gold)}#rail i:first-child{top:1.2cqw}#rail i:last-child{bottom:1.2cqw;color:#fff}
@@ -162,6 +162,7 @@ body.spel #card{inset:auto 22cqw 2.4cqw;padding:1.6cqw 2.4cqw;gap:1cqw}body.spel
 /* kaart aan de zijkant, zodat de berg in beeld blijft */
 #card.zij{inset:auto auto 2.4cqw 2cqw;width:47cqw;max-height:50cqw;padding:2cqw 2.4cqw;gap:1.2cqw;font-size:1.75cqw}#card.zij h2{font-size:2.9cqw}#card.zij .titel{font-size:4.5cqw;line-height:1;color:var(--gold)}
 body:has(#card.zij:not([hidden])) :is(#hud,#rail,#turn){display:none}#card.zij .rk small{font-size:1.35cqw}#card.zij .rk div{font-size:1.9cqw;gap:.8cqw;padding:.4cqw 1cqw}#card.zij .rk canvas{width:3.8cqw;height:3.8cqw}#card.zij .kies{--k:2!important}#card.zij .kies div{font-size:1.55cqw}#card.zij .rk span{line-height:1.1}#card.zij .rk span small{display:block}
+#tv::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 58%,rgba(8,12,48,.38))}#tv>:not(#cv){z-index:1}#tv #wis{z-index:4}#tv #roep{z-index:3}
 /* laadscherm en foutmelding op de tv */
 #laad{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:2vw;text-align:center;padding:6vw;background:linear-gradient(#2b3f86,#8a6fc0);font-size:2vw}#laad h2{font-size:5vw;color:var(--gold)}#laad p{font-weight:600;max-width:62vw}
 #laad:not(.mis)::after{content:"";width:4vw;height:4vw;border-radius:50%;border:.6vw solid rgba(255,255,255,.3);border-top-color:#fff;animation:tol 1s linear infinite}@keyframes tol{to{transform:rotate(1turn)}}
@@ -179,7 +180,7 @@ body:has(#card.zij:not([hidden])) :is(#hud,#rail,#turn){display:none}#card.zij .
 <script>
 // laadt de onderdelen na elkaar; op de tv ook de 3D. Lukt iets niet, dan staat er op de tv wat er mis is.
 {
-const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=2","berg.js?v=1"]:[]),"spelen.js?v=1","bord.js?v=4"];
+const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=3","berg.js?v=2"]:[]),"spelen.js?v=2","bord.js?v=5"];
 el.hidden=!tv;let mis=false;
 const meld=(kop,uitleg,klein="")=>{if(!tv)return;mis=true;el.hidden=false;el.className="mis";el.replaceChildren(...[["h2",kop],["p",uitleg],["small",klein]].map(([t,x])=>Object.assign(document.createElement(t),{textContent:x})))};
 window.LAAD={meld,stap(t){if(!mis)el.querySelector("p").textContent=t},klaar(){if(!mis)el.hidden=true}};
