@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Van tot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vragen.css?v=1">
+</head>
+<body>
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js?v=4"></script>
+<script>
+// Vragen aanpassen kan hier; vragen.js regelt de rest.
+window.RONDE = {
+ "id": "marge",
+ "naam": "Van tot",
+ "type": "marge",
+ "acc": "#6ee7a8",
+ "intro": "Geef geen getal maar een marge. Zit het antwoord ertussen, dan scoor je. Hoe smaller je marge, hoe meer punten.",
+ "vragen": [
+  {
+   "v": "Hoeveel botten heeft een volwassen mens?",
+   "goed": 206,
+   "eenheid": "botten",
+   "uitleg": "Een baby heeft er ongeveer 300. Veel daarvan groeien aan elkaar."
+  },
+  {
+   "v": "Hoe ver reed goudvis Blub in één minuut met zijn eigen autootje?",
+   "goed": 12.28,
+   "eenheid": "meter",
+   "uitleg": "Wereldrecord van de Nederlandse ingenieur Thomas de Wolf, bekendgemaakt in maart 2026."
+  },
+  {
+   "v": "Hoe hard reed de snelste gemotoriseerde klomp ter wereld?",
+   "goed": 112.74,
+   "eenheid": "km/u",
+   "uitleg": "Met Klaas van Kruistum aan het stuur op Breda International Airport."
+  },
+  {
+   "v": "Hoeveel witte toetsen heeft een gewone piano?",
+   "goed": 52,
+   "eenheid": "witte toetsen",
+   "uitleg": "En 36 zwarte, samen 88."
+  },
+  {
+   "v": "In 2026 won Sebastian Sawe de marathon van Londen in minder dan twee uur. Hoe hard liep hij gemiddeld?",
+   "goed": 21.19,
+   "eenheid": "km/u",
+   "uitleg": "42,195 kilometer in 1 uur, 59 minuten en 30 seconden."
+  },
+  {
+   "v": "Met hoeveel punten werd het Songfestival van 2026 gewonnen?",
+   "goed": 516,
+   "eenheid": "punten",
+   "uitleg": "DARA uit Bulgarije won ruim: nummer twee Israël had 343 punten. Het Verenigd Koninkrijk kreeg er precies één."
+  },
+  {
+   "v": "Hoeveel tropische dagen (30 graden of meer) telde De Bilt in de zomer van 2026?",
+   "goed": 11,
+   "eenheid": "dagen",
+   "uitleg": "Normaal zijn het er 5. Het was de warmste zomer sinds 1901."
+  },
+  {
+   "v": "Hoe ver was de bemanning van Artemis II op het verste punt van de aarde?",
+   "goed": 406771,
+   "eenheid": "kilometer",
+   "uitleg": "Verder dan er ooit mensen waren geweest."
+  },
+  {
+   "v": "Hoeveel miljoen keer was GTA 6 al verkocht vóór de dag dat het uitkwam?",
+   "goed": 32.5,
+   "eenheid": "miljoen",
+   "uitleg": "Volgens maker Rockstar."
+  }
+ ]
+};
+</script>
+<script src="vragen.js?v=3"></script>
+<script src="../feest.js?v=6"></script>
+</body>
+</html>

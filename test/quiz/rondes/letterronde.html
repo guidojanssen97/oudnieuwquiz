@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Letterronde</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#3b0d1e;--bg2:#2a0815;--ink:#fff7ea;--mute:#e8c9c9;--acc:#ff6b4a;--sky:#7cc6fe;--gold:#ffd23f;--line:rgba(255,247,234,.18)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow:hidden}
+h1,h2,.big{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,select{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:transparent;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--ink)}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--bg2)}
+button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.mute{color:var(--mute)}
+.hide{display:none!important}
+#app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh}
+header{display:flex;gap:24px;align-items:baseline;padding:22px 32px 0;flex-wrap:wrap}
+header h1{font-size:clamp(28px,3.4vw,48px)}
+#sub{font-size:clamp(18px,2vw,28px);color:var(--sky);font-weight:800}
+main{padding:2vh 32px;display:flex;flex-direction:column;justify-content:center;gap:3vh;overflow:auto}
+#q{font-family:"Archivo Black",sans-serif;font-size:clamp(30px,4.6vw,76px);line-height:1.1;max-width:22ch}
+#who{display:inline-block;padding:6px 18px;border-radius:999px;background:var(--gold);color:var(--bg2);font-weight:800;font-size:clamp(16px,1.6vw,24px);align-self:flex-start}
+#who.b{background:var(--sky)}
+#who.s{background:var(--acc)}
+#row{display:flex;gap:4vw;align-items:flex-end;flex-wrap:wrap}
+#clock{font-family:"Archivo Black",sans-serif;font-size:clamp(60px,10vw,160px);line-height:.9;font-variant-numeric:tabular-nums}
+#band{font-size:clamp(18px,2vw,30px);font-weight:800}
+#ans{display:flex;gap:.25em;flex-wrap:wrap}
+#ans span{display:grid;place-items:center;width:1.25em;height:1.4em;background:var(--ink);color:var(--bg2);border-radius:.12em;font-family:"Archivo Black",sans-serif;font-size:clamp(40px,6vw,100px);animation:pop .35s cubic-bezier(.3,1.6,.5,1) both}
+#how{font-size:clamp(14px,1.3vw,20px)}
+@keyframes pop{from{transform:translateY(30px) scale(.7);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#ans span{animation:none}}
+/* uitleg */
+#rules{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:4vw;align-items:start}
+#rules ul{margin:0;padding-left:1.1em;font-size:clamp(17px,1.6vw,26px);line-height:1.35}
+#rules li{margin-bottom:.5em}
+table{border-collapse:collapse;font-size:clamp(16px,1.6vw,26px)}
+th,td{padding:.25em .7em;text-align:center;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600;font-size:.75em}
+td:first-child{font-weight:800;color:var(--gold)}
+tr.b td:first-child{color:var(--sky)}
+td.l{font-family:"Archivo Black",sans-serif}
+/* teams */
+#teams{display:flex;gap:10px;flex-wrap:wrap}
+#teams button{display:flex;gap:10px;align-items:center}
+#teams i{width:14px;height:14px;border-radius:50%;display:inline-block}
+#teams button[aria-pressed=true]{background:var(--ink);color:var(--bg2)}
+#teams b{font-variant-numeric:tabular-nums}
+#ctrl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 32px 18px;border-top:1px solid var(--line);background:var(--bg2)}
+#ctrl .sep{flex:1}
+#ctrl.off{display:none}
+#bShow{position:fixed;right:12px;bottom:12px;opacity:.25}
+#bShow:hover{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1>Letterronde</h1><span id="sub"></span></header>
+  <main id="main"></main>
+  <div id="ctrl">
+    <button id="bPrev">← Vorige</button>
+    <button id="bNext">Volgende →</button>
+    <select id="jump" aria-label="Spring naar"></select>
+    <button class="pri hide" id="bClock">Start tijd (spatie)</button>
+    <button id="bReset" class="hide">Tijd opnieuw</button>
+    <button class="pri" id="bAns">Toon antwoord (Enter)</button>
+    <span class="sep"></span>
+    <span class="mute" id="msg"></span>
+    <button id="bHide">Verberg (H)</button>
+  </div>
+</div>
+<button id="bShow" class="hide">bediening</button>
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js?v=3"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LET = { A1:"RTJZ", A2:"BNVW", A3:"IOEU", A4:"ELPU", B1:"IKNT", B2:"DSLN", B3:"EUGK", B4:"ORAS" };
+const A = [
+ ["Hoe heet het touwtje aan een rotje dat je aansteekt?","LONT","L: A4 rug, O: A3 rug, N: A2 rug, T: A1 rug"],
+ ["Wat hoor je op je neus te dragen als je vuurwerk afsteekt?","BRIL","B: A2 buik, R: A1 buik, I: A3 buik, L: A4 rug"],
+ ["Bij welk getal begint het aftellen naar middernacht meestal?","TIEN","T: A1 rug, I: A3 buik, E: A4 buik, N: A2 rug"],
+ ["Om middernacht springt een digitale klok op 00:00. Welk getal staat er dan vier keer?","NUL","N: A2 rug, U: A3 r-schouder, L: A4 rug"],
+ ["In Scheveningen en Duindorp stapelen ze elk jaar hout op voor een enorm vreugde…?","VUUR","V: A2 l-schouder, U: A4 r-schouder, U: A3 r-schouder, R: A1 buik"],
+ ["Welk cijfer komt het vaakst voor in het jaartal 2027?","TWEE","T: A1 rug, W: A2 r-schouder, E: A4 buik, E: A3 l-schouder"],
+ ["Wat geef je je lief om klokslag twaalf? Vier letters, begint met een Z.","ZOEN","Z: A1 r-schouder, O: A3 rug, E: A4 buik, N: A2 rug"],
+ ["Vul aan: olie…","BOL","B: A2 buik, O: A3 rug, L: A4 rug"],
+ ["Uit hoeveel cijfers bestaat het jaartal 2027?","VIER","V: A2 l-schouder, I: A3 buik, E: A4 buik, R: A1 buik",1],
+ ["Pils is een soort…?","BIER","B: A2 buik, I: A3 buik, E: A4 buik, R: A1 buik",1]
+];
+const B = [
+ ["Waarin bak je oliebollen?","OLIE","O: B4 buik, L: B2 l-schouder, I: B1 buik, E: B3 buik"],
+ ["Welk geluid maakt een rotje? Vier letters.","KNAL","K: B3 r-schouder, N: B1 l-schouder, A: B4 l-schouder, L: B2 l-schouder"],
+ ["Wat geef je je lief om klokslag twaalf? Drie letters, begint met een K.","KUS","K: B1 rug, U: B3 rug, S: B2 rug"],
+ ["Hoeveel koningen worden er op 6 januari gevierd?","DRIE","D: B2 buik, R: B4 rug, I: B1 buik, E: B3 buik"],
+ ["Waar kijkt iedereen naar in de laatste minuut van het jaar?","KLOK","K: B3 r-schouder, L: B2 l-schouder, O: B4 buik, K: B1 rug"],
+ ["Vul aan: … en nieuw.","OUD","O: B4 buik, U: B3 rug, D: B2 buik"],
+ ["Hoe voelt het zeewater bij de Nieuwjaarsduik?","KOUD","K: B1 rug, O: B4 buik, U: B3 rug, D: B2 buik"],
+ ["Waar zit een vuurpijl aan vast, zodat hij recht omhoog gaat?","STOK","S: B2 rug, T: B1 r-schouder, O: B4 buik, K: B3 r-schouder"],
+ ["Welk klein rood vruchtje heeft een steel en een pit?","KERS","K: B1 rug, E: B3 buik, R: B4 rug, S: B2 rug",1],
+ ["Wat is het tegenovergestelde van langzaam?","SNEL","S: B4 r-schouder, N: B1 l-schouder, E: B3 buik, L: B2 l-schouder",1]
+];
+const SAMEN = [
+ ["Welke lekkernij met poedersuiker eet je op 31 december?","OLIEBOL","O: B4 buik, L: B2 l-schouder, I: B1 buik, E: B3 buik, B: A2 buik, O: A3 rug, L: A4 rug"],
+ ["Welk vuurwerk schiet aan een stok de lucht in?","VUURPIJL","V: A2 l-schouder, U: A3 r-schouder, U: B3 rug, R: B4 rug, P: A4 l-schouder, I: B1 buik, J: A1 l-schouder, L: B2 l-schouder"],
+ ["Hoe heet vuurwerk dat vooral mooi is om naar te kijken, zoals fonteinen en cakes?","SIERWERK","S: B2 rug, I: A3 buik, E: B3 buik, R: B4 rug, W: A2 r-schouder, E: A4 buik, R: A1 buik, K: B1 rug"],
+ ["Wat roep je als je om twaalf uur de glazen tegen elkaar tikt?","PROOST","P: A4 l-schouder, R: A1 buik, O: B4 buik, O: A3 rug, S: B2 rug, T: B1 r-schouder"],
+ ["Welke feestversiering hang je met plakband aan het plafond?","SLINGER","S: B2 rug, L: A4 rug, I: B1 buik, N: A2 rug, G: B3 l-schouder, E: A3 l-schouder, R: A1 buik"],
+ ["Wat wens je elkaar naast een goede gezondheid vaak ook?","GELUK","G: B3 l-schouder, E: A4 buik, L: B2 l-schouder, U: A3 r-schouder, K: B1 rug"],
+ ["Een jaar dat net begonnen is, is een … jaar.","NIEUW","N: B1 l-schouder, I: A3 buik, E: B3 buik, U: A4 r-schouder, W: A2 r-schouder"],
+ ["Wat doen duizenden mensen op 1 januari in de Noordzee bij Scheveningen?","DUIKEN","D: B2 buik, U: B3 rug, I: A3 buik, K: B1 rug, E: A4 buik, N: A2 rug"],
+ ["Waar blaas je op om middernacht lawaai te maken?","TOETER","T: B1 r-schouder, O: A3 rug, E: B3 buik, T: A1 rug, E: A4 buik, R: B4 rug",1],
+ ["Welk klein knalvuurwerk koop je per pakje? Meervoud.","ROTJES","R: B4 rug, O: A3 rug, T: B1 r-schouder, J: A1 l-schouder, E: A4 buik, S: B2 rug",1]
+];
+// volgorde: uitleg, letters, dan solo A/B om en om, dan samen
+const STEPS = [{k:"uitleg"},{k:"letters"}];
+for (let i = 0; i < 8; i++){ STEPS.push({k:"q", set:"A", i}); STEPS.push({k:"q", set:"B", i}); }
+STEPS.push({k:"samenuitleg"});
+for (let i = 0; i < 8; i++) STEPS.push({k:"q", set:"S", i});
+for (const set of ["A","B","S"]) for (const i of [8,9]) STEPS.push({k:"q", set, i, res:1});
+const Qs = { A, B, S:SAMEN };
+const label = s => s.k === "uitleg" ? "Spelregels" : s.k === "letters" ? "Letters per persoon" : s.k === "samenuitleg" ? "Ronde 2: samen spellen"
+  : (s.set === "S" ? "Samen" : "Solo team " + s.set) + " " + (s.res ? "reserve " + (s.i - 7) : s.i + 1);
+
+let cur = 0, t0 = null, t1 = null, shown = false;
+// in de quiz: de regie (#quizmaster) en de tv delen dezelfde stand
+const QM = location.hash === "#quizmaster";
+let vdoc = null, lastV = "";
+function pubView(){ if (!vdoc) return; const v = JSON.stringify({ cur, t0, t1, shown }); if (v === lastV) return; lastV = v; vdoc.set({ v }).catch(() => { lastV = ""; }); }
+let teams = [], scores = { rounds:{} }, db = null;
+const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+cur = Math.min(STEPS.length - 1, store.get("letter-cur:" + QDB.room) | 0);
+
+$("jump").innerHTML = STEPS.map((s,i) => `<option value="${i}">${esc(label(s))}</option>`).join("");
+
+function elapsed(){ return t0 == null ? 0 : ((t1 ?? Date.now()) - t0) / 1000; }
+function ptsFor(sec, samen){ const p = samen ? [5,3,2] : [3,2,1]; return sec <= 15 ? p[0] : sec <= 30 ? p[1] : sec <= 60 ? p[2] : 0; }
+function key(s){ return s.set + (s.i + 1); }
+
+function render(){
+  const s = STEPS[cur];
+  store.set("letter-cur:" + QDB.room, cur);
+  $("jump").value = cur;
+  $("sub").textContent = label(s);
+  const q = s.k === "q";
+  for (const id of ["bAns"]) $(id).classList.toggle("hide", !q);
+  let h = "";
+  if (s.k === "uitleg") h = `<div id="rules"><ul>
+    <li>Spel het antwoord door naast elkaar te gaan staan; ieder laat <b>één letter</b> zien.</li>
+    <li>Elke speler draagt vier letters: buik, rug, linker- en rechterschouder (zijwaarts staan).</li>
+    <li>Het woord moet voor de quizmaster van links naar rechts te lezen zijn. Pas als iedereen stilstaat, telt het.</li>
+    <li>Per team is één speler <b>blind</b>, één <b>doof</b> en één <b>stom</b>. Na elke vraag wisselen.</li>
+    <li>Oneven teams hebben letters A, even teams letters B.</li></ul>
+    <div><h2 style="font-size:clamp(22px,2.4vw,36px);margin-bottom:.4em">Punten</h2>
+    <table><tr><th></th><th>Punten</th></tr><tr><td>Solo goed</td><td>3</td></tr><tr><td>Samen goed</td><td>5</td></tr></table></div></div>`;
+  else if (s.k === "letters") h = `<table><tr><th>Speler</th><th>Buik</th><th>Rug</th><th>Links</th><th>Rechts</th></tr>`
+    + Object.entries(LET).map(([p,l]) => `<tr class="${p[0] === "B" ? "b" : ""}"><td>${p}</td>${[...l].map(c => `<td class="l">${c}</td>`).join("")}</tr>`).join("") + `</table>`;
+  else if (s.k === "samenuitleg") h = `<div class="big" style="font-size:clamp(34px,5vw,80px);max-width:18ch">Team A en team B spellen samen één woord</div>
+    <p style="font-size:clamp(18px,2vw,30px);max-width:40ch" class="mute">Antwoorden van 5 tot 8 letters. Overleg is nodig: de letters zitten verdeeld over beide teams.</p>`;
+  else {
+    const [qq, ans, how] = Qs[s.set][s.i];
+    const samen = s.set === "S";
+    h = `<span id="who" class="${s.set === "B" ? "b" : samen ? "s" : ""}">${samen ? "Samen · " + ans.length + " letters" : "Team " + s.set}</span>
+      <div id="q">${esc(qq)}</div>
+      <div id="row"><div hidden><div id="clock">0,0</div><div id="band" class="mute"></div></div>
+      <div id="ansWrap">${shown ? `<div id="ans">${[...ans].map((c,i) => `<span style="animation-delay:${i*0.07}s">${c}</span>`).join("")}</div><div id="how" class="mute">${esc(how)}</div>` : ""}</div></div>
+      ${teamButtons(s)}`;
+  }
+  $("main").innerHTML = h;
+  tick(); pubView();
+}
+function teamButtons(s){
+  if (!teams.length) return "";
+  const r = scores.rounds?.[key(s)]?.pts || {};
+  const list = s.set === "S" ? teams : teams.filter((t,i) => (i % 2 === 0) === (s.set === "A"));
+  if (!list.length) return "";
+  return `<div><p class="mute" style="margin:0 0 8px">Geef punten aan het team dat het goed spelde:</p><div id="teams">` + list.map(t => {
+    const got = r[t.id];
+    return `<button data-t="${esc(t.id)}" aria-pressed="${got ? "true" : "false"}"><i style="background:${esc(t.color)}"></i>Team ${t.n} · ${esc(t.name)}${got ? ` <b>+${got.p}</b>` : ""}</button>`;
+  }).join("") + `<button data-t="" title="Wis de punten van deze vraag">Wis</button></div></div>`;
+}
+function tick(){
+  const c = $("clock"); if (!c) return;
+  const sec = elapsed(), s = STEPS[cur];
+  c.textContent = sec.toFixed(1).replace(".", ",");
+  const p = ptsFor(sec, s.set === "S");
+  $("band").textContent = t0 == null ? "Druk op spatie om de tijd te starten" : (t1 ? "Gestopt · " : "") + p + (p === 1 ? " punt" : " punten");
+  $("bClock").textContent = t0 == null ? "Start tijd (spatie)" : t1 ? "Verder (spatie)" : "Stop tijd (spatie)";
+}
+setInterval(() => { if (t0 != null && t1 == null) tick(); }, 100);
+
+function go(d){ cur = Math.max(0, Math.min(STEPS.length - 1, cur + d)); t0 = t1 = null; shown = false; render(); }
+function clock(){
+  if (STEPS[cur].k !== "q") return;
+  if (t0 == null) t0 = Date.now();
+  else if (t1 == null) t1 = Date.now();
+  else { t0 += Date.now() - t1; t1 = null; }
+  tick(); pubView();
+}
+$("bPrev").onclick = () => go(-1);
+$("bNext").onclick = () => go(1);
+$("jump").onchange = () => { cur = +$("jump").value; t0 = t1 = null; shown = false; render(); };
+$("bClock").onclick = clock;
+$("bReset").onclick = () => { t0 = t1 = null; tick(); pubView(); };
+$("bAns").onclick = () => { shown = !shown; render(); };
+$("bHide").onclick = () => { $("ctrl").classList.add("off"); $("bShow").classList.remove("hide"); };
+$("bShow").onclick = () => { $("ctrl").classList.remove("off"); $("bShow").classList.add("hide"); };
+$("main").addEventListener("click", e => {
+  const b = e.target.closest("[data-t]"); if (!b || !db) return;
+  const s = STEPS[cur], k = key(s), rounds = JSON.parse(JSON.stringify(scores.rounds || {}));
+  const pts = rounds[k]?.pts || {};
+  if (!b.dataset.t) delete rounds[k];
+  else {
+    if (pts[b.dataset.t]) delete pts[b.dataset.t];
+    else pts[b.dataset.t] = { p: s.set === "S" ? 5 : 3 };
+    rounds[k] = { pts };
+  }
+  scores = { rounds }; render();
+  db.doc("game/scores").set({ rounds }).catch(e => $("msg").textContent = "Opslaan mislukt: " + e.message);
+});
+addEventListener("keydown", e => {
+  if (e.target.closest("select,input")) return;
+  if (e.key === " "){ e.preventDefault(); }
+  else if (e.key === "Enter"){ e.preventDefault(); if (STEPS[cur].k === "q"){ shown = !shown; render(); } }
+  else if (e.key === "ArrowRight") go(1);
+  else if (e.key === "ArrowLeft") go(-1);
+  else if (e.key === "h" || e.key === "H") ($("ctrl").classList.contains("off") ? $("bShow") : $("bHide")).click();
+});
+if (QDB.room && !QM){ $("ctrl").classList.add("off"); $("bShow").classList.remove("hide"); } // tv: bediening zit op de regiepagina
+if (QM) $("bHide").remove();
+render();
+if (QDB.room) QDB.open("letter").then(d => {
+  db = d;
+  db.collection("teams").onSnapshot(s => {
+    teams = s.docs.map(x => ({ id:x.id, ...x.data() })).sort((a,b) => (a.at||0) - (b.at||0)).map((t,i) => ({ id:t.id, name:String(t.name || "Team"), color:/^#[0-9a-f]{6}$/i.test(t.color) ? t.color : "#fff", n:i+1 }));
+    render();
+  });
+  const vd = db.doc("game/view");
+  vd.onSnapshot(s => {
+    const v = s.exists ? s.data()?.v : null;
+    if (!vdoc){ vdoc = vd; if (!v){ pubView(); return; } }
+    if (!v || v === lastV) return;
+    let o; try { o = JSON.parse(v); } catch { return; }
+    lastV = v; cur = Math.min(STEPS.length - 1, Math.max(0, o.cur | 0)); t0 = o.t0 ?? null; t1 = o.t1 ?? null; shown = !!o.shown; render();
+  });
+  db.doc("game/scores").onSnapshot(s => { scores = s.exists ? { rounds:{}, ...s.data() } : { rounds:{} }; render(); });
+}).catch(() => {});
+}
+</script>
+<script src="../feest.js?v=6"></script>
+</body>
+</html>

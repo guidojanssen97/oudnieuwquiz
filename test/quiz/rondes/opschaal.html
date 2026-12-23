@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Op schaal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#13294b;--bg2:#0c1c36;--ink:#fff7ea;--land:#f4ead5;--mute:#c8d3e8;--acc:#ffb703;--sky:#7cc6fe;--line:rgba(255,247,234,.18)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:transparent;cursor:pointer;font-weight:600}
+button:hover{border-color:var(--ink)}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--bg2)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+select{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);padding:0 12px}
+.hide{display:none!important}
+.mute{color:var(--mute)}
+svg.scene{display:block;width:100%;height:100%}
+.obj{fill:var(--land);color:var(--land)}
+.obj .cut{fill:var(--bg)}
+.objB{fill:var(--acc);color:var(--acc)}
+.objB .cut{fill:var(--bg)}
+.ground{stroke:var(--line);stroke-width:2;vector-effect:non-scaling-stroke}
+.lbl{fill:var(--ink);font:800 16px Archivo,sans-serif}
+.guess line{stroke-width:3;vector-effect:non-scaling-stroke;stroke-dasharray:6 5}
+
+/* tv */
+#tv{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,24vw);grid-template-rows:auto minmax(0,1fr) auto;height:100vh}
+#tvHead{grid-column:1/-1;display:flex;align-items:baseline;gap:24px;padding:22px 32px 6px;flex-wrap:wrap}
+#tv.clean:not(.host) #tvHead{padding-top:46px}
+#tvHead h1{font-size:clamp(28px,3.4vw,52px)}
+#tvSub{font-size:clamp(18px,1.8vw,28px);color:var(--sky);font-weight:800}
+#timer{margin-left:auto;font-family:"Archivo Black",sans-serif;font-size:clamp(30px,3.4vw,54px);color:var(--acc)}
+#stage{position:relative;padding:10px 32px 20px;min-height:0;display:flex;flex-direction:column}
+#scene{flex:1;min-height:0}
+#idle{flex:1;display:grid;place-items:center;text-align:center}
+#idle .big{font-size:clamp(48px,7vw,120px)}
+#side{background:var(--bg2);padding:20px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+#side h2{font-size:22px}
+.trow{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-weight:700;font-size:clamp(15px,1.2vw,20px)}
+.trow i{width:12px;height:12px;border-radius:50%}
+.trow .st{color:var(--mute);font-weight:600;font-size:.85em}
+.trow .gain{color:var(--acc)}
+#ctrl{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 24px 16px;background:var(--bg2);border-top:1px solid var(--line)}
+#ctrl .sep{flex:1}
+#tv.clean #ctrl{display:none}
+#bShow{position:fixed;right:10px;bottom:10px;min-height:36px;padding:0 12px;font-size:13px;opacity:.25;display:none}
+#tv.clean:not(.host) #bShow{display:none}
+#bShow:hover{opacity:1}
+
+/* telefoon */
+#ph{display:flex;flex-direction:column;min-height:100vh;padding:14px 16px 18px;gap:12px}
+#ph header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#ph header h1{font-size:20px}
+#phTeam{font-weight:800}
+#phScene{flex:1;min-height:260px;background:var(--bg2);border-radius:18px;padding:10px}
+#phScene{touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize}
+#phRes{flex:1.4;min-height:240px;background:var(--bg2);border-radius:18px;padding:10px}
+.mine{stroke-width:2.5;vector-effect:non-scaling-stroke}.mine *{vector-effect:non-scaling-stroke}
+#phScene,#phRes{position:relative}#phScene svg,#phRes svg{position:absolute;left:10px;top:10px;width:calc(100% - 20px);height:calc(100% - 20px)}
+.mine .cut{fill:none;stroke:none}
+.cap{fill:var(--mute);font:800 15px Archivo,sans-serif}
+#phWait.withres{flex:0 0 auto;padding-top:8px}
+.wait{flex:1;display:grid;place-items:center;text-align:center}
+.wait .big{font-size:clamp(28px,8vw,40px)}
+</style>
+</head>
+<body>
+
+<div id="tv" class="hide">
+  <div id="tvHead"><h1 id="tvTitle">Op schaal</h1><span id="tvSub"></span><span id="timer"></span></div>
+  <div id="stage">
+    <div id="idle"><div><div class="big">Op schaal</div><p class="mute" style="font-size:22px;max-width:36ch;margin:12px auto 0">Twee dingen, even groot getekend. Hoeveel keer zo hoog is het oranje ding echt? Schuif het op je telefoon naar de juiste grootte.</p></div></div>
+    <svg id="scene" class="scene hide" preserveAspectRatio="xMidYMax meet"></svg>
+    <p id="src" class="mute" style="margin:6px 0 0;font-size:14px"></p>
+  </div>
+  <aside id="side"><div><h2>Teams</h2></div><div id="teams"></div><p id="msg" class="mute"></p></aside>
+  <div id="ctrl">
+    <select id="pick" aria-label="Vraag kiezen"></select>
+    <label hidden>Tijd <select id="dur"><option value="0" selected>geen</option></select></label>
+    <button class="pri" id="bStart">Start vraag</button>
+    <button id="bStop">Stop invoer</button>
+    <button class="pri" id="bReveal">Onthul</button>
+    <span class="sep"></span>
+    <button id="bReset">Ronde wissen</button>
+    <button id="bHide">Verberg (H)</button>
+  </div>
+  <button id="bShow">bediening</button>
+</div>
+
+<div id="ph" class="hide">
+  <header><h1>Op schaal</h1><span id="phTeam"></span></header>
+  <div id="phWait" class="wait"><div><div class="big" id="waitBig">Verbinden…</div><p class="mute" id="waitSmall"></p></div></div>
+  <div id="phRes" class="hide"><svg id="phResSvg" class="scene" preserveAspectRatio="xMidYMax meet"></svg></div>
+  <div id="phPlay" class="hide" style="display:flex;flex-direction:column;gap:12px;flex:1">
+    <p style="margin:0;font-weight:700" id="phQ"></p>
+    <div id="phScene"><svg id="phSvg" class="scene" preserveAspectRatio="xMidYMax meet"></svg></div>
+    <button class="pri" id="bSend" style="min-height:56px;font-size:19px">Verstuur</button>
+    <p class="mute" id="sendNote" style="text-align:center;margin:0">Je kunt het aanpassen tot de quizmaster de invoer stopt.</p>
+  </div>
+  <p id="phErr" class="mute" style="text-align:center;margin:0"></p>
+</div>
+
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js?v=3"></script>
+<script>
+{
+// ---------- silhouetten: viewBox-hoogte = echte hoogte van de omhullende ----------
+// w/h: breedte en hoogte van de tekening; m: echte hoogte in meter; d: tekening (vulkleur via de groep)
+const O = {
+  mens:{ n:"een volwassene", m:1.75, w:40, h:100, d:`<circle cx="20" cy="8" r="8"/><path d="M11 18h18q5 0 5 5v29h-4v-25h-1v73h-8v-41h-2v41h-8v-73h-1v25h-4v-29q0-5 5-5z"/>` },
+  giraf:{ n:"een giraf", m:5.5, w:80, h:100, d:`<path d="M6 50Q6 42 14 41L40 36L55 11Q57 6 62 6L67 7L77 12Q80 14 78 17L71 18L65 17L52 44Q55 54 50 60L49 100H45L44 66H38L37 100H33L32 64H18L17 100H13L12 64Q10 64 9 62L9 100H5L5 58Q4 54 6 50Z"/><path d="M59 7L58 1H60.6L61 7ZM63.5 7L63.6 1.5H66L65.8 7.5ZM67 9L73 5L70.5 10Z"/><path d="M7 46Q1 56 2 66L3.6 66Q3.2 56 8.5 48Z"/><circle cx="2.8" cy="68" r="2"/><path class="cut" d="M14 45l5-1 2 4-4 3-4-2zM24 43l6-1 1 5-5 2-3-3zM34 41l5 0 1 5-4 2-3-3zM15 54l5-1 2 4-5 2zM26 52l5 0 1 4-4 2-3-2zM37 50l5-1 1 4-4 3-3-2zM44 37l4-2 1 4-4 2zM49 28l3-2 1 4-3 1zM53 20l3-2 1 3-3 2z"/>` },
+  dom:{ n:"de Domtoren", m:112, w:30, h:112, d:`<path d="M3 112V52H5V32H8V30H9V14H12L15 0L18 14H21V30H22V32H25V52H27V112Z"/><path class="cut" d="M8 60h4v14h-4zM18 60h4v14h-4zM12 38h2v8h-2zM16 38h2v8h-2zM13 100h4v12h-4z"/>` },
+  eiffel:{ n:"de Eiffeltoren", m:330, w:125, h:330, d:`<path d="M0 330Q28 262 38 212H87Q97 262 125 330H101Q62.5 262 24 330Z"/><path d="M28 212H97V202H28Z"/><path d="M38 202Q50 162 53 132H72Q75 162 87 202ZM48 202Q62.5 172 77 202Z" fill-rule="evenodd"/><path d="M47 132H78V124H47Z"/><path d="M55 124Q60 70 61 32H64Q65 70 70 124Z"/><path d="M58.5 32H66.5V25H58.5ZM61.8 25V0H63.2V25Z"/>` },
+  tennis:{ n:"een tennisbal", m:0.067, w:100, h:100, d:`<circle cx="50" cy="50" r="50"/><path class="cut" d="M18 12q30 38 0 76l5 4q33-42 0-84zM82 12q-30 38 0 76l-5 4q-33-42 0-84z"/>` },
+  voetbal:{ n:"een voetbal", m:0.22, w:100, h:100, d:`<circle cx="50" cy="50" r="50"/><path class="cut" d="M50 34l15 11-6 18H41l-6-18zM50 3l9 6v8l-9 5-9-5V9zM10 30l10-2 6 7-3 10-10 2-6-6zM90 30l-10-2-6 7 3 10 10 2 6-6zM28 88l3-10 10-2 6 8-2 9-10 1zM72 88l-3-10-10-2-6 8 2 9 10 1z"/>` },
+  bigben:{ n:"de Big Ben", m:96, w:18, h:96, d:`<path d="M2.5 96V34H15.5V96Z"/><path d="M1 34V14H17V34Z"/><path d="M2.5 14V10H15.5V14Z"/><path d="M3 10L9 0L15 10Z"/><path d="M0.6 14L1.4 9L2.2 14ZM15.8 14L16.6 9L17.4 14Z"/><circle class="cut" cx="9" cy="23" r="5.6"/><circle cx="9" cy="23" r="4.4"/><path class="cut" d="M8.6 19.5h.8v3.9h-.8zM9 22.6l2.6 1.4-.4.7-2.6-1.4zM5 40h2v8h-2zM11 40h2v8h-2zM5 54h2v8h-2zM11 54h2v8h-2zM5 68h2v8h-2zM11 68h2v8h-2zM7.5 86h3v10h-3z"/>` },
+  burj:{ n:"de Burj Khalifa", m:828, w:90, h:828, d:`<path d="M0 828V770H7V700H13V625H19V550H25V470H31V390H35V310H39V230H42V160H44L45 0L46 160H48V230H51V310H55V390H59V470H65V550H71V625H77V700H83V770H90V828Z"/>` },
+  bus:{ n:"een dubbeldekker", m:4.4, w:84, h:44, d:`<path d="M4 0H80Q84 0 84 4V38H0V4Q0 0 4 0Z"/><circle cx="16" cy="38" r="6"/><circle cx="68" cy="38" r="6"/><path class="cut" d="M6 5h12v9H6zM21 5h12v9H21zM36 5h12v9H36zM51 5h12v9H51zM66 5h12v9H66zM6 20h10v9H6zM19 20h10v9H19zM34 20h10v9H34zM49 20h10v9H49zM64 20h14v9H64z"/><circle class="cut" cx="16" cy="38" r="2.5"/><circle class="cut" cx="68" cy="38" r="2.5"/>` },
+  boeing:{ n:"een Boeing 747", m:19.4, w:706, h:194, d:`<path d="M12 150Q0 140 6 122Q16 98 62 94Q92 62 152 58H232Q264 60 284 92L600 94L650 10Q655 4 664 4H700L690 94L706 102V120L622 140L600 156H44Q22 156 12 150Z"/><path class="cut" d="M90 78h14v8h-14zM112 72h12v8h-12zM132 68h12v8h-12zM152 66h12v8h-12zM172 66h12v8h-12zM192 66h12v8h-12zM40 106l22-8h8l-6 10zM70 100h12v9h-12zM92 100h12v9h-12zM114 100h12v9h-12zM136 100h12v9h-12zM158 100h12v9h-12zM180 100h12v9h-12zM202 100h12v9h-12zM224 100h12v9h-12zM246 100h12v9h-12zM268 100h12v9h-12zM290 100h12v9h-12zM312 100h12v9h-12zM334 100h12v9h-12zM356 100h12v9h-12zM378 100h12v9h-12zM400 100h12v9h-12zM422 100h12v9h-12zM444 100h12v9h-12zM466 100h12v9h-12zM488 100h12v9h-12zM510 100h12v9h-12zM532 100h12v9h-12zM554 100h12v9h-12zM576 100h12v9h-12z"/><path d="M250 158h110q12 0 12 11t-12 11H250q-12 0-12-11t12-11zM400 158h90q10 0 10 9t-10 9H400q-10 0-10-9t10-9z"/><path d="M96 156h6v26h-6zM330 156h8v26h-8zM420 156h8v26h-8z"/><circle cx="99" cy="186" r="8"/><circle cx="334" cy="186" r="8"/><circle cx="424" cy="186" r="8"/>` },
+  pisa:{ n:"de Toren van Pisa", m:56, w:22, h:56, d:`<path d="M0 56H16L19.6 10H19L19.6 3L18.4 0H9.4L8 3L8.6 10H8Z"/><path class="cut" d="M.6 48.5h15.5v.8H.7zM1.3 40h15.5v.8H1.4zM2 31.5h15.5v.8H2.1zM2.7 23h15.5v.8H2.8zM3.4 14.5h15.5v.8H3.5z"/>` },
+  saturn:{ n:"een Saturnus V-raket", m:110.6, w:20, h:221, d:`<path d="M3 221L3 205V100L5 92V60L6 52L8 40V22H9.5V0H10.5V22H12V40L14 52L15 60V92L17 100V205L17 221Z"/><path d="M0 221L3 196V221ZM20 221L17 196V221Z"/><path class="cut" d="M3 150h14v1.5H3zM5 92h10v1.2H5zM6 60h8v1H6zM3 120h7v14H3zM10 106h7v14h-7zM3 175h7v14H3zM10 161h7v14h-7z"/>` },
+  everest:{ n:"de Mount Everest", m:8849, w:24000, h:8849, d:`<path d="M0 8849L3000 6800L4200 7200L6500 4800L7600 5300L10200 1800L11000 2100L12000 0L12900 1300L13600 1000L15500 3600L16800 3300L19500 6200L21000 5900L24000 8849Z"/><path class="cut" d="M9600 2700L10600 3200L11400 2700L12100 3400L12900 2800L13700 3300L14600 2900L14700 3150L13700 3600L12900 3100L12100 3700L11400 3000L10600 3500L9500 2950Z"/>` },
+  euro:{ n:"een 2-euromunt", m:0.02575, w:100, h:100, d:`<circle cx="50" cy="50" r="50"/><circle class="cut" cx="50" cy="50" r="36"/><circle cx="50" cy="50" r="33"/><text class="cut" x="50" y="67" text-anchor="middle" font-size="48" font-weight="900" font-family="Archivo,sans-serif">2</text>` },
+  fles:{ n:"een fles champagne", m:0.30, w:30, h:100, d:`<path d="M3 100V45Q3 32 11 25V8H10V0H20V8H19V25Q27 32 27 45V100Z"/><path class="cut" d="M5 55h20v22H5z"/>` },
+  euromast:{ n:"de Euromast", m:185, w:40, h:185, d:`<path d="M15 185L17 170V96H2V86L8 80H18.5V20H19.5V0H20.5V20H21.5V80H32L38 86V96H23V170L25 185Z"/><path class="cut" d="M4 88h32v4H4z"/>` },
+  atomium:{ n:"het Atomium", m:102, w:90, h:102, d:`<g stroke="currentColor" stroke-width="4"><path d="M45 9L15.6 37M45 9L74.4 37M45 9L45 37M15.6 37L15.6 65M15.6 37L45 65M74.4 37L74.4 65M74.4 37L45 65M45 37L15.6 65M45 37L74.4 65M15.6 65L45 93M74.4 65L45 93M45 65L45 93M45 9L45 93M15.6 37L74.4 65M74.4 37L15.6 65"/></g><circle cx="45" cy="9" r="9"/><circle cx="15.6" cy="37" r="9"/><circle cx="74.4" cy="37" r="9"/><circle cx="45" cy="37" r="9"/><circle cx="45" cy="51" r="9"/><circle cx="15.6" cy="65" r="9"/><circle cx="74.4" cy="65" r="9"/><circle cx="45" cy="65" r="9"/><circle cx="45" cy="93" r="9"/>` }
+};
+// vragen: a = referentie (crème), b = het ding dat teams op schaal zetten (oranje)
+const Q = [
+  { a:"mens", b:"giraf", bron:"giraf tot ongeveer 5,5 m, mens 1,75 m" },
+  { a:"tennis", b:"voetbal", bron:"tennisbal 6,7 cm, voetbal (maat 5) 22 cm" },
+  { a:"dom", b:"eiffel", bron:"Domtoren 112 m, Eiffeltoren 330 m met antenne" },
+  { a:"bus", b:"boeing", bron:"Londense dubbeldekker 4,4 m, Boeing 747-400 19,4 m hoog" },
+  { a:"pisa", b:"saturn", bron:"Toren van Pisa 56 m, Saturnus V 110,6 m" },
+  { a:"euro", b:"fles", bron:"2-euromunt 25,75 mm, champagnefles 75 cl ongeveer 30 cm" },
+  { a:"atomium", b:"dom", bron:"Atomium 102 m, Domtoren 112 m" },
+  { a:"euromast", b:"eiffel", bron:"Euromast 185 m, Eiffeltoren 330 m" },
+  { a:"bigben", b:"burj", bron:"Big Ben (Elizabeth Tower) 96 m, Burj Khalifa 828 m" },
+  { a:"burj", b:"everest", bron:"Burj Khalifa 828 m, Mount Everest 8.849 m boven zeeniveau (vanaf de voet getekend)" }
+];
+const truth = q => O[q.b].m / O[q.a].m;
+const COLORS = ["#ff6b4a","#7cc6fe","#ffd23f","#6ee7a8","#c792ff","#ff8fc7","#ffffff","#ff9f1c","#2ec4b6","#b5e48c","#a0a0ff","#f15bb5"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff";
+const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const fmt = g => g >= 1 ? (g < 10 ? g.toFixed(1) : Math.round(g)).toString().replace(".", ",") + " keer zo hoog" : "1/" + (1/g < 10 ? (1/g).toFixed(1) : Math.round(1/g)).toString().replace(".", ",") + " van de hoogte";
+const ptsFor = (g, t) => Math.round(10 * Math.max(0, 1 - Math.abs(Math.log2(g / t)) / 2));
+
+// scène: a links op hoogte 1, b rechts op hoogte g; extra: lijnen van gokken
+function scene(q, g, guesses = [], handle = false){
+  const A = O[q.a], B = O[q.b];
+  const wa = A.w / A.h, wb = B.w / B.h * g;
+  const H = Math.max(1, g, ...guesses.map(x => x.g)) * 1.08, gap = Math.max(0.25, H * 0.12);
+  const W = wa + gap + Math.max(wb, H * 0.25);
+  const lab = H * 0.055;
+  let s = `<line class="ground" x1="${-gap}" y1="0" x2="${W + gap}" y2="0"/>`;
+  s += `<g class="obj" transform="translate(0 ${-1}) scale(${1 / A.h})">${A.d}</g>`;
+  s += `<g class="objB" transform="translate(${wa + gap} ${-g}) scale(${g / B.h})">${B.d}</g>`;
+  for (const x of guesses) s += `<g class="guess"><line x1="${wa + gap * 0.5}" x2="${W + gap * 0.6}" y1="${-x.g}" y2="${-x.g}" stroke="${x.c}"/><text class="lbl" x="${W + gap * 0.65}" y="${-x.g + lab * 0.35}" fill="${x.c}" style="font-size:${lab}px">${esc(x.n)}</text></g>`;
+  if (handle){ const hx = wa + gap + wb / 2, hr = H * 0.06; s += `<g class="handle"><circle cx="${hx}" cy="${-g}" r="${hr}" fill="var(--acc)" stroke="var(--bg2)" stroke-width="${hr*0.25}"/><path d="M${hx} ${-g - hr*0.6}l${-hr*0.4} ${hr*0.45}h${hr*0.8}zM${hx} ${-g + hr*0.6}l${-hr*0.4} ${-hr*0.45}h${hr*0.8}z" fill="var(--bg2)"/></g>`; }
+  const extraR = guesses.length ? W * 0.35 : 0;
+  return { vb: `${-gap} ${-H} ${W + gap * 2 + extraR} ${H + lab * 0.4}`, inner: s };
+}
+const GMIN = 1/20, GMAX = 20, clampG = x => Math.min(GMAX, Math.max(GMIN, x));
+// onthulling op de telefoon: referentie, het echte ding en jullie gok (als omtrek in jullie grootte)
+function resultScene(q, t, mine, color){
+  const A = O[q.a], B = O[q.b], wa = A.w / A.h, wt = B.w / B.h * t, wm = mine ? B.w / B.h * mine : 0;
+  const H = Math.max(1, t, mine || 0) * 1.08, gap = Math.max(0.25, H * 0.1), lab = H * 0.06;
+  const xt = wa + gap, xm = xt; // gok over het echte ding heen, links uitgelijnd
+  const R = Math.max(xt + wt, xm + wm);
+  let s = `<line class="ground" x1="${-gap}" y1="0" x2="${R + gap}" y2="0"/>`;
+  s += `<g class="obj" transform="translate(0 -1) scale(${1 / A.h})">${A.d}</g>`;
+  s += `<g class="objB" transform="translate(${xt} ${-t}) scale(${t / B.h})">${B.d}</g>`;
+  s += `<text class="cap" x="${xt}" y="${lab * 1.1}" style="font-size:${lab}px"><tspan style="fill:var(--acc)">■ echt</tspan>${mine ? `<tspan dx="${lab*0.8}" style="fill:${color}">▢ jullie</tspan>` : ""}</text>`;
+  if (mine){
+    s += `<g class="mine" transform="translate(${xm} ${-mine}) scale(${mine / B.h})" stroke="${color}" style="fill:${color};fill-opacity:.35">${B.d}</g>`;
+  }
+  return { vb: `${-gap} ${-H} ${Math.max(R, xt + lab * 9) + gap * 2} ${H + lab * 1.5}`, inner: s };
+}
+
+let db = null;
+let S = { qi:0, qn:0, phase:"idle", endsAt:null };
+let teams = {}, answers = {}, scores = { rounds:{} };
+const mode = location.hash === "#team" ? "team" : "tv";
+const host = location.hash === "#quizmaster";
+addEventListener("hashchange", () => location.reload());
+
+async function connect(){
+  const note = mode === "tv" ? $("msg") : $("phErr");
+  const t = setTimeout(() => { if (!db) note.textContent = "Nog geen verbinding met de quizserver."; }, 10000);
+  db = await QDB.open("opschaal").catch(() => null);
+  clearTimeout(t);
+  if (!db){ note.textContent = "Geen verbinding met de quizserver. Open de quiz via de QR-code op het scherm."; return; }
+  note.textContent = "";
+  db.doc("game/state").onSnapshot(s => { if (s.exists) S = { ...S, ...s.data() }; changed(); });
+  db.doc("game/scores").onSnapshot(s => { scores = s.exists ? { rounds:{}, ...s.data() } : { rounds:{} }; changed(); });
+  db.collection("teams").onSnapshot(s => { teams = {}; for (const d of s.docs) teams[d.id] = d.data(); changed(); });
+  db.collection("answers").onSnapshot(s => { answers = {}; for (const d of s.docs) answers[d.id] = d.data(); changed(); });
+}
+function changed(){ mode === "tv" ? renderTV() : renderTeam(); }
+async function write(fn, label){
+  try { await fn(); return true; }
+  catch (e) { (mode === "tv" ? $("msg") : $("phErr")).textContent = "Opslaan mislukt (" + label + "): " + (e?.message || e); return false; }
+}
+const teamList = () => Object.entries(teams).map(([id,t]) => ({ id, name:String(t.name || "Team"), color:okColor(t.color), at:t.at || 0 })).sort((a,b) => a.at - b.at);
+const curAnswers = () => Object.entries(answers).filter(([t,a]) => teams[t] && a && a.qn === S.qn && a.g > 0);
+function totals(){ const tot = {}; for (const r of Object.values(scores.rounds || {})) for (const [t,v] of Object.entries(r.pts || {})) tot[t] = (tot[t] || 0) + (+v.p || 0); return tot; }
+
+// ---------- tv ----------
+let anim = null, shownFor = "";
+function initTV(){
+  $("tv").classList.remove("hide");
+  if (!host) $("tv").classList.add("clean");
+  $("pick").innerHTML = Q.map((q,i) => `<option value="${i}">${i + 1}. ${esc(O[q.a].n)} → ${esc(O[q.b].n)}</option>`).join("");
+  $("bStart").onclick = () => {
+    const dur = +$("dur").value;
+    write(() => db.doc("game/state").set({ qi:+$("pick").value, qn:(S.qn|0) + 1, phase:"open", endsAt: dur ? Date.now() + dur*1000 + 1500 : null }), "vraag starten");
+  };
+  $("bStop").onclick = () => write(() => db.doc("game/state").update({ phase:"closed", endsAt:null }), "stoppen");
+  $("bReveal").onclick = reveal;
+  $("bHide").onclick = () => $("tv").classList.add("clean");
+  $("bShow").onclick = () => $("tv").classList.remove("clean");
+  let armed = 0;
+  $("bReset").onclick = () => {
+    if (!armed){ armed = 1; $("bReset").textContent = "Zeker? Klik nog eens"; setTimeout(() => { armed = 0; $("bReset").textContent = "Ronde wissen"; }, 4000); return; }
+    write(async () => { await db.doc("game/scores").set({ rounds:{} }); for (const t of Object.keys(answers)) await db.doc("answers/" + t).delete(); await db.doc("game/state").set({ qi:0, qn:(S.qn|0) + 1, phase:"idle", endsAt:null }); }, "wissen");
+  };
+  addEventListener("keydown", e => { if (e.key.toLowerCase() === "h" && !/INPUT|SELECT/.test(e.target.tagName)) $("tv").classList.toggle("clean"); });
+  setInterval(tick, 250);
+}
+async function reveal(){
+  const q = Q[S.qi]; if (!q) return;
+  const t = truth(q), pts = {};
+  for (const [id,a] of curAnswers()) pts[id] = { p:ptsFor(a.g, t), g:+a.g.toFixed(3) };
+  const rounds = { ...(scores.rounds || {}), ["q" + S.qn]: { qi:S.qi, pts } };
+  if (await write(() => db.doc("game/scores").set({ rounds }), "punten opslaan")) write(() => db.doc("game/state").update({ phase:"reveal", endsAt:null }), "onthullen");
+}
+function tick(){
+  if (mode === "tv"){
+    const left = S.phase === "open" && S.endsAt ? Math.max(0, Math.ceil((S.endsAt - Date.now()) / 1000)) : null;
+    $("timer").textContent = left == null ? "" : left;
+    if (left === 0 && S.phase === "open" && !tick.busy && (host || !document.hidden)){ tick.busy = true; write(() => db.doc("game/state").update({ phase:"closed", endsAt:null }), "tijd om").finally(() => tick.busy = false); }
+  } else {
+    const left = S.phase === "open" && S.endsAt ? Math.max(0, Math.ceil((S.endsAt - Date.now()) / 1000)) : null;
+    $("phTimerTxt") && ($("phTimerTxt").textContent = left == null ? "" : left + " s");
+  }
+}
+function renderTV(){
+  const q = Q[S.qi], tl = teamList(), tot = totals();
+  const live = S.phase !== "idle" && q;
+  $("idle").classList.toggle("hide", !!live); $("scene").classList.toggle("hide", !live);
+  $("pick").value = S.qi | 0;
+  $("bStop").disabled = S.phase !== "open"; $("bReveal").disabled = !(S.phase === "open" || S.phase === "closed");
+  $("bStart").textContent = S.phase === "idle" ? "Start vraag" : "Start gekozen vraag";
+  if (S.phase === "reveal" || S.phase === "closed") $("pick").value = Math.min(Q.length - 1, (S.qi | 0) + (S.phase === "reveal" ? 1 : 0));
+  const ans = curAnswers();
+  if (live){
+    $("tvTitle").textContent = `Hoe hoog is ${O[q.b].n} naast ${O[q.a].n}?`;
+    $("tvSub").textContent = S.phase === "reveal" ? fmt(truth(q)) : `${ans.length} van ${tl.length} teams hebben geantwoord`;
+    $("src").textContent = S.phase === "reveal" ? "Bron: " + q.bron : "Vraag " + ((S.qi|0) + 1) + " van " + Q.length;
+    const key = S.qn + "|" + S.phase;
+    if (key !== shownFor){
+      shownFor = key; cancelAnimationFrame(anim);
+      if (S.phase === "reveal"){
+        const t = truth(q), guesses = ans.map(([id,a]) => ({ g:a.g, c:okColor(teams[id].color), n:teams[id].name }));
+        const t0 = performance.now(), D = matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 1800;
+        const step = now => {
+          const k = D ? Math.min(1, (now - t0) / D) : 1, e = 1 - (1 - k) ** 3;
+          const g = Math.exp(Math.log(t) * e);
+          const sc = scene(q, g, k === 1 ? guesses : []);
+          $("scene").setAttribute("viewBox", sc.vb); $("scene").innerHTML = sc.inner;
+          if (k < 1) anim = requestAnimationFrame(step);
+        };
+        anim = requestAnimationFrame(step);
+      } else {
+        const sc = scene(q, 1); $("scene").setAttribute("viewBox", sc.vb); $("scene").innerHTML = sc.inner;
+      }
+    }
+  } else { $("tvTitle").textContent = "Op schaal"; $("tvSub").textContent = ""; $("src").textContent = ""; shownFor = ""; }
+  const round = scores.rounds?.["q" + S.qn];
+  const rows = tl.map(t => {
+    let st = "";
+    if (S.phase === "reveal" && round) st = round.pts?.[t.id] ? `<span class="gain">+${round.pts[t.id].p} · ${esc(fmt(round.pts[t.id].g).replace(" keer zo hoog","×").replace(" van de hoogte",""))}</span>` : `<span class="st">—</span>`;
+    else if (S.phase === "open" || S.phase === "closed") st = answers[t.id]?.qn === S.qn ? `<span class="st">✓ klaar</span>` : `<span class="st">schuift…</span>`;
+    return { t, st, sort: S.phase === "reveal" ? -(round?.pts?.[t.id]?.p ?? -1) : 0 };
+  }).sort((a,b) => a.sort - b.sort);
+  $("teams").innerHTML = rows.map(({t,st}) => `<div class="trow"><i style="background:${t.color}"></i><span>${esc(t.name)}</span>${st}<b>${tot[t.id] || 0}</b></div>`).join("") || `<p class="mute">Nog geen teams.</p>`;
+}
+
+// antwoord van een nepspeler (nepspelers.js)
+window.NEP = (id, qn) => S.qn !== qn ? undefined : { doc:{ qn, g:clampG(truth(Q[S.qi]) * Math.exp((Math.random() - .5) * (Math.random() < .4 ? .35 : 1.3))) } };
+// ---------- telefoon ----------
+let myId = null, g = 1, gFor = null;
+function initTeam(){
+  $("ph").classList.remove("hide");
+  myId = store.get(QDB.key("current"));
+  // groter of kleiner maken: omhoog/omlaag slepen, of knijpen met twee vingers
+  const sc = $("phScene"), pts = new Map();
+  let base = null;
+  const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  sc.addEventListener("pointerdown", e => { if (S.phase !== "open") return; sc.setPointerCapture?.(e.pointerId); pts.set(e.pointerId, { x:e.clientX, y:e.clientY }); base = { g, y:e.clientY, d: pts.size === 2 ? spread() : 0 }; e.preventDefault(); });
+  sc.addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId) || !base) return;
+    pts.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    const h = sc.clientHeight || 300;
+    g = clampG(pts.size >= 2 ? base.g * spread() / base.d : base.g * Math.exp((base.y - e.clientY) / (h * 0.35)));
+    drawPhone();
+  });
+  const up = e => { pts.delete(e.pointerId); base = pts.size ? { g, y:[...pts.values()][0].y, d:0 } : null; };
+  sc.addEventListener("pointerup", up); sc.addEventListener("pointercancel", up);
+  sc.addEventListener("wheel", e => { if (S.phase !== "open") return; e.preventDefault(); g = clampG(g * Math.exp(-e.deltaY / 400)); drawPhone(); }, { passive:false });
+  $("bSend").onclick = async () => {
+    if (!db || !teams[myId] || S.phase !== "open") return;
+    $("bSend").disabled = true;
+    const ok = await write(() => db.doc("answers/" + myId).set({ qn:S.qn, g, at:Date.now() }), "versturen");
+    $("bSend").disabled = false;
+    if (ok) $("sendNote").textContent = "Verstuurd! Je kunt het nog aanpassen tot de quizmaster de invoer stopt.";
+  };
+  setInterval(tick, 250);
+  renderTeam();
+}
+function drawPhone(){
+  const q = Q[S.qi]; if (!q) return;
+  const sc = scene(q, g, [], true); $("phSvg").setAttribute("viewBox", sc.vb); $("phSvg").innerHTML = sc.inner;
+}
+function renderTeam(){
+  const me = teams[myId];
+  $("phTeam").innerHTML = me ? `<span style="color:${okColor(me.color)}">●</span> ${esc(me.name)} <span id="phTimerTxt" style="color:var(--acc)"></span>` : "";
+  const wait = (big, small) => { $("phPlay").classList.add("hide"); $("phRes").classList.add("hide"); $("phWait").classList.remove("hide", "withres"); $("waitBig").textContent = big; $("waitSmall").textContent = small; };
+  if (!db) return wait("Verbinden…", "");
+  if (!me) return wait("Kijk naar het scherm", "Je team speelt deze ronde mee op een andere telefoon.");
+  const q = Q[S.qi];
+  if (S.phase === "open" && q){
+    $("phWait").classList.add("hide"); $("phRes").classList.add("hide"); $("phPlay").classList.remove("hide");
+    if (gFor !== S.qn){ gFor = S.qn; const a = answers[myId]; g = a && a.qn === S.qn ? a.g : 1; $("sendNote").textContent = "Je kunt het aanpassen tot de quizmaster de invoer stopt."; }
+    $("phQ").textContent = `Maak ${O[q.b].n} (oranje) even groot als in het echt, naast ${O[q.a].n}. Sleep omhoog of omlaag, of knijp met twee vingers.`;
+    drawPhone();
+  } else if (S.phase === "reveal" && q){
+    const r = scores.rounds?.["q" + S.qn]?.pts?.[myId];
+    const a = answers[myId], mine = r?.g ?? (a && a.qn === S.qn ? a.g : null);
+    wait(r ? "+" + r.p + (r.p === 1 ? " punt" : " punten") : "Geen antwoord", "");
+    $("phWait").classList.add("withres"); $("phRes").classList.remove("hide");
+    const rs = resultScene(q, truth(q), mine, okColor(me.color)); $("phResSvg").setAttribute("viewBox", rs.vb); $("phResSvg").innerHTML = rs.inner;
+  } else if (S.phase === "closed") wait("Invoer gesloten", "Kijk naar het scherm.");
+  else wait("Wacht op de volgende vraag", "Kijk naar het tv-scherm.");
+}
+
+try { mode === "tv" ? initTV() : initTeam(); } catch (e) { console.error(e); }
+connect();
+}
+</script>
+<script src="../feest.js?v=6"></script>
+</body>
+</html>

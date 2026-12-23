@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Test: oud en nieuw quiz met nepspelers</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#fff7ea;--red:#ff4d5e;--gold:#ffcf3f;--diep:#0b1630;--veld:#16284d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--diep);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr)}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px 14px}
+header p{margin:0;font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+button{font:800 15px/1.2 Archivo,sans-serif;min-height:44px;border:0;border-radius:12px;padding:8px 16px;background:var(--veld);color:var(--ink);cursor:pointer}
+button:disabled{opacity:.5}
+button.pri{background:var(--red);color:#1a0610}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,29vw,470px);gap:12px;padding:0 14px 14px}
+#links{display:grid;place-items:center;container-type:size}
+#beeld{position:relative;width:min(100cqw,177.77cqh);aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+#rechts{display:grid;grid-template-rows:auto minmax(0,1fr);position:relative;border-radius:12px;overflow:hidden;background:var(--veld)}
+#knop{padding:12px 14px;border-bottom:2px solid var(--diep)}#knop button{width:100%;min-height:52px}
+#vak{position:relative}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#eerst{position:absolute;inset:0;background:var(--veld);display:grid;align-content:center;gap:14px;padding:28px}
+#eerst h1,#klein h1{font:400 28px/1.1 "Archivo Black",sans-serif;margin:0}
+#eerst p,#klein p{margin:0}
+#klein{padding:28px;display:none;gap:14px;align-content:center}
+#beeld:fullscreen{border-radius:0;width:100vw;height:100vh;aspect-ratio:auto}
+@media(max-width:820px){header,main{display:none}body{grid-template-rows:1fr}#klein{display:grid}}
+</style>
+</head>
+<body>
+<header><p id="uitleg">Links is de tv, rechts bedien jij de quiz. Je telefoon is speler vier.</p><nav><button id="groot">Tv op volledig scherm</button><button id="nieuw">Test opnieuw beginnen</button></nav></header>
+<main>
+  <div id="links"><div id="beeld"><iframe id="tv" title="De tv" allow="autoplay; fullscreen"></iframe></div></div>
+  <div id="rechts"><div id="knop"><button class="pri" id="verder"></button></div><div id="vak"><iframe id="regie" title="De regie"></iframe></div>
+    <div id="eerst"><h1>Pak je telefoon</h1><p>Scan de QR-code op de tv, vul je naam in en meld je aan. Drie nepspelers doen al mee.</p><p>Zodra je binnen bent, verschijnt hier de bediening.</p></div></div>
+</main>
+<div id="klein"><h1>Open deze pagina op je computer</h1><p>Hier komen de tv en de bediening naast elkaar te staan. Je telefoon doet daarna mee via de QR-code op dat scherm.</p></div>
+<script>
+{
+const $ = id => document.getElementById(id), qs = new URLSearchParams(location.search);
+const code = () => { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; return "T" + [...crypto.getRandomValues(new Uint8Array(7))].map(x => A[x % A.length]).join(""); };
+let kamer = null; try { kamer = localStorage.getItem("quiz-test-kamer"); } catch {}
+const bewaar = () => { try { localStorage.setItem("quiz-test-kamer", kamer); } catch {} };
+if (!kamer){ kamer = code(); bewaar(); }
+if (innerWidth > 820) begin(); else addEventListener("resize", () => { if (innerWidth > 820 && !$("tv").src) begin(); });
+function begin(){
+  const u = "quiz/index.html?room=" + kamer + (qs.get("b") ? "&b=" + qs.get("b") : "") + (qs.get("mq") ? "&mq=" + encodeURIComponent(qs.get("mq")) : "");
+  $("tv").src = u + "&nep=3"; $("regie").src = u + "&v=regie";
+  // de bediening komt vrij zodra er een echte speler is, anders worden de teams zonder jou gemaakt
+  $("regie").onload = () => { const q = $("regie").contentWindow.QDB; if (!q) return; volg(q.db("")); q.db("").collection("players").onSnapshot(s => { $("eerst").hidden = s.docs.some(d => !d.data().nep); }); };
+}
+// de rode knop van de regie, hier altijd in beeld
+const rood = () => { try { return $("regie").contentDocument.querySelector('#regiePanel [data-a="next"]'); } catch { return null; } };
+let scherm = null, bordklaar = false; // tijdens het bord zou de rode knop de rest van de beurt overslaan
+const volg = db => { db.doc("quiz/state").onSnapshot(s => scherm = s.data()?.screen); db.doc("bord/game/prompt").onSnapshot(s => bordklaar = s.data()?.kind === "klaar"); };
+setInterval(() => { const b = rood(), bezig = scherm === "bord" && !bordklaar; $("verder").textContent = bezig ? "Het bord is bezig: bedien het hieronder" : b?.textContent || "Laden…"; $("verder").disabled = !b || b.disabled || bezig; }, 300);
+$("verder").onclick = () => rood()?.click();
+$("groot").onclick = () => $("beeld").requestFullscreen?.();
+let zeker = 0;
+$("nieuw").onclick = () => {
+  if (!zeker){ zeker = 1; $("nieuw").textContent = "Zeker? Klik nog eens"; setTimeout(() => { zeker = 0; $("nieuw").textContent = "Test opnieuw beginnen"; }, 4000); return; }
+  kamer = code(); bewaar(); location.reload();
+};
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Puzzelronde</title>
+<meta name="claude:search" content="Een puzzelronde in de stijl van een bekende Nederlandse tv-quiz: twaalf woorden op een bord van vier bij drie, die samen drie verbanden van vier woorden vormen. De quizmaster klikt op een woord zodra een verband geraden is, waarna de vier woorden gekleurd in een rij schuiven en het verband verschijnt. Met afteltimer, score, meerdere puzzels en een editor om eigen puzzels in te voeren. Donker studio-ontwerp voor op een tv-scherm.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#071f27;--bg2:#0d3440;--ink:#eef6f7;--mute:#9fc1c8;--tile:#f6f2e9;--tink:#0d2129;--c0:#ff6a1a;--c1:#2c9cff;--c2:#ff3d8b;--rest:#5b7980;--line:#1f4b57}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#11495a 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);padding:0 14px;font-weight:600}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.tile:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.pri{background:var(--c0);border-color:var(--c0);color:#1a0b02}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:14px max(3vw,16px)}
+h1{font:800 clamp(28px,4vw,46px)/1.05 Archivo,sans-serif;font-stretch:110%;margin:0;letter-spacing:-.01em}
+#pzname{color:var(--mute);font-weight:600}
+.nav{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:clamp(16px,2.5vw,32px);padding:4px max(3vw,16px) 24px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+#board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1.2vw,14px)}
+.tile{position:relative;display:flex;align-items:center;justify-content:center;text-align:center;aspect-ratio:16/9;min-height:64px;padding:6px 8px;border-radius:clamp(8px,1vw,14px);border:0;background:var(--tile);color:var(--tink);font:800 clamp(14px,2.1vw,30px)/1.08 Archivo,sans-serif;font-stretch:88%;box-shadow:0 6px 0 rgba(0,0,0,.35),inset 0 -4px 0 rgba(0,0,0,.08);overflow-wrap:normal;word-break:normal;hyphens:manual;transition:background .35s,color .35s}
+.tile:hover{filter:brightness(1.05)}
+.tile.f0{background:var(--c0);color:#1a0b02}
+.tile.f1{background:var(--c1);color:#031628}
+.tile.f2{background:var(--c2);color:#2a0414}
+.tile.rest{background:var(--rest);color:#e9f2f3;box-shadow:0 6px 0 rgba(0,0,0,.35)}
+.tile.found{cursor:default}
+.side{display:grid;gap:16px}
+.clock{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:10px}
+.clock{display:none!important}
+#time{font:800 clamp(56px,7vw,92px)/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:-.02em}
+#time.low{color:var(--c2)}
+.bar{height:8px;background:#062a33;border-radius:9px;overflow:hidden}
+#bar{height:100%;width:100%;background:var(--c0);transition:width .25s linear}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1 1 auto}
+#links{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+#links li{display:flex;align-items:center;gap:12px;min-height:62px;padding:8px 14px;border-radius:12px;border:2px dashed var(--line);color:var(--mute);font:700 clamp(17px,1.6vw,22px)/1.15 Archivo,sans-serif}
+#links li b{font-size:15px;width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:50%;background:#062a33;color:var(--mute)}
+#links li.f0,#links li.f1,#links li.f2{border-style:solid;color:#081a20}
+#links li.f0{background:var(--c0);border-color:var(--c0)}#links li.f1{background:var(--c1);border-color:var(--c1)}#links li.f2{background:var(--c2);border-color:var(--c2)}
+#links li.rest{border-style:solid;background:var(--rest);border-color:var(--rest);color:#eef6f7}
+#links li[class^=f] b,#links li.rest b{background:rgba(0,0,0,.18);color:inherit}
+.score{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;color:var(--mute)}
+#score{font:800 34px/1 Archivo,sans-serif;color:var(--ink)}
+.help{color:var(--mute);font-size:14px;margin:0}
+kbd{font:600 13px Inter,sans-serif;background:#062a33;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--ink)}
+#cheat{display:none;background:#fff;color:#111;border-radius:12px;padding:10px 14px;font-size:14px}
+#cheat.on{display:block}#cheat p{margin:4px 0}
+footer{padding:0 max(3vw,16px) 24px}
+/* editor */
+#ed{position:fixed;inset:0;background:rgba(3,14,18,.86);display:none;overflow:auto;padding:24px max(3vw,16px);z-index:5}
+#ed.on{display:block}
+.edbox{max-width:1100px;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px)}
+.edbox h2{font:800 30px/1.1 Archivo,sans-serif;margin:0 0 6px}
+.pz{border-top:1px solid var(--line);padding:18px 0;display:grid;gap:12px}
+.pzhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pzhead input{flex:1 1 220px}
+.grp{display:grid;grid-template-columns:minmax(140px,1.3fr) repeat(4,minmax(0,1fr));gap:8px;align-items:center}
+@media(max-width:700px){.grp{grid-template-columns:repeat(2,minmax(0,1fr))}.grp input:first-child{grid-column:1/-1}}
+input,textarea{background:#062a33;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:16px;width:100%}
+.grp input:first-child{border-left:6px solid var(--k)}
+textarea{min-height:120px;font:13px/1.4 ui-monospace,monospace}
+.small{font-size:14px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#links li small.by{display:block;font-size:.72em;font-weight:600;opacity:.8}
+#credit{display:none;gap:12px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+body.qm #credit{display:grid}
+#credit h3{margin:0;font:800 17px Archivo,sans-serif}
+#credit .chips{display:flex;flex-wrap:wrap;gap:6px}
+#credit .chips button{min-height:38px;padding:4px 12px;font-size:15px;display:inline-flex;align-items:center;gap:6px}
+#credit .chips button i{width:10px;height:10px;border-radius:50%;display:inline-block}
+#credit .chips button[aria-pressed=true]{background:var(--c0);border-color:var(--c0);color:#1a0b02}
+#credit .chips.neg button{border-color:rgba(255,120,120,.5)}
+#credit .chips.neg button b{color:#ff8d8d}
+#credit select{min-height:40px;border-radius:10px;background:#062a33;color:inherit;border:1px solid var(--line);padding:0 8px;font:inherit}
+#credit .g{font-weight:700;font-size:15px}
+.tile{hyphens:auto;overflow-wrap:anywhere;overflow:hidden}
+body.tvq .nav,body.tvq aside .row,body.tvq footer{display:none}
+body.qm #fs{display:none}
+</style>
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js?v=3"></script>
+</head>
+<body>
+<header>
+  <h1>Puzzelronde</h1>
+  <span id="pzname"></span>
+  <div class="nav">
+    <button id="prev" aria-label="Vorige puzzel">◀</button>
+    <button id="next" aria-label="Volgende puzzel">▶</button>
+    <button id="edit">Puzzels bewerken</button>
+    <button id="fs">Volledig scherm</button>
+  </div>
+</header>
+<main>
+  <section>
+    <div id="board" aria-label="Puzzelbord"></div>
+    <div id="credit" aria-live="polite" style="margin-top:16px"></div>
+  </section>
+  <aside class="side">
+    <div class="clock" hidden>
+      <div id="time">60</div>
+      <div class="bar"><div id="bar"></div></div>
+      <div class="row"><button id="go" class="pri">Start tijd</button><button id="treset">Tijd reset</button></div>
+    </div>
+    <ol id="links"></ol>
+    <div class="score"><span>Score deze puzzel</span><span id="score">0</span></div>
+    <div class="row"><button id="undo">Ongedaan maken</button><button id="all">Toon alles</button></div>
+    <div class="row"><button id="shuffle">Opnieuw schudden</button><button id="spiek">Spiekbriefje</button></div>
+    <div id="cheat"></div>
+  </aside>
+</main>
+<footer>
+  <p class="help">Klik op een woord van een geraden verband: de vier woorden schuiven samen en het verband verschijnt. Of gebruik <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> (volgorde uit de editor). <kbd>Z</kbd> maakt ongedaan, <kbd>A</kbd> toont alles, <kbd>←</kbd> <kbd>→</kbd> wisselt van puzzel, <kbd>S</kbd> toont het spiekbriefje (let op: ook zichtbaar op de tv). De voorbeeldpuzzels kun je vervangen via Puzzels bewerken.</p>
+</footer>
+
+<div id="ed" role="dialog" aria-modal="true" aria-labelledby="edt">
+  <div class="edbox">
+    <div class="pzhead"><h2 id="edt">Puzzels bewerken</h2><span style="flex:1"></span><button id="edclose" class="pri">Klaar</button></div>
+    <p class="small">Per puzzel drie verbanden met elk vier woorden. Wijzigingen worden meteen bewaard in deze browser. Tip: zorg voor een paar woorden die bij meerdere verbanden lijken te passen, maar maak de oplossing wel eenduidig.</p>
+    <div class="row" style="margin:8px 0 4px"><label class="small" for="secs" style="align-self:center;display:none">Seconden per puzzel</label><input hidden id="secs" type="number" min="5" max="600" style="width:110px"><label class="small" for="pts" style="align-self:center">Punten per verband</label><input id="pts" type="number" min="0" max="1000" style="width:110px"><label class="small" for="minus" style="align-self:center">Minpunten bij een fout antwoord</label><input id="minus" type="number" min="0" max="1000" style="width:110px"></div>
+    <div id="pzs"></div>
+    <div class="row" style="padding-top:12px;border-top:1px solid var(--line)"><button id="add">Puzzel toevoegen</button><button id="samples">Voorbeeldpuzzels terugzetten</button></div>
+    <h2 style="font-size:20px;margin-top:22px">Back-up</h2>
+    <p class="small">Kopieer de tekst om je puzzels te bewaren of op een andere computer te plakken, bijvoorbeeld de laptop die aan de tv hangt.</p>
+    <textarea id="json" aria-label="Puzzels als tekst"></textarea>
+    <div class="row" style="margin-top:8px"><button id="copy">Kopiëren</button><button id="load">Geplakte tekst laden</button><span id="msg" class="small" style="align-self:center"></span></div>
+  </div>
+</div>
+
+<script>
+{
+const SAMPLES=[
+ {name:"Puzzel 1",groups:[
+  {link:"Vuurwerk",words:["Rotje","Vuurpijl","Duizendklapper","Cobra"]},
+  {link:"Slangen",words:["Adder","Mamba","Boa","Ratelslang"]},
+  {link:"Programmeertalen",words:["Java","Ruby","Swift","Python"]}]},
+ {name:"Puzzel 2",groups:[
+  {link:"Kerstfilms",words:["Home Alone","Love Actually","Die Hard","Elf"]},
+  {link:"Wezens bij Tolkien",words:["Hobbit","Ork","Ent","Balrog"]},
+  {link:"Er zijn er twaalf van",words:["Apostelen","Sterrenbeelden","Maanden","Ambachten"]}]},
+ {name:"Puzzel 3",groups:[
+  {link:"Oudejaarslekkernijen",words:["Oliebol","Appelflap","Appelbeignet","Nieuwjaarsrolletje"]},
+  {link:"Vernoemd naar een Duitse stad",words:["Hamburger","Frankfurter","Berliner","Eau de Cologne"]},
+  {link:"Nummers van ABBA",words:["Happy New Year","Waterloo","Fernando","Dancing Queen"]}]},
+ // 22-12: nieuwe puzzels, met rode haringen (woorden die bij twee verbanden lijken te passen)
+ {name:"Puzzel 4",groups:[
+  {link:"Speelsteden van het WK voetbal 2026",words:["Toronto","Monterrey","Guadalajara","Seattle"]},
+  {link:"Sporten op de Winterspelen 2026",words:["Curling","Biatlon","Skeleton","Rodelen"]},
+  {link:"Eerdere gaststeden van de Winterspelen",words:["Vancouver","Calgary","Nagano","Lillehammer"]}]},
+ {name:"Puzzel 5",groups:[
+  {link:"Kun je kraken",words:["Noot","Code","Kluis","Pand"]},
+  {link:"Muziektermen",words:["Rust","Maat","Sleutel","Akkoord"]},
+  {link:"Gaan vooraf aan -bal",words:["Sneeuw","Gehakt","Voet","Kerst"]}]},
+ {name:"Puzzel 6",groups:[
+  {link:"Gaan na Kroon-",words:["Prins","Kurk","Luchter","Juwelen"]},
+  {link:"Sprookjesfiguren",words:["Doornroosje","Assepoester","Roodkapje","Klein Duimpje"]},
+  {link:"Maakt een knal",words:["Ballon","Rotje","Zweep","Startpistool"]}]},
+ {name:"Puzzel 7",groups:[
+  {link:"Chinese dierenriem (2026 is het jaar van het Paard)",words:["Rat","Tijger","Draak","Paard"]},
+  {link:"Westerse sterrenbeelden",words:["Ram","Stier","Kreeft","Schorpioen"]},
+  {link:"Schaakstukken",words:["Toren","Loper","Dame","Pion"]}]},
+ {name:"Puzzel 8",groups:[
+  {link:"Palindromen (van achteren hetzelfde)",words:["Lepel","Kok","Negen","Meetsysteem"]},
+  {link:"Er zit een getal in verstopt",words:["Pracht","Tweed","Zelf","Bedrieger"]},
+  {link:"Ambachten",words:["Bakker","Visser","Smid","Slager"]}]},
+ {name:"Puzzel 9",groups:[
+  {link:"Kerstversiering",words:["Piek","Slinger","Bal","Ster"]},
+  {link:"Hebben een staart",words:["Komeet","Vlieger","Muis","Vos"]},
+  {link:"Kun je opzetten",words:["Tent","Wekker","Bril","Keel"]}]},
+ {name:"Puzzel 10",groups:[
+  {link:"Kaassoorten",words:["Gouda","Brie","Feta","Mozzarella"]},
+  {link:"Sauzen",words:["Pesto","Mayonaise","Bearnaise","Ketchup"]},
+  {link:"Dansen",words:["Tango","Wals","Salsa","Foxtrot"]}]},
+ {name:"Puzzel 11",groups:[
+  {link:"NAVO-spelalfabet",words:["Hotel","Victor","Oscar","Romeo"]},
+  {link:"Toneelstukken van Shakespeare",words:["Hamlet","Othello","Macbeth","Lear"]},
+  {link:"Griekse mythologie",words:["Echo","Narcissus","Medusa","Atlas"]}]},
+ {name:"Puzzel 12",groups:[
+  {link:"Songfestival-winnaars 2023-2026",words:["Bangaranga","Wasted Love","The Code","Tattoo"]},
+  {link:"Kun je zetten",words:["Koffie","Wekker","Stap","Handtekening"]},
+  {link:"Hebben een geheime code",words:["Kluis","Pinpas","Wifi","Telefoon"]}]}
+];
+const KEY="puzzelronde-v1";
+const clone=o=>JSON.parse(JSON.stringify(o));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffled=()=>{const a=[...Array(12).keys()];for(let i=11;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+let S;
+function fresh(){return{puzzles:clone(SAMPLES),cur:0,secs:60,pts:10,minus:1,play:{}}}
+// nieuwe voorbeeldpuzzels eenmalig toevoegen aan een bestaande lijst (eigen puzzels blijven staan)
+function addNew(o){if(o.add22)return false;o.add22=1;const have=new Set(o.puzzles.map(p=>p.groups?.[0]?.link));for(const p of SAMPLES.slice(3))if(!have.has(p.groups[0].link))o.puzzles.push(clone(p));return true}
+function stored(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}window.syncHook?.()}
+function play(){let p=S.play[S.cur];if(!p||!Array.isArray(p.order)||p.order.length!==12){p=S.play[S.cur]={order:shuffled(),found:[],all:false,left:S.secs}}return p}
+const pz=()=>S.puzzles[S.cur];
+let timer=null;
+// tijd: S.run={cur,at,left} zolang de klok loopt, zodat tv en regie dezelfde tijd tonen
+const QM=location.hash==="#quizmaster";
+function leftNow(){const p=play();return S.run&&S.run.cur===S.cur?Math.max(0,S.run.left-(Date.now()-S.run.at)/1000):p.left}
+function ensureTicker(){
+  if(S.run&&!timer){let prev=Math.ceil(leftNow());timer=setInterval(()=>{if(!S.run){clearInterval(timer);timer=null;drawTime();return}
+    const l=leftNow(),now=Math.ceil(l);if(now!==prev&&now<=5&&now>0&&!QM)beep(880,.12);prev=now;
+    if(l<=0){if(!QM)beep(330,.8);stop()}else drawTime()},100)}
+  if(!S.run&&timer){clearInterval(timer);timer=null}
+}
+
+/* ---------- board ---------- */
+function sequence(p){
+  const seq=[],cls={};
+  // gevonden woorden blijven op hun plek en krijgen alleen een kleur
+  p.found.forEach((g,i)=>{for(let w=0;w<4;w++)cls[g*4+w]="f"+i});
+  if(p.all){for(let g=0;g<3;g++)if(!p.found.includes(g))for(let w=0;w<4;w++)cls[g*4+w]="rest"}
+  return{seq:[...p.order],cls};
+}
+function buildBoard(){
+  const b=$("board");
+  b.innerHTML=[...Array(12).keys()].map(id=>`<button class="tile" data-id="${id}"></button>`).join("");
+}
+function draw(animate){
+  const p=play(),P=pz(),b=$("board"),tiles=[...b.children];
+  const before=new Map(tiles.map(t=>[t,t.getBoundingClientRect()]));
+  const {seq,cls}=sequence(p);
+  tiles.forEach(t=>{
+    const id=+t.dataset.id,g=Math.floor(id/4);
+    t.textContent=P.groups[g].words[id%4]||"…";
+    t.style.order=seq.indexOf(id);
+    t.className="tile"+(cls[id]?" found "+cls[id]:"");
+    t.setAttribute("aria-label",t.textContent+(cls[id]?", gevonden":""));
+  });
+  if(animate&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    tiles.forEach(t=>{
+      const a=before.get(t),z=t.getBoundingClientRect(),dx=a.left-z.left,dy=a.top-z.top;
+      if(dx||dy){t.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:"none"}],{duration:650,easing:"cubic-bezier(.2,.8,.2,1)"})}
+    });
+  }
+  // links list
+  const items=[];
+  p.found.forEach((g,i)=>{const by=p.by?.[g];items.push(`<li class="f${i}"><b>${i+1}</b><span>${esc(P.groups[g].link)}${by&&PL[by]?`<small class="by">${esc(PL[by].name)}</small>`:""}</span></li>`)});
+  if(p.all)for(let g=0;g<3;g++)if(!p.found.includes(g))items.push(`<li class="rest"><b>–</b><span>${esc(P.groups[g].link)}</span></li>`);
+  while(items.length<3)items.push(`<li><b>${items.length+1}</b><span>?</span></li>`);
+  $("links").innerHTML=items.join("");
+  $("score").textContent=p.found.length*S.pts;
+  $("pzname").textContent=`${P.name||"Puzzel "+(S.cur+1)} · ${S.cur+1} van ${S.puzzles.length}`;
+  $("cheat").innerHTML=P.groups.map((g,i)=>`<p><strong>${i+1}. ${esc(g.link)}</strong>: ${g.words.map(esc).join(", ")}</p>`).join("");
+  $("undo").disabled=!p.found.length&&!p.all;
+  drawTime();drawCredit();
+  save();
+}
+function reveal(g){const p=play();if(p.all||p.found.includes(g))return;p.found.push(g);draw(true);if(p.found.length===3)stop()}
+function undo(){const p=play();if(p.all)p.all=false;else p.found.pop();draw(true)}
+function showAll(){const p=play();if(p.all)return;p.all=true;stop();draw(true)}
+
+/* ---------- timer ---------- */
+function drawTime(){
+  const p=play(),l=Math.max(0,leftNow());
+  $("time").textContent=Math.ceil(l);
+  $("time").classList.toggle("low",l<=10);
+  $("bar").style.width=(100*l/S.secs)+"%";
+  $("go").textContent=S.run?"Pauze":(l<S.secs&&l>0?"Verder":"Start tijd");
+}
+let ac=null;
+function beep(f,d){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function start(){
+  const p=play();if(S.run||p.left<=0)return;
+  try{ac=ac||new AudioContext()}catch(e){}
+  S.run={cur:S.cur,at:Date.now(),left:p.left};ensureTicker();drawTime();save();
+}
+function stop(){if(S.run){const l=leftNow();S.run=null;play().left=l}ensureTicker();drawTime();save()}
+function toggle(){S.run?stop():start()}
+function resetTime(){stop();play().left=S.secs;drawTime();save()}
+
+function go(i){if(S.run)stop();S.cur=(i+S.puzzles.length)%S.puzzles.length;draw(false)}
+
+/* ---------- editor ---------- */
+function drawEditor(){
+  $("secs").value=S.secs;$("pts").value=S.pts;$("minus").value=S.minus??1;
+  $("pzs").innerHTML=S.puzzles.map((P,i)=>`<div class="pz" data-i="${i}">
+    <div class="pzhead"><input data-f="name" value="${esc(P.name)}" aria-label="Naam puzzel ${i+1}" placeholder="Naam van de puzzel">
+    <button data-act="up">Omhoog</button><button data-act="del">Verwijderen</button></div>
+    ${P.groups.map((g,gi)=>`<div class="grp" style="--k:var(--c${gi})"><input data-f="link" data-g="${gi}" value="${esc(g.link)}" placeholder="Verband ${gi+1}" aria-label="Puzzel ${i+1}, verband ${gi+1}">
+      ${g.words.map((w,wi)=>`<input data-f="w" data-g="${gi}" data-w="${wi}" value="${esc(w)}" placeholder="Woord ${wi+1}" aria-label="Puzzel ${i+1}, verband ${gi+1}, woord ${wi+1}">`).join("")}</div>`).join("")}
+  </div>`).join("");
+  $("json").value=JSON.stringify({secs:S.secs,pts:S.pts,puzzles:S.puzzles},null,1);
+}
+function openEd(){stop();drawEditor();$("ed").classList.add("on");$("edclose").focus()}
+function closeEd(){$("ed").classList.remove("on");if(S.cur>=S.puzzles.length)S.cur=0;draw(false)}
+$("pzs").addEventListener("input",e=>{
+  const t=e.target,box=t.closest(".pz");if(!box)return;const P=S.puzzles[+box.dataset.i];
+  if(t.dataset.f==="name")P.name=t.value;
+  else if(t.dataset.f==="link")P.groups[+t.dataset.g].link=t.value;
+  else if(t.dataset.f==="w")P.groups[+t.dataset.g].words[+t.dataset.w]=t.value;
+  save();$("json").value=JSON.stringify({secs:S.secs,pts:S.pts,puzzles:S.puzzles},null,1);
+});
+$("pzs").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-act]");if(!b)return;const i=+b.closest(".pz").dataset.i;
+  if(b.dataset.act==="del"){if(S.puzzles.length<2)return;S.puzzles.splice(i,1);S.play={};S.cur=0}
+  if(b.dataset.act==="up"&&i>0){[S.puzzles[i-1],S.puzzles[i]]=[S.puzzles[i],S.puzzles[i-1]];S.play={}}
+  save();drawEditor();
+});
+$("add").onclick=()=>{S.puzzles.push({name:"Puzzel "+(S.puzzles.length+1),groups:[0,1,2].map(()=>({link:"",words:["","","",""]}))});save();drawEditor();const l=$("pzs").lastElementChild;l.scrollIntoView({block:"center"});l.querySelector("input").focus()};
+$("samples").onclick=()=>{S.puzzles=clone(SAMPLES);S.play={};S.cur=0;save();drawEditor()};
+$("secs").addEventListener("input",e=>{const v=Math.max(5,Math.min(600,+e.target.value||60));S.secs=v;Object.values(S.play).forEach(p=>{if(p.left>v)p.left=v});save()});
+$("pts").addEventListener("input",e=>{S.pts=Math.max(0,+e.target.value||0);save()});
+$("minus").addEventListener("input",e=>{S.minus=Math.max(0,+e.target.value||0);save()});
+$("copy").onclick=async()=>{const t=$("json");try{await navigator.clipboard.writeText(t.value);$("msg").textContent="Gekopieerd."}catch(e){t.select();$("msg").textContent="Selecteer en kopieer de tekst handmatig."}};
+$("load").onclick=()=>{try{const d=JSON.parse($("json").value);const ok=Array.isArray(d.puzzles)&&d.puzzles.length&&d.puzzles.every(P=>Array.isArray(P.groups)&&P.groups.length===3&&P.groups.every(g=>Array.isArray(g.words)&&g.words.length===4));if(!ok)throw 0;
+  S.puzzles=d.puzzles.map(P=>({name:String(P.name??""),groups:P.groups.map(g=>({link:String(g.link??""),words:g.words.map(w=>String(w??""))}))}));if(d.secs)S.secs=+d.secs||60;if(d.pts!=null)S.pts=+d.pts||0;S.play={};S.cur=0;save();drawEditor();$("msg").textContent="Geladen."}catch(e){$("msg").textContent="Deze tekst kan ik niet lezen. Elke puzzel heeft drie verbanden van vier woorden nodig."}};
+
+/* ---------- events ---------- */
+$("board").addEventListener("click",e=>{const t=e.target.closest(".tile");if(t&&!t.classList.contains("found"))reveal(Math.floor(+t.dataset.id/4))});
+$("go").onclick=toggle;$("treset").onclick=resetTime;
+$("undo").onclick=undo;$("all").onclick=showAll;
+$("shuffle").onclick=()=>{const p=play();p.order=shuffled();draw(true)};
+$("spiek").onclick=()=>$("cheat").classList.toggle("on");
+$("prev").onclick=()=>go(S.cur-1);$("next").onclick=()=>go(S.cur+1);
+$("edit").onclick=openEd;$("edclose").onclick=closeEd;
+$("fs").onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){$("fs").textContent="Niet beschikbaar"}};
+addEventListener("keydown",e=>{
+  if($("ed").classList.contains("on")){if(e.key==="Escape")closeEd();return}
+  if(e.target.closest("input,textarea")||e.metaKey||e.ctrlKey||e.altKey)return;
+  const k=e.key.toLowerCase();
+  if(k==="1"||k==="2"||k==="3")reveal(+k-1);
+  else if(k===" "){e.preventDefault()}
+  else if(k==="z"||k==="backspace")undo();
+  else if(k==="a")showAll();
+  else if(k==="s")$("cheat").classList.toggle("on");
+  else if(k==="arrowleft")go(S.cur-1);
+  else if(k==="arrowright")go(S.cur+1);
+});
+
+// ---------- wie raadde wat (alleen in de quiz, op de regie) ----------
+let PL={},PT={},qdb=null,lastPub="";
+const plName=id=>PL[id]?.name||"?";
+function drawCredit(){
+  const el=$("credit");if(!el||!QM)return;
+  const p=play(),P=pz(),teams=Object.entries(PT).map(([id,t])=>({id,...t})).filter(t=>Array.isArray(t.members)).sort((a,b)=>(a.at||0)-(b.at||0));
+  const who=(p.team&&PT[p.team]?.members||Object.keys(PL)).filter(id=>PL[id]).sort((a,b)=>plName(a).localeCompare(plName(b)));
+  const chip=(id,attrs,extra="")=>`<button ${attrs}><i style="background:${esc(PL[id]?.color||"#fff")}"></i>${esc(plName(id))}${extra}</button>`;
+  let h=`<h3>Wie is aan de beurt?</h3><select id="cTeam"><option value="">Alle spelers</option>${teams.map(t=>`<option value="${esc(t.id)}"${p.team===t.id?" selected":""}>${esc(t.name)}</option>`).join("")}</select>`;
+  if(!who.length)h+=`<p class="small" style="margin:0">Nog geen spelers aangemeld.</p>`;
+  else{
+    h+=`<h3>Geraden verband: door wie? <span class="small">(+${S.pts})</span></h3>`;
+    h+=p.found.length?p.found.map((g,i)=>`<div class="g">${i+1}. ${esc(P.groups[g].link)}</div><div class="chips">${who.map(id=>chip(id,`data-by="${g}" data-p="${esc(id)}" aria-pressed="${p.by?.[g]===id}"`)).join("")}</div>`).join(""):`<p class="small" style="margin:0">Klik eerst op een woord van het geraden verband.</p>`;
+    const wc={};for(const id of p.wrong||[])wc[id]=(wc[id]||0)+1;
+    h+=`<h3>Fout antwoord <span class="small">(−${S.minus??1} per keer)</span></h3><div class="chips neg">${who.map(id=>chip(id,`data-wrong="${esc(id)}"`,wc[id]?` <b>−${wc[id]*(S.minus??1)}</b>`:"")).join("")}</div>`;
+    if((p.wrong||[]).length)h+=`<div><button id="cUndoWrong" style="min-height:36px;font-size:14px">Laatste fout terugdraaien</button></div>`;
+  }
+  el.innerHTML=h;
+}
+$("credit").addEventListener("click",e=>{
+  const p=play(),b=e.target.closest("button");if(!b)return;
+  if(b.dataset.by!=null){const g=+b.dataset.by;p.by=p.by||{};if(p.by[g]===b.dataset.p)delete p.by[g];else p.by[g]=b.dataset.p}
+  else if(b.dataset.wrong){(p.wrong=p.wrong||[]).push(b.dataset.wrong)}
+  else if(b.id==="cUndoWrong"){(p.wrong||[]).pop()}
+  else return;
+  draw(false);
+});
+$("credit").addEventListener("change",e=>{if(e.target.id==="cTeam"){play().team=e.target.value||null;draw(false)}});
+// punten per speler naar de stand van de quiz
+function pubScores(){
+  if(!qdb||!QM)return;const pl={};
+  for(const [k,p] of Object.entries(S.play||{})){if(!S.puzzles[k])continue;
+    for(const g of p.found||[]){const id=p.by?.[g];if(id)pl[id]=(pl[id]||0)+(+S.pts||0)}
+    for(const id of p.wrong||[])pl[id]=(pl[id]||0)-(+(S.minus??1)||0)}
+  const j=JSON.stringify(pl);if(j===lastPub)return;lastPub=j;
+  qdb.doc("game/scores").set({players:pl}).catch(()=>{lastPub=""});
+}
+// in de quiz: tv en regie (#quizmaster) delen de stand via de quizserver
+function joinQuiz(){
+  document.body.classList.add(QM?"qm":"tvq");
+  if(QM)$("cheat").classList.add("on");
+  let doc=null,last=null,sendT=0;
+  window.syncHook=()=>{pubScores();if(!doc)return;const j=JSON.stringify(S);if(j===last)return;last=j;clearTimeout(sendT);sendT=setTimeout(()=>doc.set({s:j,at:Date.now()}).catch(()=>{last=null}),120)};
+  QDB.open("puzzel").then(db=>{const d=db.doc("game/pz");qdb=db;
+    db.collection("players").onSnapshot(x=>{PL={};for(const r of x.docs)PL[r.id]=r.data();draw(false)});
+    db.collection("teams").onSnapshot(x=>{PT={};for(const r of x.docs)PT[r.id]=r.data();draw(false)});
+    d.onSnapshot(x=>{const j=x.exists?x.data()?.s:null;
+      if(!doc){doc=d;if(!j){last=null;window.syncHook();return}}
+      if(!j||j===last)return;let n;try{n=JSON.parse(j)}catch(e){return}if(!n||!Array.isArray(n.puzzles)||!n.puzzles.length)return;
+      last=j;const same=n.cur===S.cur;S=Object.assign(fresh(),n);if(S.cur>=S.puzzles.length)S.cur=0;if(addNew(S))save();
+      if($("ed").classList.contains("on"))return;
+      draw(same);ensureTicker()});
+  }).catch(()=>{});
+}
+function boot(d){
+  const s=(d&&d.puzzles)?d:stored();
+  S=(s&&Array.isArray(s.puzzles)&&s.puzzles.length)?Object.assign(fresh(),s):fresh();
+  if(S.cur>=S.puzzles.length)S.cur=0;
+  if(addNew(S))save();
+  if(S.run&&S.run.cur!==S.cur)S.run=null;
+  buildBoard();draw(false);ensureTicker();
+  window.claude?.hot?.snapshot?.(()=>JSON.parse(JSON.stringify(S)));
+  if(window.QDB&&QDB.room)joinQuiz();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+<script src="../feest.js?v=6"></script>
+</body>
+</html>
