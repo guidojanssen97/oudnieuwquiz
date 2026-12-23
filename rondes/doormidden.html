@@ -36,6 +36,7 @@ svg.map{display:block;width:100%;height:100%}
 /* TV */
 #tv{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,26vw);grid-template-rows:auto minmax(0,1fr) auto;height:100vh}
 #tvHead{grid-column:1/-1;display:flex;align-items:baseline;gap:24px;padding:22px 32px 6px;flex-wrap:wrap}
+#tv.clean:not(.host) #tvHead{padding-top:46px}
 #tvHead h1{font-size:clamp(32px,4vw,56px)}
 #tvSub{font-size:clamp(18px,2vw,28px);color:var(--sky);font-weight:800}
 #timer{margin-left:auto;font:400 clamp(40px,5vw,72px)/1 "Archivo Black",sans-serif;color:var(--acc)}
@@ -76,7 +77,7 @@ svg.map{display:block;width:100%;height:100%}
 #tv.clean #ctrl,#tv.clean .team .x{display:none}
 #bShow{position:fixed;right:10px;bottom:10px;min-height:36px;padding:0 12px;font-size:13px;opacity:.25;display:none}
 #bShow:hover,#bShow:focus-visible{opacity:1}
-#tv.clean #bShow{display:block}
+#tv.clean:not(.host) #bShow{display:none}
 #tv.host #tvHead h1{font-size:28px}
 #tv.host #idleArt .big{font-size:36px}
 @media(max-width:800px){#tv{grid-template-columns:1fr;height:auto}#stage{height:75vh}#cap{max-width:70%}#tv.host #ctrl{order:-1;position:sticky;top:0;z-index:2;background:var(--bg2)}}
@@ -108,7 +109,7 @@ svg.map{display:block;width:100%;height:100%}
 <div id="tv" class="hide">
   <div id="tvHead"><h1 id="tvTitle">Snij Nederland doormidden</h1><span id="tvSub"></span><span id="timer"></span></div>
   <div id="stage">
-    <div id="idleArt"><div><div class="big">Snij Nederland doormidden</div><p class="mute" style="font-size:22px">Eén rechte lijn, aan beide kanten evenveel inwoners.<br>Scan de QR-code rechts, kies een teamnaam en wacht op de start.</p></div></div>
+    <div id="idleArt"><div><div class="big">Snij Nederland doormidden</div><p class="mute" style="font-size:22px">Eén rechte lijn, aan beide kanten evenveel inwoners.<br>Pak je telefoon erbij en wacht op de start.</p></div></div>
     <svg class="map hide" id="tvMap" preserveAspectRatio="xMaxYMid meet"></svg>
     <div id="cap" class="hide"></div>
     <div id="board" class="hide"></div>
@@ -176,7 +177,7 @@ const points = dev => Math.max(0, Math.round(10 - dev));
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const okColor = c => COLORS.includes(c) ? c : "#ffffff";
+const okColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff";
 const pct = v => v.toLocaleString("nl-NL", { minimumFractionDigits:1, maximumFractionDigits:1 }) + "%";
 const mln = v => (v/1e6).toLocaleString("nl-NL", { minimumFractionDigits:1, maximumFractionDigits:1 }) + " mln";
 const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
@@ -444,7 +445,7 @@ function renderTV(){
   $("idleArt").classList.toggle("hide", !!live || boardOn);
   $("tvMap").classList.toggle("hide", !live || boardOn);
   $("board").classList.toggle("hide", !boardOn);
-  $("join")?.classList.toggle("hide", ph === "open" || ph === "reveal");
+  $("join")?.classList.toggle("hide", ph === "open" || ph === "reveal" || Object.keys(teams).length > 0);
   const V = VARIANTS[S.variant] || VARIANTS.free;
   $("tvTitle").textContent = live ? goalTitle() : "Snij Nederland doormidden";
   const rs = live ? results() : [], nTeams = Object.keys(teams).length;
@@ -625,6 +626,6 @@ function drawPhoneLine(){
 }
 }
 </script>
-<script src="../feest.js?v=3"></script>
+<script src="../feest.js?v=5"></script>
 </body>
 </html>

@@ -48,6 +48,32 @@ const T = {
     tv: q => q.opties.map((o,i) => optie(i, esc(o.t))).join(""),
     open: (q, ans) => q.opties.map((o,i) => optie(i, (i === q.leugen ? `<s>${esc(o.t)}</s>` : esc(o.t)) + `<small>${esc(o.u)}</small>`, { cls:i === q.leugen ? "good" : "dim", n:i === q.leugen ? "gelogen" : "echt", who:chips(ans.filter(t => t.a.k === i).map(t => ({ ...t, x:t.a.d ? "×2" : "" }))) })).join("")
   },
+  // gewone meerkeuzevraag: één antwoord, goed is 10 punten
+  keuze: {
+    leeg: () => ({ k:null }),
+    tel: (q, a) => `<div class="kies">${q.opties.map((o,i) => `<button data-k="${i}" aria-pressed="${a.k === i}"><span class="l">${LET[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>`,
+    klik(b, a){ if (b.dataset.k) a.k = +b.dataset.k; },
+    klaar: a => a.k != null,
+    score: (q, a) => a.k === q.goed ? 10 : 0,
+    zeg: (q, a) => q.opties[a.k],
+    goed: q => q.opties[q.goed],
+    tv: q => q.opties.map((o,i) => optie(i, esc(o))).join(""),
+    open: (q, ans) => q.opties.map((o,i) => optie(i, esc(o), { cls:i === q.goed ? "good" : "dim", who:chips(ans.filter(t => t.a.k === i)) })).join("")
+  },
+  // gewone open vraag: typen op de telefoon, kleine typefouten zijn goed, de quizmaster kan bijsturen
+  open: {
+    leeg: () => ({ x:"" }),
+    tel: (q, a) => `<label class="veld">Jullie antwoord<input id="veld" data-f="x" maxlength="40" autocomplete="off" value="${esc(a.x)}"></label>`,
+    klaar: a => !!norm(a.x),
+    fout: "Vul eerst een antwoord in.",
+    stuur: a => ({ x:a.x.trim() }),
+    score: (q, a, x) => (x.ov ?? lijkt(a.x, q.ok)) ? 10 : 0,
+    oordeel: (q, a, ov) => ov ?? lijkt(a.x, q.ok),
+    zeg: (q, a) => `“${a.x}”`,
+    goed: q => q.antwoord,
+    tv: () => `<div class="welkom"><div class="big">?</div><p>Typ het antwoord op je telefoon.</p></div>`,
+    open: (q, ans, x) => `<div class="antw in">${esc(q.antwoord)}</div><div class="gz" style="font-size:.85em">${chips(ans.map(t => ({ ...t, x:`“${esc(t.a.x)}” ${(x.pts[t.id]?.p | 0) > 0 ? "✓" : "✗"}` })))}</div>`
+  },
   inzet: {
     leeg: q => ({ v:q.opties.map(() => 0) }),
     tel(q, a){ const over = 10 - a.v.reduce((s,x) => s + x, 0);
@@ -256,7 +282,7 @@ function renderTel(){
   if (S.phase === "open" && q){
     if (vast) return wacht("Je gok staat vast", `<p>${esc(type.zeg(q, mijn))}</p><p class="mute">Nu maar hopen.</p>`);
     a = type.leeg(q); gestuurd = !!mijn;
-    if (mijn){ a = JSON.parse(JSON.stringify(mijn)); if (type.stuur) for (const k in a) a[k] = String(a[k]).replace(".", ","); }
+    if (mijn){ a = JSON.parse(JSON.stringify(mijn)); if (type.stuur) for (const k in a) if (typeof a[k] === "number") a[k] = String(a[k]).replace(".", ","); }
     root.innerHTML = `${kop}<p class="q">${esc(vraagTekst(q))}</p><div id="invoer"></div><button class="pri" id="stuur"></button><p id="melding" class="mute" style="text-align:center"></p>`;
     $("invoer").innerHTML = type.tel(q, a, S); knop();
     $("stuur").onclick = stuur;

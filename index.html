@@ -60,7 +60,7 @@ code{overflow-wrap:anywhere}
 
 .intro{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3vh}
 .intro .nr{font-size:clamp(22px,2.6vw,44px);color:var(--gold);font-weight:800}
-.intro h1{font-size:clamp(52px,9vw,160px);max-width:14ch}
+.intro h1{font-size:min(clamp(52px,9vw,160px),15vh);max-width:22ch}
 .klaar{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px}
 .kr{display:flex;align-items:center;gap:14px;padding:12px 18px;border-radius:16px;background:rgba(255,255,255,.07);font:800 clamp(20px,2.2vw,36px)/1.1 Archivo,sans-serif}
 .kr i{width:18px;height:18px;border-radius:50%;flex:none}.kr span{flex:1}.kr b{color:var(--gold);font-family:"Archivo Black",sans-serif}
@@ -68,7 +68,7 @@ code{overflow-wrap:anywhere}
 .nowbox .lbl{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
 .nowbox b{font-size:18px}
 .flow{font-size:13px;color:var(--mute);margin:0}
-.intro ul{margin:0;padding-left:1.1em;font-size:clamp(20px,2.2vw,38px);line-height:1.35;max-width:38ch}
+.intro ul{margin:0;padding-left:1.1em;font-size:clamp(20px,2.2vw,38px);line-height:1.35;max-width:60ch}
 .intro .tag{align-self:flex-start;padding:8px 20px;border-radius:999px;background:var(--sky);color:var(--bg2);font-weight:800;font-size:clamp(16px,1.6vw,28px)}
 .intro .tag.laptop{background:var(--gold)}
 .intro .tag.fysiek{background:var(--acc)}
@@ -78,6 +78,7 @@ code{overflow-wrap:anywhere}
 .tcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
 .tcard{border-left:8px solid;background:var(--bg2);border-radius:14px;padding:10px 16px;display:grid;gap:2px;font-size:clamp(16px,1.4vw,26px)}
 .tcard b{font-size:1.1em}
+.tcards.fig{grid-template-columns:repeat(var(--k,4),minmax(0,1fr))}.tcards.fig .tcard{padding:14px 14px 14px clamp(76px,6.4vw,124px);background-position:10px center;background-size:auto clamp(64px,5.6vw,108px);background-repeat:no-repeat;min-height:clamp(84px,7vw,136px);align-content:center}
 .tcards.small .tcard{font-size:clamp(13px,1vw,18px);padding:6px 12px}
 .rows.many{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4vw}
 .rows.many .srow{font-size:clamp(15px,1.5vw,28px)}
@@ -116,6 +117,14 @@ code{overflow-wrap:anywhere}
 .srow.top .nm::before{content:"👑 "}
 .winner::before{content:"🏆 "}
 .stand h1,.intro h1{position:relative}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:clamp(10px,1.6vw,32px);height:min(52vh,560px);margin-top:1vh}
+.po{flex:0 1 clamp(120px,17vw,320px);display:grid;justify-items:center;animation:poIn .7s cubic-bezier(.2,1.4,.4,1) var(--d) both}
+.po img{width:min(76%,20vh);aspect-ratio:1;margin-bottom:-1.4vh;z-index:1;filter:drop-shadow(0 6px 0 rgba(0,0,0,.25));animation:poHup 1s ease-in-out calc(var(--d) + .7s) infinite alternate}
+.po.top img{animation-duration:.42s}
+.zuil{width:100%;height:calc(11vh + var(--h)*18vh);border-radius:14px 14px 0 0;background:linear-gradient(color-mix(in srgb,var(--c) 88%,#fff),color-mix(in srgb,var(--c) 62%,#0a1430));border-top:1.4vh solid #fff;color:#0c1530;display:grid;align-content:center;justify-items:center;text-align:center;padding:4px 8px}
+.zuil b{font:400 clamp(28px,3.6vw,68px)/1 "Archivo Black",sans-serif}.zuil span{font:800 clamp(15px,1.5vw,28px)/1.15 Archivo,sans-serif;overflow-wrap:anywhere}
+@keyframes poIn{from{transform:translateY(60%);opacity:0}}@keyframes poHup{to{transform:translateY(-6%)}}
+@media (prefers-reduced-motion:reduce){.po,.po img{animation:none}}
 .kr{border:1px solid rgba(255,207,63,.25);background:linear-gradient(90deg,rgba(255,207,63,.12),rgba(255,255,255,.04))}
 #start h1 .yr{display:block}
 
@@ -202,8 +211,8 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <script src="lib/mqtt.min.js"></script>
 <script src="qdb.js?v=3"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="rounds.js?v=13"></script>
-<script src="feest.js?v=3"></script>
+<script src="rounds.js?v=15"></script>
+<script src="feest.js?v=5"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -387,13 +396,13 @@ function boot(){
     if (!tl.length) return "";
     if (cfg.size === 1 && !bordAan()) return `<div class="chips">${tl.map(t => chip(t)).join("")}</div>`;
     const big = tl.length > 8;
-    return `<div class="tcards${big ? " small" : ""}">${tl.map(t => `<div class="tcard pop" style="border-color:${t.color}"><b style="color:${t.color}">${esc(t.name)}</b><span>${t.members.map(m => esc(players[m]?.name || "?")).join(" · ")}</span></div>`).join("")}</div>`;
+    return `<div class="tcards${big ? " small" : ""}${bordAan() ? " fig" : ""}" style="--k:${tl.length > 4 ? 3 : Math.min(4, tl.length)}">${tl.map(t => `<div class="tcard pop" style="border-color:${t.color}"><b style="color:${t.color}">${esc(t.name)}</b><span>${t.members.map(m => esc(players[m]?.name || "?")).join(" · ")}</span></div>`).join("")}</div>`;
   }
 
   function drawTV(){
     const inRound = S.screen === "ronde" && ROUNDS[S.r];
     const opBord = S.screen === "bord" && ROUNDS[S.r];
-    window.FEEST?.scene(inRound || opBord ? "ronde" : S.screen);
+    window.FEEST?.scene(inRound ? "ronde" : S.screen);
     if (opBord){
       if (frameFor !== "bord:" + S.r){ frameFor = "bord:" + S.r; $("frame").src = "rondes/bord.html" + QDB.qsFor() + "&na=" + S.r + "#tv"; }
       $("frame").classList.remove("hide"); $("screen").classList.add("hide");
@@ -427,7 +436,7 @@ function boot(){
       const R = ROUNDS[S.r], got = toonStand().map(p => ({ ...p, v:(p.parts.find(([id]) => id === S.r) || [,0])[1] })).sort((a,b) => b.v - a.v || a.at - b.at);
       const top = got.filter(p => p.v > 0).slice(0, 8);
       sc.innerHTML = sparks(30) + `<div class="intro"><div class="nr">Einde van ronde ${roundNo(S.r)} van ${active().length}</div><h1>${esc(R.name)}</h1>
-        ${top.length ? `<div class="klaar">${top.map((p,i) => `<div class="kr pop" style="animation-delay:${(top.length - i) * 0.12}s"><i style="background:${p.color}"></i><span>${esc(p.name)}</span><b>+${p.v}</b></div>`).join("")}</div>`
+        ${top.length && bordAan() && vast.length ? podium(got) : top.length ? `<div class="klaar">${top.map((p,i) => `<div class="kr pop" style="animation-delay:${(top.length - i) * 0.12}s"><i style="background:${p.color}"></i><span>${esc(p.name)}</span><b>+${p.v}</b></div>`).join("")}</div>`
           : R.manual ? `<p class="mute" style="font-size:clamp(20px,2vw,32px)">De punten van deze ronde komen zo in de tussenstand.</p>` : `<p class="mute" style="font-size:clamp(20px,2vw,32px)">Op naar de tussenstand!</p>`}</div>`;
     } else if (S.screen === "stand" || S.screen === "eind"){
       const st = toonStand(), max = Math.max(1, ...st.map(t => t.total));
@@ -439,6 +448,11 @@ function boot(){
           <div class="bar"><span style="width:${Math.max(0, t.total) / max * 100}%;background:${t.color};animation-delay:${(st.length - i) * 0.08}s"></span></div><span class="tt">${t.total}</span>
           ${t.parts.length && !many ? `<div class="parts">${t.parts.map(([id,v]) => `<span>${esc(id === "bonus" ? "bonus" : ROUNDS[id].name)} ${v > 0 ? "+" : ""}${v}</span>`).join(" · ")}</div>` : ""}</div>`; }).join("") || `<p class="mute empty">Nog geen spelers.</p>`}</div></div>`;
     } else sc.innerHTML = "";
+  }
+  // met vaste teams: een podium met de figuren, hoe meer punten hoe hoger
+  function podium(l){
+    const m = Math.max(1, ...l.map(p => p.v));
+    return `<div class="podium">${l.map((p,i) => { const rk = l.findIndex(x => x.v === p.v); return `<div class="po${rk ? "" : " top"}" style="--h:${(Math.max(0, p.v) / m).toFixed(3)};--c:${p.color};--d:${((l.length - 1 - i) * .28).toFixed(2)}s"><img src="rondes/fig/${esc(p.id)}.webp" alt=""><div class="zuil"><b>${p.v > 0 ? "+" : ""}${p.v}</b><span>${esc(p.name)}</span></div></div>`; }).join("")}</div>`;
   }
   function sparks(n = 18){
     const C = ["#ffd23f","#ff6b4a","#7cc6fe","#fff7ea","#ff8fc7"];

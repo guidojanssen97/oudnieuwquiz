@@ -77,8 +77,8 @@ input{min-height:52px;border-radius:14px;border:2px solid var(--line);background
 
 <script src="lib/mqtt.min.js"></script>
 <script src="qdb.js?v=3"></script>
-<script src="rounds.js?v=13"></script>
-<script src="feest.js?v=3"></script>
+<script src="rounds.js?v=15"></script>
+<script src="feest.js?v=5"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -180,7 +180,7 @@ function boot(){
     } else if (S.screen === "klaar" && R){
       const st = QUIZ.standings(players, setup, scores, manual, rteams), mine = st.find(t => t.id === meId());
       const v = (mine?.parts.find(([id]) => id === S.r) || [,0])[1];
-      h = `${chip}<p class="mute" style="margin:0">Einde van ${esc(R.name)}</p><div class="big">${v > 0 ? "+" : ""}${v} ${Math.abs(v) === 1 ? "punt" : "punten"}</div><p class="mute">Kijk naar het scherm, zo komt de tussenstand.</p>`;
+      h = `${chip}<p class="mute" style="margin:0">Einde van ${esc(R.name)}</p><div class="big">${v > 0 ? "+" : ""}${v} ${Math.abs(v) === 1 ? "punt" : "punten"}</div><p class="mute">Kijk naar het scherm, zo komt ${setup.bord ? "het spelbord" : "de tussenstand"}.</p>`;
     } else if (inRound){
       const mates = team ? team.members.filter(m => m !== meId()) : [];
       const teamTxt = !team ? `<p class="mute">Je wordt zo ingedeeld.</p>`

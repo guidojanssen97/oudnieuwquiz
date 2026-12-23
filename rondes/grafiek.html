@@ -41,6 +41,7 @@ svg.chart{display:block;width:100%;height:100%;touch-action:none;user-select:non
 /* TV */
 #tv{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,26vw);grid-template-rows:auto minmax(0,1fr) auto;height:100vh}
 #tvHead{grid-column:1/-1;display:flex;align-items:baseline;gap:24px;padding:22px 32px 6px;flex-wrap:wrap}
+#tv.clean:not(.host) #tvHead{padding-top:46px}
 #tvHead h1{font-size:clamp(28px,3.4vw,52px)}
 #tvSub{font-size:clamp(18px,1.8vw,26px);color:var(--sky);font-weight:800}
 #timer{margin-left:auto;font:400 clamp(40px,5vw,72px)/1 "Archivo Black",sans-serif;color:var(--acc)}
@@ -75,7 +76,7 @@ svg.chart{display:block;width:100%;height:100%;touch-action:none;user-select:non
 #tv.clean #ctrl,#tv.clean .team .x{display:none}
 #bShow{position:fixed;right:10px;bottom:10px;min-height:36px;padding:0 12px;font-size:13px;opacity:.25;display:none}
 #bShow:hover,#bShow:focus-visible{opacity:1}
-#tv.clean #bShow{display:block}
+#tv.clean:not(.host) #bShow{display:none}
 #tv.host #tvHead h1{font-size:26px}
 #tv.host #idleArt .big{font-size:36px}
 @media(max-width:800px){#tv{grid-template-columns:1fr;height:auto}#stage{height:62vh}#tv.host #ctrl{order:-1;position:sticky;top:0;z-index:2;background:var(--bg2)}}
@@ -125,7 +126,7 @@ svg.chart{display:block;width:100%;height:100%;touch-action:none;user-select:non
     <div id="idleArt"><div>
       <svg viewBox="0 0 520 220" aria-hidden="true"><path d="M20 190 C 90 180, 120 120, 180 130 S 280 40, 330 70 S 420 160, 500 30" fill="none" stroke="#7cc6fe" stroke-width="10" stroke-linecap="round" stroke-dasharray="4 22"/><path d="M20 190 C 100 170, 140 150, 200 110 S 300 90, 360 100 S 450 60, 500 50" fill="none" stroke="#ffd23f" stroke-width="12" stroke-linecap="round"/></svg>
       <div class="big">Teken de grafiek</div>
-      <p class="mute" style="font-size:22px">Scan de QR-code rechts, kies een teamnaam en pak er een vinger bij.</p>
+      <p class="mute" style="font-size:22px">Pak je telefoon erbij en houd een vinger klaar.</p>
     </div></div>
     <svg class="chart hide" id="tvChart"></svg>
     <div id="srcLine"></div>
@@ -209,7 +210,7 @@ const COLORS = ["#ff6b4a","#7cc6fe","#ffd23f","#6ee7a8","#c792ff","#ff8fc7","#ff
 const N = 41; // samples per drawn line
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const okColor = c => COLORS.includes(c) ? c : "#ffffff";
+const okColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff";
 const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 // ---------- questions (real data, with sources) ----------
@@ -483,7 +484,7 @@ function renderTV(){
   $("idleArt").classList.toggle("hide", !!live || boardOn);
   $("tvChart").classList.toggle("hide", !live || boardOn);
   $("board").classList.toggle("hide", !boardOn);
-  $("join")?.classList.toggle("hide", ph === "open" || ph === "reveal");
+  $("join")?.classList.toggle("hide", ph === "open" || ph === "reveal" || Object.keys(teams).length > 0);
   $("tvTitle").textContent = live ? q.t : "Teken de grafiek";
   const rs = live ? results() : [], nTeams = Object.keys(teams).length;
   $("tvSub").textContent = !live ? "" : ph === "open" ? `${rs.length} van ${nTeams} teams hebben getekend` : ph === "closed" ? "Invoer gesloten" : (rs[0] ? `Het dichtst bij: ${teams[rs[0].t]?.name ?? ""}` : "De echte lijn");
@@ -715,6 +716,6 @@ try { if (mode === "tv") initTV(); else initTeam(); } catch (e) { console.error(
 connect();
 }
 </script>
-<script src="../feest.js?v=3"></script>
+<script src="../feest.js?v=5"></script>
 </body>
 </html>

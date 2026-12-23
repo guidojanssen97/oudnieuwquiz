@@ -15,6 +15,12 @@
     try { if (/speel\.html$/.test(W.parent.location.pathname)) mode = "phone"; else if (/v=regie/.test(W.parent.location.search)) mode = "qm"; } catch {}
   }
 
+  const BASE = ((D.currentScript && D.currentScript.src) || "").replace(/feest\.js.*$/, "");
+  // vaste teams (zie FIGS in rounds.js) krijgen in elke ronde hun eigen figuur in plaats van een gekleurd bolletje
+  const FIG = [["pip","#4cc9ff"],["sne","#ff6b78"],["kur","#ffcf3f"],["den","#4fe08f"],["ren","#ffa02e"],["bal","#c792fe"]];
+  const figCss = FIG.map(([f,k]) => `:is(i,.dot)[style*="background:${k}"]:empty{background:url(${BASE}rondes/fig/${f}.webp) center/contain no-repeat!important;width:1.75em!important;height:1.75em!important;border-radius:0!important;margin:-.35em 0;font-size:inherit}
+.tcard[style*="border-color:${k}"]{background-image:url(${BASE}rondes/fig/${f}.webp)}`).join("\n");
+
   // ---------- stijl ----------
   const css = `
 .fx-snow,.fx-fire{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
@@ -43,7 +49,7 @@
 .fx-hide{display:none!important}
 @media(prefers-reduced-motion:reduce){.fx-garland .b,.fx-hang,.fx-town .w{animation:none}}
 `;
-  const st = D.createElement("style"); st.textContent = css; D.head.appendChild(st);
+  const st = D.createElement("style"); st.textContent = css + figCss; D.head.appendChild(st);
 
   const el = (tag, cls, html) => { const e = D.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -227,10 +233,10 @@
 
   // ---------- kerstman met slee en rendieren ----------
   // levensechte tekening (gemaakt met santa/gen.js), als sprite met 4 galopbeelden
-  const BASE = ((D.currentScript && D.currentScript.src) || "").replace(/feest\.js.*$/, "");
   let santaBusy = false;
   function kerstman(){
-    if (santaBusy || still || D.hidden) return; santaBusy = true;
+    if (santaBusy || still || D.hidden || cur === "bord") return; // op het spelbord vliegt zijn eigen kerstman
+    santaBusy = true;
     const s = el("div", "fx-santa", `<i style="background-image:url(${BASE}kerstman.webp)"></i>`); D.body.appendChild(s);
     const w = s.offsetWidth, vw = innerWidth, vh = innerHeight, rtl = Math.random() < .5;
     const y0 = rnd(vh * .08, vh * .3), dy = rnd(-vh * .08, vh * .08), dur = rnd(9000, 12000);
@@ -258,9 +264,10 @@
   let deco = [], cur = null;
   function scene(name){
     if (name === cur) return; cur = name;
-    const shell = name !== "ronde";
+    const shell = name !== "ronde" && name !== "bord";
     for (const d of deco) d.classList.toggle("fx-hide", !shell);
     if (gar) gar.classList.toggle("sm", !shell);
+    if (fire) fire.style.display = name === "bord" ? "none" : ""; // geen vuurwerk van het vorige scherm over de berg
     feest(false);
     if (mode === "tv"){
       if (name === "welkom") feest(true, 5200);

@@ -34,6 +34,7 @@ canvas.pad{display:block;width:100%;aspect-ratio:1;background:#fff;border-radius
 /* TV */
 #tv{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,24vw);grid-template-rows:auto minmax(0,1fr) auto;height:100vh}
 #tvHead{grid-column:1/-1;display:flex;align-items:baseline;gap:24px;padding:22px 32px 6px;flex-wrap:wrap}
+#tv.clean:not(.host) #tvHead{padding-top:46px}
 #tvHead h1{font-size:clamp(30px,3.6vw,54px)}
 #tvSub{font-size:clamp(18px,1.8vw,26px);color:var(--sky);font-weight:800}
 #timer{margin-left:auto;font:400 clamp(40px,5vw,72px)/1 "Archivo Black",sans-serif;color:var(--acc)}
@@ -82,7 +83,7 @@ canvas.pad{display:block;width:100%;aspect-ratio:1;background:#fff;border-radius
 #tv.clean #ctrl,#tv.clean .team .x{display:none}
 #bShow{position:fixed;right:10px;bottom:10px;min-height:36px;padding:0 12px;font-size:13px;opacity:.25;display:none}
 #bShow:hover,#bShow:focus-visible{opacity:1}
-#tv.clean #bShow{display:block}
+#tv.clean:not(.host) #bShow{display:none}
 #tv.host #tvHead h1{font-size:26px}
 #tv.host #idleArt .big{font-size:36px}
 #hint{font-size:14px;color:#ffd23f}
@@ -134,7 +135,7 @@ canvas.pad{display:block;width:100%;aspect-ratio:1;background:#fff;border-radius
 <div id="tv" class="hide">
   <div id="tvHead"><h1 id="tvTitle">Tekenduel</h1><span id="tvSub"></span><span id="timer"></span></div>
   <div id="stage">
-    <div id="idleArt"><div><div class="big">Tekenduel</div><p class="mute" style="font-size:22px">Twee teams tekenen hetzelfde uit het hoofd. De rest stemt wie het beste lijkt.<br>Scan de QR-code rechts en kies een teamnaam.</p></div></div>
+    <div id="idleArt"><div><div class="big">Tekenduel</div><p class="mute" style="font-size:22px">Twee teams tekenen hetzelfde uit het hoofd. De rest stemt wie het beste lijkt.<br>Houd je telefoon bij de hand.</p></div></div>
     <div id="duel" class="hide">
       <div class="side" id="sideA"></div>
       <div class="mid hide" id="mid"></div>
@@ -222,7 +223,7 @@ const PALN = ["zwart","rood","oranje","geel","groen","donkerblauw","lichtblauw",
 const SIZES = [6, 16, 40];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const okColor = c => COLORS.includes(c) ? c : "#ffffff";
+const okColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff";
 const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 // ---------- flags (drawn here, so the original can be shown) ----------
@@ -462,7 +463,7 @@ function renderTV(){
   $("idleArt").classList.toggle("hide", !!live || boardOn);
   $("duel").classList.toggle("hide", !live || boardOn);
   $("board").classList.toggle("hide", !boardOn);
-  $("join")?.classList.toggle("hide", !!live && ph !== "idle");
+  $("join")?.classList.toggle("hide", (!!live && ph !== "idle") || Object.keys(teams).length > 0);
   $("tvTitle").textContent = live ? S.topic.label : "Tekenduel";
   const tl = tallies(), nTeams = Object.keys(teams).length, voters = Math.max(0, nTeams - 2);
   $("tvSub").textContent = !live ? "" : ph === "draw" ? `${tname(S.a)} tegen ${tname(S.b)}` : ph === "vote" ? `Stem op je telefoon: ${tl.va + tl.vb} van ${voters} gestemd` : tl.va === tl.vb ? "Gelijkspel!" : `${tname(tl.va > tl.vb ? S.a : S.b)} wint het duel`;
@@ -672,6 +673,6 @@ function renderTeam(){
 }
 }
 </script>
-<script src="../feest.js?v=3"></script>
+<script src="../feest.js?v=5"></script>
 </body>
 </html>

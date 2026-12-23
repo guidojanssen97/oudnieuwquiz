@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Film, tv en muziek</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vragen.css?v=1">
+</head>
+<body>
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js?v=4"></script>
+<script>
+// Vragen aanpassen kan hier; vragen.js regelt de rest.
+window.RONDE = {
+ "id": "cultuur",
+ "naam": "Film, tv en muziek",
+ "type": "open",
+ "acc": "#ff8fc7",
+ "intro": "Gewone open vragen. Typ het antwoord op je telefoon. Goed is 10 punten.",
+ "vragen": [
+  {
+   "v": "Welke Britse band maakte Bohemian Rhapsody?",
+   "antwoord": "Queen",
+   "ok": [
+    "Queen"
+   ],
+   "uitleg": "In de Top 2000 staat het nummer bijna elk jaar bovenaan."
+  },
+  {
+   "v": "Hoe heet de sneeuwpop in de film Frozen?",
+   "antwoord": "Olaf",
+   "ok": [
+    "Olaf"
+   ],
+   "uitleg": "Hij houdt van warme knuffels."
+  },
+  {
+   "v": "Hoe heet het jongetje dat in Home Alone alleen thuis blijft?",
+   "antwoord": "Kevin",
+   "ok": [
+    "Kevin",
+    "Kevin McCallister"
+   ],
+   "uitleg": "Kevin McCallister, gespeeld door Macaulay Culkin."
+  },
+  {
+   "v": "Wie schreef de verhalen van Jip en Janneke?",
+   "antwoord": "Annie M.G. Schmidt",
+   "ok": [
+    "Annie M.G. Schmidt",
+    "Annie MG Schmidt",
+    "Schmidt",
+    "Annie Schmidt"
+   ],
+   "uitleg": "Fiep Westendorp maakte de tekeningen."
+  },
+  {
+   "v": "Hoe heet het hondje van Obelix?",
+   "antwoord": "Idefix",
+   "ok": [
+    "Idefix"
+   ],
+   "uitleg": "Hij huilt als er een boom omgaat."
+  },
+  {
+   "v": "Welke Zweedse groep zong Happy New Year?",
+   "antwoord": "ABBA",
+   "ok": [
+    "ABBA"
+   ],
+   "uitleg": "Het nummer staat op het album Super Trouper uit 1980."
+  },
+  {
+   "v": "Welke acteur speelde Jack Sparrow in Pirates of the Caribbean?",
+   "antwoord": "Johnny Depp",
+   "ok": [
+    "Johnny Depp",
+    "Depp"
+   ],
+   "uitleg": "De eerste film kwam uit in 2003."
+  },
+  {
+   "v": "In welke stad speelt de serie Friends?",
+   "antwoord": "New York",
+   "ok": [
+    "New York",
+    "New York City",
+    "Manhattan"
+   ],
+   "uitleg": "De vrienden wonen in Manhattan, maar de serie is opgenomen in Californië."
+  },
+  {
+   "v": "Wie zingt All I Want for Christmas Is You?",
+   "antwoord": "Mariah Carey",
+   "ok": [
+    "Mariah Carey",
+    "Carey"
+   ],
+   "uitleg": "Het nummer is uit 1994 en komt elk jaar terug."
+  },
+  {
+   "v": "Hoe heet de cowboypop in Toy Story?",
+   "antwoord": "Woody",
+   "ok": [
+    "Woody",
+    "Sheriff Woody"
+   ],
+   "uitleg": "Zijn grootste concurrent is Buzz Lightyear."
+  }
+ ]
+};
+</script>
+<script src="vragen.js?v=2"></script>
+<script src="../feest.js?v=5"></script>
+</body>
+</html>

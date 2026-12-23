@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rondje Nederland</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vragen.css?v=1">
+</head>
+<body>
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js?v=4"></script>
+<script>
+// Vragen aanpassen kan hier; vragen.js regelt de rest.
+window.RONDE = {
+ "id": "nederland",
+ "naam": "Rondje Nederland",
+ "type": "keuze",
+ "acc": "#ff9f1c",
+ "intro": "Vragen over ons eigen land. Goed is 10 punten.",
+ "vragen": [
+  {
+   "v": "Welke provincie is de jongste van Nederland?",
+   "opties": [
+    "Zeeland",
+    "Limburg",
+    "Drenthe",
+    "Flevoland"
+   ],
+   "goed": 3,
+   "uitleg": "Flevoland werd op 1 januari 1986 de twaalfde provincie."
+  },
+  {
+   "v": "In welke stad staat de Martinitoren?",
+   "opties": [
+    "Utrecht",
+    "Groningen",
+    "Zwolle",
+    "Deventer"
+   ],
+   "goed": 1,
+   "uitleg": "De bijnaam van de toren is d'Olle Grieze."
+  },
+  {
+   "v": "Hoe heet 's-Hertogenbosch tijdens carnaval?",
+   "opties": [
+    "Oeteldonk",
+    "Kielegat",
+    "Lampegat",
+    "Kruikenstad"
+   ],
+   "goed": 0,
+   "uitleg": "Kielegat is Breda, Lampegat is Eindhoven en Kruikenstad is Tilburg."
+  },
+  {
+   "v": "Hoe hoog is de Vaalserberg ongeveer?",
+   "opties": [
+    "122 meter",
+    "222 meter",
+    "322 meter",
+    "422 meter"
+   ],
+   "goed": 2,
+   "uitleg": "Het is het hoogste punt van het Nederlandse vasteland."
+  },
+  {
+   "v": "In welke provincie ligt Giethoorn?",
+   "opties": [
+    "Overijssel",
+    "Friesland",
+    "Gelderland",
+    "Drenthe"
+   ],
+   "goed": 0,
+   "uitleg": "Het dorp zonder straten hoort bij de gemeente Steenwijkerland."
+  },
+  {
+   "v": "Hoe lang is de Afsluitdijk ongeveer?",
+   "opties": [
+    "12 kilometer",
+    "22 kilometer",
+    "32 kilometer",
+    "42 kilometer"
+   ],
+   "goed": 2,
+   "uitleg": "Hij loopt van Den Oever naar Friesland."
+  },
+  {
+   "v": "Wat is het eerste woord van het volkslied?",
+   "opties": [
+    "Nederland",
+    "Oranje",
+    "Wilhelmus",
+    "Vaderland"
+   ],
+   "goed": 2,
+   "uitleg": "Wilhelmus van Nassouwe. De eerste letters van de vijftien coupletten vormen samen Willem van Nassov."
+  },
+  {
+   "v": "Aan welk water ligt Urk?",
+   "opties": [
+    "De Waddenzee",
+    "Het IJsselmeer",
+    "Het Markermeer",
+    "Het Veluwemeer"
+   ],
+   "goed": 1,
+   "uitleg": "Urk was tot 1939 een eiland in de Zuiderzee, later het IJsselmeer."
+  },
+  {
+   "v": "In welke stad staat de Euromast?",
+   "opties": [
+    "Den Haag",
+    "Amsterdam",
+    "Rotterdam",
+    "Almere"
+   ],
+   "goed": 2,
+   "uitleg": "Gebouwd voor de Floriade van 1960."
+  },
+  {
+   "v": "Welke Nederlandse stad heeft als bijnaam de Domstad?",
+   "opties": [
+    "Utrecht",
+    "Maastricht",
+    "Breda",
+    "Arnhem"
+   ],
+   "goed": 0,
+   "uitleg": "De Domtoren is met ruim 112 meter de hoogste kerktoren van het land."
+  }
+ ]
+};
+</script>
+<script src="vragen.js?v=2"></script>
+<script src="../feest.js?v=5"></script>
+</body>
+</html>
