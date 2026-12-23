@@ -134,6 +134,8 @@ body.spel #hud,body.spel #rail,body.spel #turn,body.spel #zw{display:none}
 #uitl .knop{display:flex;flex-wrap:wrap;gap:.6cqw 1.4cqw;align-items:center;justify-content:center;width:23cqw;font-weight:800}#uitl .knop i{display:grid;place-items:center;width:6cqw;height:6cqw;border-radius:50%;font:400 1.7cqw "Archivo Black",sans-serif}#uitl .knop i:not(.st):not(.kn){display:none}#uitl .st{background:#22396f}#uitl .st u{width:2.8cqw;height:2.8cqw;border-radius:50%;background:#fff;animation:stick 2.4s infinite}#uitl .kn{background:var(--red);box-shadow:0 .6cqw 0 #a11f33;animation:druk 1.2s infinite}#uitl .knop span,#uitl .knop small{flex-basis:100%;text-align:center}#uitl .knop small{font-size:1.35cqw;font-weight:600;color:var(--mute)}
 @keyframes stick{0%,100%{transform:translate(-1.2cqw,0)}25%{transform:translate(0,-1.2cqw)}50%{transform:translate(1.2cqw,0)}75%{transform:translate(0,1.2cqw)}}@keyframes druk{50%{transform:translateY(.5cqw);box-shadow:0 .1cqw 0 #a11f33}}
 .loterij{display:grid;grid-template-columns:repeat(4,1fr);gap:1cqw}.loterij div{position:relative;border-radius:1cqw;overflow:hidden;border:.45cqw solid transparent;opacity:.55;aspect-ratio:16/8}.loterij img{width:100%;height:100%;object-fit:cover;display:block}.loterij span{position:absolute;left:0;right:0;bottom:0;background:rgba(8,17,38,.8);font-weight:800;font-size:1.5cqw;text-align:center;padding:.25cqw}.loterij .nu{border-color:var(--gold);opacity:1}.loterij .dit{animation:kiesm .3s 4 alternate}@keyframes kiesm{to{transform:scale(1.12)}}
+#stnd{position:absolute;top:3.4cqw;left:0;right:0;display:flex;justify-content:space-between;padding:0 3cqw;pointer-events:none}#stnd b{font:400 3.1cqw/1 "Archivo Black",sans-serif;background:rgba(11,22,48,.88);border:.3cqw solid currentColor;border-radius:1.4cqw;padding:.9cqw 1.8cqw}#tel .spelk .sam{font-weight:700;font-size:15px;color:#bfe3ff}
+.loterij.n4{grid-template-columns:repeat(2,1fr)}.loterij.n3{grid-template-columns:repeat(3,1fr);align-content:center}.loterij.n3 span,.loterij.n4 span{font-size:2cqw}
 #card:has(.loterij){inset:3cqw 9cqw 9.2cqw;padding:1.4cqw 2.4cqw;gap:1cqw}
 body.spel #card{inset:auto 22cqw 2.4cqw;padding:1.6cqw 2.4cqw;gap:1cqw}body.spel #card h2{font-size:2.8cqw}
 #card.slot{inset:auto auto 2cqw 2cqw;width:46cqw;padding:1.4cqw 2.4cqw;gap:.9cqw}#card.slot h2{font-size:2.8cqw}#card.slot~#hud,body:has(#card.slot) :is(#hud,#rail,#turn){display:none}
@@ -170,7 +172,7 @@ body:has(#card.zij:not([hidden])) :is(#hud,#rail,#turn){display:none}#card.zij .
 </style>
 </head>
 <body>
-<div id="tv"><canvas id="cv" aria-label="Spelbord: een besneeuwde berg met een route van de start naar de top"></canvas><div id="zw"></div><div id="rail"></div><div id="turn"></div><div id="say" hidden></div><div id="card" hidden></div><div id="hud"></div><div id="uitl" hidden></div><div id="roep"></div><div id="wis"></div></div>
+<div id="tv"><canvas id="cv" aria-label="Spelbord: een besneeuwde berg met een route van de start naar de top"></canvas><div id="zw"></div><div id="rail"></div><div id="turn"></div><div id="say" hidden></div><div id="card" hidden></div><div id="hud"></div><div id="uitl" hidden></div><div id="stnd"></div><div id="roep"></div><div id="wis"></div></div>
 <div id="laad" hidden><h2>De Oudejaarsberg</h2><p>Het spelbord wordt geladen</p></div>
 <div id="tel"></div>
 <div id="regie"></div>
@@ -180,7 +182,7 @@ body:has(#card.zij:not([hidden])) :is(#hud,#rail,#turn){display:none}#card.zij .
 <script>
 // laadt de onderdelen na elkaar; op de tv ook de 3D. Lukt iets niet, dan staat er op de tv wat er mis is.
 {
-const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=4","berg.js?v=3"]:[]),"spelen.js?v=3","bord.js?v=7"];
+const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=4","berg.js?v=3"]:[]),"spelen.js?v=4",...(tv?["samen.js?v=1"]:[]),"bord.js?v=8"];
 el.hidden=!tv;let mis=false;
 const meld=(kop,uitleg,klein="")=>{if(!tv)return;mis=true;el.hidden=false;el.className="mis";el.replaceChildren(...[["h2",kop],["p",uitleg],["small",klein]].map(([t,x])=>Object.assign(document.createElement(t),{textContent:x})))};
 window.LAAD={meld,stap(t){if(!mis)el.querySelector("p").textContent=t},klaar(){if(!mis)el.hidden=true}};
