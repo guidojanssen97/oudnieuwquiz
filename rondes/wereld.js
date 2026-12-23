@@ -24,9 +24,9 @@ const ster=memo((r,d=.2)=>{const s=new T.Shape();for(let i=0;i<10;i++){const a=M
 const punt=memo((w,h,d)=>{const s=new T.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(0,h);s.closePath();const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-d/2);return g});
 const MAT={stof:new T.MeshStandardMaterial({vertexColors:true,roughness:.72}),glans:new T.MeshStandardMaterial({vertexColors:true,roughness:.22,metalness:.05}),goud:new T.MeshStandardMaterial({vertexColors:true,roughness:.25,metalness:.75}),licht:new T.MeshBasicMaterial({vertexColors:true}),ijs:new T.MeshStandardMaterial({color:"#a8e4ff",roughness:.08,metalness:.1,transparent:true,opacity:.86})};
 
-// figuren krijgen een zacht randje licht, zodat ze los komen van de achtergrond
-for(const [n,v] of [["fig",MAT.stof],["figglans",MAT.glans]]){const m=MAT[n]=v.clone();m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace("#include <opaque_fragment>","float rand=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6);outgoingLight+=rand*(diffuseColor.rgb*.55+vec3(.16,.2,.34));\n#include <opaque_fragment>")}}
-for(const m of Object.values(MAT))m.envMapIntensity=m===MAT.glans||m===MAT.figglans?.75:m===MAT.goud||m===MAT.ijs?1:.38;
+// figuren vangen iets meer omgevingslicht, zodat ze los komen van de achtergrond
+MAT.fig=MAT.stof.clone();MAT.figglans=MAT.glans.clone();
+for(const m of Object.values(MAT))m.envMapIntensity=m===MAT.glans?.75:m===MAT.figglans?.95:m===MAT.fig?.62:m===MAT.goud||m===MAT.ijs?1:.38;
 
 // ---------- figuren: kijken naar +z, voeten op 0, ongeveer 2,2 hoog ----------
 function ogen(b,y,z,d,s=.17,w=true){for(const k of [-1,1]){if(w)b.add(bol(),"#ffffff",k*d,y,z,{sx:s*1.05,sy:s*1.4,sz:s*.55});b.add(bol(),"#141a33",k*d*.94,y-.01,z+s*.3,{sx:s*.62,sy:s*.95,sz:s*.42});b.add(bol(1,8,6),"#ffffff",k*d*.94+s*.22,y+s*.36,z+s*.66,{s:s*.24})}}
@@ -148,10 +148,7 @@ function begin(canvas){
     for(const f of elke)f(dt,n);if(nu){nu.stap?.(dt,n/1000);rd.render(nu.scene,nu.cam)}};requestAnimationFrame(lus);return true}
 // materialen vooraf klaarmaken zonder de pagina vast te zetten (op Windows kan dat even duren)
 const warm=async w=>{pauze=true;try{await Promise.race([rd.compileAsync(w.scene,w.cam),new Promise(ok=>setTimeout(ok,25000))])}catch{}
-  // één keer onzichtbaar klein tekenen: zo staan ook plaatjes en vormen klaar op de grafische kaart
-  try{const d=new T.WebGLRenderTarget(8,8);rd.setRenderTarget(d);rd.render(w.scene,w.cam);rd.setRenderTarget(null);d.dispose();
-    // gemaakte programma's bewaren, ook als het decor straks wordt opgeruimd
-    for(const p of rd.info.programs)if(!p.bewaar){p.bewaar=1;p.usedTimes+=1e6}}catch{rd.setRenderTarget(null)}pauze=false};
+  pauze=false};
 const wereld=(fov=40)=>{const scene=new T.Scene(),cam=new T.PerspectiveCamera(fov,vw/vh,.5,900);scene.environment=env;return {scene,cam}};
 const toon=w=>{nu=w;if(w){w.cam.aspect=vw/vh;w.cam.updateProjectionMatrix()}};
 const opruimen=w=>{w.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry&&!o.geometry.bewaar&&!Object.values(MAT).includes(o.geometry))o.geometry.dispose();for(const m of [o.material].flat())if(m&&!Object.values(MAT).includes(m)&&m!==RAAM){if(m.map&&m.map!==vlok&&m.map!==gloed)m.map.dispose();m.dispose()}})};
