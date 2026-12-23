@@ -21,7 +21,7 @@ const META={
  pop:{n:"Sneeuwpop bouwen",soort:"ploeg",u:"Rol sneeuwballen tot de ring eronder goud wordt en duw ze naar je eigen cirkel. De eerste ploeg met drie ballen op elkaar wint.",stick:1,a:"Beuken",duel:1,s:"Duw en beuk"},
  reus:{n:"De sneeuwreus",soort:"een",u:"De groep steekt alle vuurkorven aan door erbij te blijven staan. De reus wint als iedereen tegelijk bevroren is. Een bevroren vriend ontdooi je door ernaast te gaan staan.",stick:1,a:"Sprinten",s:"Steek de vuren aan",een:{a:"Bevriezen",s:"Vang ze allemaal",u:"Jullie zijn de reus. Loop naar de anderen toe en blaas ze bevroren."}},
  helling:{n:"Oliebollenhelling",soort:"een",u:"De groep klimt naar boven en luidt samen de bel vaak genoeg. Boven rolt één team oliebollen naar beneden. Schuil achter de rotsen of spring eroverheen.",stick:1,a:"Springen",s:"Klim naar de bel",een:{a:"Rollen",s:"Rol ze omver",u:"Jullie staan boven. Loop heen en weer en rol oliebollen naar beneden."}},
- dief:{n:"Oliebollendieven",soort:"een",u:"De groep steelt oliebollen uit de kramen en brengt ze naar de slee. Eén team zoekt met een schijnwerper. Bij de dennetjes ben je veilig.",stick:1,a:"Sprinten",s:"Steel en verstop je",een:{a:"Fel licht",s:"Zoek de dieven",u:"Jullie sturen de schijnwerper. Houd een dief even in het licht om hem te betrappen."}}};
+ dief:{n:"Oliebollendieven",soort:"een",u:"De groep steelt oliebollen uit de kramen en brengt ze naar de slee. Eén team zoekt met een schijnwerper en pakt alleen wie een oliebol draagt. Komt het licht eraan? Laat hem vallen en raap hem later weer op. Bij de kramen en de dennetjes ben je altijd veilig.",stick:1,a:"Sprinten",b:"Laat vallen",s:"Steel en verstop je",een:{a:"Fel licht",b:"",s:"Zoek de dieven",u:"Jullie sturen de schijnwerper. Houd een dief met een oliebol even in het licht om hem te betrappen. Bij de kramen kan het licht niet komen."}}};
 // wat een speler op zijn telefoon krijgt: het team dat alleen staat, heeft soms een andere knop
 const rol=(id,alleen)=>alleen&&META[id].een?{...META[id],...META[id].een}:META[id];
 // verdeel de teams over twee kanten: ploegen zo gelijk mogelijk in aantal spelers, of één team (nummer al) alleen. Geeft per team 0 of 1.
@@ -44,17 +44,17 @@ const eerlijk=(id,maten)=>{const mx=Math.max(...maten),on=maten.some(m=>m!==mx);
 
 // ---------- controller op de telefoon ----------
 function pad(el,id,stuur,alleen){
-  const M=rol(id,alleen),s={x:0,y:0,k:0,h:0};let wacht=0,laatst=0,hart;
+  const M=rol(id,alleen),s={x:0,y:0,k:0,h:0,b:0};let wacht=0,laatst=0,hart;
   const nu=()=>{clearTimeout(wacht);wacht=0;laatst=Date.now();stuur({...s})},straks=()=>{if(wacht)return;const d=110-(Date.now()-laatst);d<=0?nu():wacht=setTimeout(nu,d)};
-  el.innerHTML=`<div class="pad ${M.stick?"":"los"} ${M.lr?"lr":""}">${M.stick?`<div class="stick" role="application" aria-label="Stuurknuppel"><i></i></div>`:""}${M.a?`<button class="akn" data-a>${M.a}</button>`:""}${M.lr?`<button class="akn" data-z="0">Links</button><button class="akn" data-z="1">Rechts</button>`:""}</div>`;
+  el.innerHTML=`<div class="pad ${M.stick?"":"los"} ${M.lr?"lr":""}">${M.stick?`<div class="stick" role="application" aria-label="Stuurknuppel"><i></i></div>`:""}${M.b?`<div class="knp"><button class="akn b" data-b>${M.b}</button>`:""}${M.a?`<button class="akn" data-a>${M.a}</button>`:""}${M.b?"</div>":""}${M.lr?`<button class="akn" data-z="0">Links</button><button class="akn" data-z="1">Rechts</button>`:""}</div>`;
   const st=el.querySelector(".stick");
   if(st){const kn=st.querySelector("i");let wie=null;const zet=e=>{const r=st.getBoundingClientRect(),m=Math.min(r.width,r.height)/2;let x=(e.clientX-r.left-r.width/2)/(m*.72),y=(e.clientY-r.top-r.height/2)/(m*.72);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}if(l<.16)x=y=0;kn.style.transform=`translate(${x*m*.55}px,${y*m*.55}px)`;x=Math.round(x*10)/10;y=Math.round(y*10)/10;if(x!==s.x||y!==s.y){s.x=x;s.y=y;straks()}},los=e=>{if(e.pointerId!==wie)return;wie=null;kn.style.transform="";s.x=s.y=0;nu()};
     st.onpointerdown=e=>{wie=e.pointerId;st.setPointerCapture?.(wie);zet(e)};st.onpointermove=e=>{if(e.pointerId===wie)zet(e)};st.onpointerup=st.onpointercancel=los}
   let vorig=null;el.querySelectorAll(".akn").forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.classList.add("in");
       if(b.dataset.z!=null){if(b.dataset.z===vorig){navigator.vibrate?.([30,30,30]);el.firstChild.classList.remove("mis");void el.offsetWidth;el.firstChild.classList.add("mis");return}vorig=b.dataset.z;el.querySelectorAll(".akn").forEach(q=>q.classList.toggle("nu",q!==b))}
-      navigator.vibrate?.(12);s.k++;s.h=1;M.lr||id==="kurk"?straks():nu()};
+      navigator.vibrate?.(12);if("b" in b.dataset){s.b++;nu();return}s.k++;s.h=1;M.lr||id==="kurk"?straks():nu()};
     b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{if(!b.classList.contains("in"))return;b.classList.remove("in");if(s.h){s.h=0;M.hou?nu():straks()}};b.oncontextmenu=e=>e.preventDefault()});
-  hart=setInterval(()=>{if(Date.now()-laatst>900&&(s.x||s.y||s.h||s.k))nu()},500);nu();
+  hart=setInterval(()=>{if(Date.now()-laatst>900&&(s.x||s.y||s.h||s.k||s.b))nu()},500);nu();
   return ()=>{clearInterval(hart);clearTimeout(wacht)}}
 if(!window.W3)return {META,pad,eerlijk,rol,verdeel,wisselspelers};
 
@@ -68,7 +68,7 @@ function speel({id,teams,zij,rust=[],oefen=false,geluid={},roep=()=>{},stand=()=
   const A={id,w,sc,sp:[],teams,t:0,loopt:false,klaar:false,g,roep,oefen,cam:{p:V(0,18,21),k:V(0,.5,0)},schok:0};
   const maten=teams.map(t=>Math.max(1,t.leden.filter(l=>!rust.includes(l.id)).length)),mx=Math.max(...maten),mn=Math.min(...maten);A.maten=maten;A.soort=META[id].soort;A.zij=A.soort?zij||verdeel(A.soort,maten):null;
   A.speler=(l,t,ti)=>{const f=figuur(t.fig),n=new T.Group(),r=new T.Mesh(new T.RingGeometry(.72,.95,30),new T.MeshBasicMaterial({color:t.c}));r.rotation.x=-Math.PI/2;r.position.y=.07;n.add(f,r);sc.add(n);
-    const p={id:l.id,naam:l.name,t,ti,kl:t.c,g:n,f,ring:r,x:0,y:0,z:0,vx:0,vy:0,vz:0,ry:0,zij:A.zij&&ti>=0?A.zij[ti]:0,in:{x:0,y:0,k:0,h:0},k0:0,bot:!!l.bot,uit:false,v:0,hart:0,duizel:0,koel:0,schrik:0,laatst:0,th:0};
+    const p={id:l.id,naam:l.name,t,ti,kl:t.c,g:n,f,ring:r,x:0,y:0,z:0,vx:0,vy:0,vz:0,ry:0,zij:A.zij&&ti>=0?A.zij[ti]:0,in:{x:0,y:0,k:0,h:0,b:0},k0:0,b0:0,bot:!!l.bot,uit:false,v:0,hart:0,duizel:0,koel:0,schrik:0,laatst:0,th:0};
     p.macht=META[id].zwaar&&maten[ti]?(mx/maten[ti])**.2:1;
     p.bord=(extra=p.ex??"")=>{p.ex=extra;const s=[A.t>4&&(A.tagWeg||t.leden.length<2)?"":p.naam,extra].filter(x=>x!=="").join("  ");if(s===p.bs)return;p.bs=s;if(p.tag){p.tag.material.map.dispose();p.tag.material.dispose();n.remove(p.tag)}p.tag=null;if(!s)return;p.tag=bordje(s,t.c,{h:(A.tagH||(A.t>4?t.leden.length<2?.62:.5:.6))/n.scale.x*Math.min(1.25,A.s**.5)});p.tag.position.y=A.tagY||3.1;n.add(p.tag)};
     A.sp.push(p);return p};
@@ -102,7 +102,7 @@ function speel({id,teams,zij,rust=[],oefen=false,geluid={},roep=()=>{},stand=()=
   let fase=oefen?.4:0,tel=oefen?0:3,einde=0,klok=0;const win=[];
   w.stap=(dt,t)=>{
     dt=Math.min(dt,.05);klok+=dt;
-    if(!A.loopt&&!A.klaar){fase+=dt;if(tel>0&&fase>.9+(3-tel)*.75){roep(tel);g.tik();tel--}else if(tel===0&&fase>(oefen?.5:3.2)){tel=-1;roep(oefen?"":"Start!","start");g.start?g.start():g.winst();A.loopt=true;A.sp.forEach(p=>{p.k0=p.in.k})}}
+    if(!A.loopt&&!A.klaar){fase+=dt;if(tel>0&&fase>.9+(3-tel)*.75){roep(tel);g.tik();tel--}else if(tel===0&&fase>(oefen?.5:3.2)){tel=-1;roep(oefen?"":"Start!","start");g.start?g.start():g.winst();A.loopt=true;A.sp.forEach(p=>{p.k0=p.in.k;p.b0=p.in.b})}}
     if(A.loopt){const v4=A.t>4;A.t+=dt;if(A.t>4&&!v4)A.sp.forEach(p=>p.bord());for(const p of A.sp)if(p.bot&&!p.uit)sp.bot?.(p,dt,A.t);sp.stap(dt,A.t)}else sp.rust?.(dt,klok);
     sp.altijd?.(dt,klok);for(const b of A.bank){b.hup=Math.max(0,b.hup-dt);b.f.doe=b.hup>0?"juich":A.beste?A.beste.includes(b.t)?"juich":"sip":"rust";beweeg(b.f,dt,t,1)}A.vonk.stap(dt);A.pluis.stap(dt);
     for(const p of A.sp){p.g.position.set(p.x,p.y,p.z);const v=Math.hypot(p.vx,p.vz);if(v>.6&&!p.vast&&A.loopt)p.ry=Math.atan2(p.vx,p.vz);let d=((p.ry-p.f.rotation.y+Math.PI)%TAU+TAU)%TAU-Math.PI;p.f.rotation.y+=d*zacht(14,dt);
@@ -117,7 +117,7 @@ function speel({id,teams,zij,rust=[],oefen=false,geluid={},roep=()=>{},stand=()=
     const beste=per.filter(x=>!x.pl).map(x=>x.t);setTimeout(()=>{A.beste=beste;A.sp.forEach(p=>{p.schrik=0;p.eigen=1;if(beste.includes(p.t)){p.g.visible=true;if(sp.podium&&(p.y<-.5||Math.abs(p.x)>40)){const z=sp.podium;p.x=z[0]+(win.length-beste.length/2)*2;p.y=z[1];p.z=z[2]}p.vx=p.vz=0;p.ry=0;p.f.doe="juich";win.push(p)}else if(p.g.visible)p.f.doe="sip"});
       if(!oefen&&win.length){w.cam.near=.5;w.cam.updateProjectionMatrix();const m=win.reduce((s,p)=>s.add(V(p.x,p.y,p.z)),V(0,0,0)).multiplyScalar(1/win.length),b=Math.max(3,...win.map(p=>Math.abs(p.x-m.x)));A.cam={p:V(m.x,m.y+4.5+b*.5,m.z+8.5+b*1.5),k:V(m.x,m.y+1.6,m.z)}}},oefen?200:900);
     setTimeout(()=>naKlaar?.(per),oefen?1600:4200)}
-  return {w,A,invoer(wie,m){const p=A.sp.find(p=>p.id===wie);if(!p||!m)return;if(p.bot&&oefen&&(m.x||m.y||m.h||m.k>(p.k9??=m.k))){p.bot=false}if(p.bot)return;p.in.x=clamp(+m.x||0,-1,1);p.in.y=clamp(+m.y||0,-1,1);if(p.kw==null){p.kw=+m.k||0;p.in.k=p.k0=0}p.in.k=Math.max(p.in.k,(+m.k||0)-p.kw);p.in.h=m.h?1:0;p.laatst=A.t},juich(wie){const b=A.bank.find(b=>b.id===wie);if(b)b.hup=1.6;return !!b},stop(){A.stop()}}}
+  return {w,A,invoer(wie,m){const p=A.sp.find(p=>p.id===wie);if(!p||!m)return;if(p.bot&&oefen&&(m.x||m.y||m.h||m.b||m.k>(p.k9??=m.k))){p.bot=false}if(p.bot)return;p.in.x=clamp(+m.x||0,-1,1);p.in.y=clamp(+m.y||0,-1,1);if(p.kw==null){p.kw=+m.k||0;p.bw=+m.b||0;p.in.k=p.k0=0;p.in.b=p.b0=0}p.in.b=Math.max(p.in.b,(+m.b||0)-p.bw);p.in.k=Math.max(p.in.k,(+m.k||0)-p.kw);p.in.h=m.h?1:0;p.laatst=A.t},juich(wie){const b=A.bank.find(b=>b.id===wie);if(b)b.hup=1.6;return !!b},stop(){A.stop()}}}
 
 // ---------- decor dat vaker terugkomt ----------
 function buiten(A,{n=0,ver=1,zon,licht=30}={}){const h=W3.lucht(A.sc,n?["#070b30","#1c2c78","#6a4ba8"]:["#2d57b8","#8f9df0","#ffd0a0"]);h.u.nacht.value=n;const l=W3.licht(A.sc,{bereik:licht*A.s*.7,kracht:n?2.1:2.7,zon:zon||(n?"#c4d2ff":"#ffe3b8"),hemel:n?"#93a6ff":"#cfe0ff",grond:n?"#54418c":"#a08fc0",pos:[-15,30,18]});l.d.shadow.camera.far=110;A.sc.fog=new T.Fog(n?"#3a3a86":"#c9bfe6",60*ver,190*ver);A.hemel=h;A.sn=W3.sneeuw(A.sc,320,[54,22,40]);A.licht=l;return l}

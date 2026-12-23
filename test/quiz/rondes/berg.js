@@ -77,10 +77,12 @@ function maak({len=36,icoon,kort=true}){
   const zetGlij=(f,lang)=>{let b=null;const m=Math.round(f*len);for(let i=Math.max(4,m-Math.ceil(len*.1));i<=Math.min(len-2,m+Math.ceil(len*.07));i++)for(let d=-3;d<=6;d++){const e=i-Math.max(3,lang+d);if(!vrij(i)||e<1||N[e].t==="glij")continue;const p=glijPad(i,e),mid=p.slice(4,-4);const dz=Math.abs(N[i].p.z-N[e].p.z),dx=Math.abs(N[i].p.x-N[e].p.x);let s=Math.abs(i-m)*.4+Math.abs(d)*.3+(dz<6||dz>11?40:0)+Math.max(0,dx-11)+Math.max(0,3-dx);
       for(const q of mid){if(N.some((n,j)=>j<=len&&GROOT[n.t]&&dichtbij(q,[naast(j,GROOT[n.t])],2.7)))s+=3;if(kortP.some((k,z)=>KORT[z].s!=="grot"&&dichtbij(q,k,2.9)))s+=4;if(grot.i>=0&&dichtbij(q,[grot.in,grot.uit],3.6))s+=4;if(banen.some(l=>dichtbij(q,l,2.6)))s+=4;if(dichtbij(q,S,2.3,1.5))s+=2}
       if(!b||s<b.s)b={s,i,e,p}}if(!b)return -1;Object.assign(N[b.i],{t:"glij",vast:1,doel:b.e});N[b.e].vast=1;banen.push(b.p);return b.i};
-  N[0].t="start";N[len].t="top";const kr=[.13,.33,.52,.71,.88].map(f=>zet(f,"kraam")).filter(i=>i>0);
+  N[0].t="start";N[len].t="top";const kr=[.19,.5,.8].map(f=>zet(f,"kraam")).filter(i=>i>0);
   const lift=zet(.24,"lift"),glij=zetGlij(.63,Math.round(len*.12)),glij2=len>30?zetGlij(.82,Math.round(len*.1)):-1;if(lift>0){const d=N[lift].doel=Math.min(len-1,lift+Math.max(3,Math.round(len*.13)));N[d].vast=1}
-  zet(.21,"bak");if(len>28)zet(.69,"bak");zet(.07,"winkel");zet(.42,"winkel");zet(.77,"winkel");if(len>16)zet(.36,"lawine");if(len>24)zet(.78,"lawine");if(len>20){zet(.1,"iglo");zet(.55,"iglo")}if(len>26){zet(.31,"iglo");zet(.73,"iglo")}if(len>18){zet(.16,"wed");zet(.65,"wed")}zet(.28,"meeuw");zet(.6,"meeuw");zet(.47,"pot");if(len>22)for(const f of [.18,.57,.85])zet(f,"rad");if(len>26)for(const f of [.38,.67])zet(f,"carbid");if(len>18)for(const f of [.2,.74])zet(f,"samen");
+  zet(.21,"bak");if(len>28)zet(.69,"bak");zet(.35,"winkel");if(len>34)zet(.64,"winkel");if(len>16)zet(.36,"lawine");if(len>24)zet(.78,"lawine");if(len>20){zet(.1,"iglo");zet(.55,"iglo")}if(len>18){zet(.16,"wed");zet(.65,"wed")}zet(.47,"pot");if(len>22)for(const f of [.18,.57,.85])zet(f,"rad");if(len>26)for(const f of [.38,.67])zet(f,"carbid");if(len>18)for(const f of [.2,.74])zet(f,"samen");
   const CYC=["ol","vraag","geluk","ol","kater","duel","ol","geluk","vraag","kater"];let ci=0;N.forEach((n,i)=>{if(!n.vast&&i&&i<len&&n.t==="ol")n.t=CYC[ci++%CYC.length]});
+  // plekken waar meeuw Gerrit kan neerstrijken: gewone velden met ruimte voor zijn paal
+  const gerritPlek=[];for(let i=4;i<len-1;i++)if(!N[i].vast&&goed(i,"meeuw")&&!(i-gerritPlek.at(-1)<3))gerritPlek.push(i);
   const zij=new T.MeshStandardMaterial({color:"#ffffff",roughness:.5,envMapIntensity:.5}),mats={},mat=t=>mats[t]??=new T.MeshStandardMaterial({map:doek(256,256,c=>icoon(c,t)),roughness:.38,envMapIntensity:.55}),schijf=new T.CylinderGeometry(1.42,1.55,.26,34);schijf.bewaar=1;
   N.forEach(n=>{n.m=new T.Mesh(schijf,[zij,mat(n.t),zij]);n.m.position.copy(n.p);n.m.position.y+=.06;n.m.rotation.y=Math.PI/2;if(n.i>0&&n.i<len){const a=op((n.i-.25)/len),c=op((n.i+.25)/len),d=c.sub(a).normalize(),z=V(-d.z,0,d.x).normalize(),op_=z.cross(d);if(op_.y<0)op_.negate();n.m.quaternion.premultiply(new T.Quaternion().setFromUnitVectors(V(0,1,0),op_));if(op_.y<.995)n.m.position.addScaledVector(op_,.13)}n.m.receiveShadow=true;n.m.castShadow=true;n.m.scale.setScalar(n.t==="top"?1.5:n.t==="kraam"?1.12:1);n.hup=0;sc.add(n.m)});
   const vlak=(p,r=0)=>{b.add(cil(1.9,2.3,1.6,18),"#dfe9ff",p.x,p.y-.85,p.z)};
@@ -112,7 +114,7 @@ function maak({len=36,icoon,kort=true}){
   for(const [x,z] of [[-36,32],[36,32],[-31,37.5],[31,37.5]])P.lantaarn(b,lamp,x,grond(x,z),z,1.1);
   for(const [x,z,s] of [[-34,28.5,1.2],[33.5,28,1.2]])P.stok(b,x,grond(x,z),z,s);
   // rotswand: kantige zuilen met sneeuw, ijspegels, kristallen en verlichte holletjes
-  {const RK=["#7d86b4","#8d93c0","#6e78a8","#9a8fb5","#a597b8"],buis=[...kortP[0],...kortP[1]],plek=N.flatMap((n,i)=>i<=len&&"kraam,winkel,meeuw,pot,bak,rad,carbid,lift,iglo,lawine".split(",").includes(n.t)?[naast(i,2.9)]:[]),deur=grot.i<0?[]:[grot.in,grot.uit];
+  {const RK=["#7d86b4","#8d93c0","#6e78a8","#9a8fb5","#a597b8"],buis=[...kortP[0],...kortP[1]],plek=N.flatMap((n,i)=>i<=len&&"kraam,winkel,pot,bak,rad,carbid,lift,iglo,lawine".split(",").includes(n.t)||gerritPlek.includes(i)?[naast(i,2.9)]:[]),deur=grot.i<0?[]:[grot.in,grot.uit];
   for(let k=1;k<6;k++){const [z,,a,e]=ST[k],x0=Math.min(a,e)-(k===5?1:3),x1=Math.max(a,e)+3,ond=ST[k-1][1];for(let x=x0;x<x1;){const br=.95+sr()*.75;x+=br*.85;let bi=0,bd=1e9;for(const q of S)if(Math.abs(q.z-z)<4.5){const d=Math.abs(q.x-x);if(d<bd){bd=d;bi=q}}if(!bi||bd>1.5){x+=br*.6;continue}
     if(deur.some(q=>Math.abs(q.x-x)<br+2&&q.z>z&&q.z<z+9)){x+=br*.85;continue}
     if(buis.some(q=>Math.abs(q.x-x)<2.5&&Math.abs(q.y-(ond+bi.y)/2)<2.4)){x+=br*.85;continue}
@@ -163,9 +165,9 @@ function maak({len=36,icoon,kort=true}){
   // potje met oliebollen
   const poti=N.findIndex(n=>n.t==="pot"),potG=new T.Group();if(poti>0){potG.position.copy(naast(poti,2.7));const g=new T.Mesh(cil(1,.9,1.9,26),new T.MeshStandardMaterial({color:"#dff3ff",roughness:.05,transparent:true,opacity:.35,envMapIntensity:1.4,depthWrite:false}));g.position.y=1;potG.add(g);const q=new Bouw();q.add(cil(1.12,1.12,.28,26),"#e5344a",0,2.05,0);q.add(cil(1.2,1.3,.7,20),"#dfe9ff",0,-.3,0);potG.add(q.mesh());sc.add(potG)}
   const kluit=new Bouw();P.oliebol(kluit,0,0,0,.56);const kg=kluit.geo();kg.bewaar=1;const inPot=[];
-  // meeuwen op een paal
-  const meeuwen=[];const meeuwG=()=>{const g=new T.Group(),q=new Bouw();q.add(bol(),"#ffffff",0,.5,0,{sx:.42,sy:.42,sz:.62});q.add(bol(.3),"#ffffff",0,1,.42);q.add(kegel(.1,.36,10),"#ff9a1f",0,.95,.83,{rx:Math.PI/2});for(const k of [-1,1])q.add(bol(.055),"#141a33",k*.16,1.08,.64);g.add(q.mesh());g.vl=[-1,1].map(k=>{const m=new Bouw().add(bol(),"#9aa9c8",k*.62,0,0,{sx:.66,sy:.08,sz:.32}).mesh();m.position.set(k*.3,.62,0);g.add(m);m.k=k;return m});g.scale.setScalar(1.25);return g};
-  N.forEach((n,i)=>{if(n.t!=="meeuw")return;const p=naast(i,2.3);b.add(cil(.2,.26,2,10),"#7a4a26",p.x,p.y+.9,p.z);b.add(cil(.28,.28,.14,10),"#ffffff",p.x,p.y+1.95,p.z);const g=meeuwG();g.position.set(p.x,p.y+2,p.z);sc.add(g);meeuwen.push(g)});
+  const meeuwG=()=>{const g=new T.Group(),q=new Bouw();q.add(bol(),"#ffffff",0,.5,0,{sx:.42,sy:.42,sz:.62});q.add(bol(.3),"#ffffff",0,1,.42);q.add(kegel(.1,.36,10),"#ff9a1f",0,.95,.83,{rx:Math.PI/2});for(const k of [-1,1])q.add(bol(.055),"#141a33",k*.16,1.08,.64);g.add(q.mesh());g.vl=[-1,1].map(k=>{const m=new Bouw().add(bol(),"#9aa9c8",k*.62,0,0,{sx:.66,sy:.08,sz:.32}).mesh();m.position.set(k*.3,.62,0);g.add(m);m.k=k;return m});g.scale.setScalar(1.25);return g};
+  // meeuw Gerrit op zijn paal; na elk bezoek verhuist hij
+  const gerrit={g:meeuwG(),plek:gerritPlek,paal:new Bouw().add(cil(.2,.26,2,10),"#7a4a26",0,.9,0).add(cil(.28,.28,.14,10),"#ffffff",0,1.95,0).mesh(),top:i=>{const p=naast(i,2.3);p.y+=2;return p},zet(i){const p=gerrit.top(i);gerrit.g.position.copy(p);gerrit.paal.position.set(p.x,p.y-2,p.z);gerrit.g.visible=gerrit.paal.visible=true;gerrit.vliegt=0;gerrit.y=p.y}};gerrit.g.visible=gerrit.paal.visible=false;sc.add(gerrit.g,gerrit.paal);
   // draaiend rad naast elk radveld
   const raden=[];N.forEach((n,i)=>{if(n.t!=="rad")return;const p=naast(i,2.9);b.add(cil(.16,.22,2,8),"#5b2433",p.x,p.y+1,p.z-.15);const m=new T.Mesh(cil(1.25,1.25,.18,32),[MAT.stof,0,0].map((_,k)=>new T.MeshStandardMaterial(k?{map:doek(128,128,c=>{for(let j=0;j<8;j++){c.fillStyle=["#e5344a","#ffcf3f","#2f8cff","#1fa866"][j%4];c.beginPath();c.moveTo(64,64);c.arc(64,64,64,j*TAU/8,(j+1)*TAU/8);c.fill()}c.fillStyle="#fff";c.beginPath();c.arc(64,64,14,0,TAU);c.fill()}),roughness:.4}:{color:"#ffffff"})));m.rotation.x=Math.PI/2;const g=new T.Group();g.add(m);g.position.set(p.x,p.y+2.3,p.z+.05);sc.add(g);raden.push(g)});
   const glow=new T.InstancedMesh(bol(.3,8,6),new T.MeshBasicMaterial({color:"#ffe49a"}),lamp.length);lamp.forEach((p,i)=>glow.setMatrixAt(i,new T.Matrix4().makeTranslation(...p)));sc.add(glow);
@@ -177,7 +179,7 @@ function maak({len=36,icoon,kort=true}){
   sc.add(b.mesh(),ramen(vl));
 
   // ---------- beweging ----------
-  const los=new Map(),val=new Map(),cam={p:V(0,46,84),k:V(0,14,0)},o={w,N,len,top:len,naast,lift,kabel,gbaan,vonk,pluis,sn,poti,grond,op,meeuwG,pijl,doel:null,ver:0,nacht:0,schok:0,kerst:null,vast:null,kr,grot,beer,deuren};
+  const los=new Map(),val=new Map(),cam={p:V(0,46,84),k:V(0,14,0)},o={w,N,len,top:len,naast,lift,kabel,gbaan,vonk,pluis,sn,poti,grond,op,meeuwG,gerrit,pijl,doel:null,ver:0,nacht:0,schok:0,kerst:null,vast:null,kr,grot,beer,deuren};
   o.zetVeld=(i,t)=>{if(N[i].tt!==t){N[i].tt=t;N[i].m.material=[zij,mat(t),zij]}};
   o.stoel=()=>{const s=stoel[0];s.bezet=1;return s};
   o.hup=i=>{N[i].hup=1};
@@ -213,7 +215,7 @@ function maak({len=36,icoon,kort=true}){
     for(const m of los.values()){m.val=Math.max(0,(m.val||0)-dt*16);m.position.y=m.y0+.2+m.val+Math.abs(Math.sin(t*2.6))*.25;m.rotation.y=t}
     wiek.rotation.z=t*.7;for(const g of raden)g.rotation.z=t*.5;const m=o.eind?0:-Math.max(5,(1-o.nacht)*100)/60*TAU;min.rotation.z=-m;uur.rotation.z=-m/12;
     schaats.forEach((s,i)=>{s.q+=s.v*dt*2.4;s.position.set(Math.cos(s.q)*21*s.r,.2,39.5+Math.sin(s.q)*7.5*s.r);const vx=-Math.sin(s.q)*21*s.v,vz=Math.cos(s.q)*7.5*s.v;s.rotation.set(0,Math.atan2(vx,vz),Math.sin(t*3+i)*.13)});
-    stoel.forEach((s,i)=>{if(s.bezet)return;const q=(t*.07+i/4)%1;s.position.lerpVectors(...kabel,q)});meeuwen.forEach((g,i)=>{g.rotation.y=Math.sin(t*.6+i)*.7;g.position.y+=Math.sin(t*3+i)*dt*.04;g.vl.forEach(v=>v.rotation.z=v.k*(-.9+Math.max(0,Math.sin(t*.8+i*2))*Math.sin(t*16)*.5))});
+    stoel.forEach((s,i)=>{if(s.bezet)return;const q=(t*.07+i/4)%1;s.position.lerpVectors(...kabel,q)});if(gerrit.g.visible&&!gerrit.vliegt){const g=gerrit.g;g.rotation.y=Math.sin(t*.6)*.7;g.position.y=gerrit.y+Math.sin(t*3)*.03;g.vl.forEach(v=>v.rotation.z=v.k*(-.9+Math.max(0,Math.sin(t*.8))*Math.sin(t*16)*.5))}
     if(beer){beer.wakker=mix(beer.wakker,beer.boos?1:0,zacht(6,dt));beer.dicht.visible=!beer.boos;beer.open.visible=!!beer.boos;beer.kop.rotation.set(mix(.35,-.05,beer.wakker)+Math.sin(t*1.6)*.04,0,mix(.16,Math.sin(t*9)*.05,beer.wakker));beer.position.x=mix(beer.position.x,beer.thuis.x+beer.opzij*2.3,zacht(4,dt));beer.position.y=beer.thuis.y+(beer.brul?Math.abs(Math.sin(t*16))*.25:0);beer.scale.y=.88+Math.sin(t*1.6)*.02}
     // de steen voor de grot rolt opzij en laat warm licht naar buiten
     for(const d of deuren){if(d.open===d.doel)continue;d.open=d.doel>d.open?Math.min(1,d.open+dt/1.5):Math.max(0,d.open-dt/1.1);const e=d.open*d.open*(3-2*d.open);d.steen.position.x=d.x0-e*3.55;d.steen.rotation.z=e*3.55/1.72;d.schijn.material.opacity=e*.42;d.diep.material.opacity=e*.8}
