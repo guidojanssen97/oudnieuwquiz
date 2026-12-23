@@ -35,7 +35,7 @@ SPEL.touw=A=>{
   const lint=new Bouw().add(blok(.5,.9,.06,.02),"#ffcf3f",0,-.5,0).add(blok(.2,.7,.07,.02),"#e5344a",0,-.46,.02).mesh();touw.add(lint);
   A.ringen();for(const z of [0,1])A.kant(z).forEach((p,i)=>{const s=z?1:-1;p.x0=s*(X0+i*ST_);p.x=p.x0;p.z=(i%2?-.62:.62);p.ry=z?-Math.PI/2:Math.PI/2;p.vast=p.eigen=1;p.adem=1;p.f.doe="trek";
     const g=new T.Group(),ach=new T.Mesh(new T.PlaneGeometry(1.3,.24),new T.MeshBasicMaterial({color:"#0b1630"})),vul=new T.Mesh(new T.PlaneGeometry(1.2,.15),new T.MeshBasicMaterial({color:"#4fe08f"}));vul.position.z=.02;g.add(ach,vul);p.g.add(g);g.position.set(0,2.95,0);p.balk={g,vul}});
-  A.tagY=3.55;const af=X*2+1;A.cam={p:V(0,4.8+af*.19,7+af*.55),k:V(0,1.3,-.6)};let schuif=0,vaart=0,druk=[0,0],sterk=[0,0],klaar=0;const D=X0-2.5;
+  A.tagY=3.55;A.tagLos=1;const af=X*2+1;A.cam={p:V(0,4.8+af*.19,7+af*.55),k:V(0,1.3,-.6)};let schuif=0,vaart=0,druk=[0,0],sterk=[0,0],klaar=0;const D=X0-2.5;
   const kl=[new T.Color("#ff4d5e"),new T.Color("#ffcf3f"),new T.Color("#4fe08f")];
   return {podium:[0,0,3],altijd:altijd(A,(dt,t)=>{touw.position.set(schuif,1.02+Math.sin(t*22)*.015*(druk[0]+druk[1]),0);touw.visible=!klaar||klaar<1.2;rimpel.forEach((m,i)=>{const q=(t*.35+i/3)%1;m.scale.setScalar(.3+q*2.3);m.material.opacity=.5*(1-q)});
      for(const p of A.sp){p.balk.g.visible=!A.klaar;p.balk.g.quaternion.copy(A.w.cam.quaternion);p.balk.vul.scale.x=Math.max(.01,p.adem);p.balk.vul.position.x=-.6*(1-p.adem);p.balk.vul.material.color.copy(p.adem<.5?kl[0]:kl[1]).lerp(p.adem<.5?kl[1]:kl[2],p.adem<.5?p.adem*2:p.adem*2-1)}
@@ -55,7 +55,7 @@ SPEL.bob=A=>{
     b.add(bol(1,24,16),k,0,.72,-LE*.5,{sx:W*.54,sy:.52,sz:1.35});b.add(ster(.36,.1),"#ffcf3f",0,1.12,-LE*.5-.55,{rx:-1.05});b.add(blok(W*1.05,.95,.22,.1),d,0,.95,LE*.5);b.add(blok(W*1.1,.14,.3,.06),"#ffffff",0,1.45,LE*.5);
     const g=new T.Group();g.add(b.mesh(MAT.glans));A.sc.add(g);l.forEach((p,i)=>{p.vast=p.eigen=1;p.ry=Math.PI;p.f.doe="zit";p.ring.visible=false;p.ox=br>1?(i%2?.58:-.58):0;p.oz=-LE*.5+1.55+(i/br|0)*1.25});return {z:0,x:(z?1:-1)*3.2,y:hh(0),vy:0,vx:0,v:0,duizel:0,schrik:0,boost:0,l,g,W,LE,kant:z,kl:k,roep:0}});
   A.tagWeg=A.n>6;A.cam={p:V(0,hh(0)+8.8*CZ,17.5*CZ),k:V(0,hh(-9)+1,-9)};A.camK=3;{const c=A.w.cam;c.near=8;c.updateProjectionMatrix()}
-  const zet=(dt)=>{for(const o of bobs){o.g.position.set(o.x,o.y,o.z);const hel=o.y>hh(o.z)+.15?clamp(o.vy*.03,-.3,.3):-Math.atan((hh(o.z+1)-hh(o.z-1))/2);o.g.rotation.set(-hel*-1,-o.vx*.04,-o.vx*.022);o.g.updateMatrixWorld();for(const p of o.l){const q=V(p.ox,.42+Math.sin(A.t*9+p.oz*2)*.03,p.oz).applyMatrix4(o.g.matrixWorld);p.x=q.x;p.y=q.y;p.z=q.z;p.vx=p.vz=0;p.ry=Math.PI-o.vx*.04;p.f.rotation.z=o.vx*.03+(p.bot?0:-p.in.x*.12);p.f.doe=A.klaar?p.f.doe:o.duizel>0?"val":o.y>hh(o.z)+.4?"juich":"zit"}}};
+  const zet=(dt)=>{for(const o of bobs){o.g.position.set(o.x,o.y,o.z);const hel=o.y>hh(o.z)+.15?clamp(o.vy*.03,-.3,.3):-Math.atan((hh(o.z+1)-hh(o.z-1))/2);o.g.rotation.set(-hel*-1,-o.vx*.04,-o.vx*.022);o.g.updateMatrixWorld();for(const p of o.l){const q=V(p.ox,.42+Math.sin(A.t*9+p.oz*2)*.03,p.oz).applyMatrix4(o.g.matrixWorld);p.x=q.x;p.y=q.y+(A.klaar&&p.v>0?.45:0);p.z=q.z;p.vx=p.vz=0;p.ry=A.klaar&&p.v>0?0:Math.PI-o.vx*.04;p.f.rotation.z=o.vx*.03+(p.bot?0:-p.in.x*.12);p.f.doe=A.klaar?p.f.doe:o.duizel>0?"val":o.y>hh(o.z)+.4?"juich":"zit"}}};
   return {altijd:altijd(A,(dt,t)=>{A.sn.position.set(0,hh(A.cam.k.z),A.cam.k.z);zet(dt)}),stap(dt,t){const kop=Math.min(...bobs.map(o=>o.z));for(const o of bobs){
       const stuur=o.l.reduce((s,p)=>s+p.in.x,0)/o.l.length,top=16.5+clamp((o.z-kop)*.16,0,5);for(const p of o.l){if(A.tik(p))p.druk=.5;p.druk=Math.max(0,(p.druk||0)-dt)}
       o.v+=(top-o.v)*zacht(.9,dt);if(o.boost>0){o.boost-=dt;o.v=Math.max(o.v,24.5);A.pluis.een(o.x+tussen(-1,1),o.y+.3,o.z+o.LE*.5,tussen(-1,1),1.5,5,"#ffe9a0",.5,3)}o.duizel=Math.max(0,o.duizel-dt);o.schrik=Math.max(0,o.schrik-dt);
@@ -67,7 +67,7 @@ SPEL.bob=A=>{
       if(o.z-o.LE*.5<-L){A.g.winst();A.vonk.knal(o.x,o.y+4,o.z,[o.kl,"#fff","#ffcf3f"],90,9,1.2);A.wint(o.kant);return}}
      const [a,c]=bobs,dx=c.x-a.x,ma=(a.W+c.W)/2+.25;if(Math.abs(a.z-c.z)<(a.LE+c.LE)/2&&Math.abs(dx)<ma){const o=(ma-Math.abs(dx))/2*(dx<0?-1:1);a.x-=o;c.x+=o;a.vx-=o*5;c.vx+=o*5;if(Math.abs(o)>.05){A.g.bots?.();A.vonk.knal((a.x+c.x)/2,a.y+.6,Math.min(a.z,c.z),["#ffcf3f","#fff"],6,4,.4,4)}}
      const zz=Math.min(Math.max(a.z,c.z),kop+15);A.cam.p.set(0,hh(zz)+8.8*CZ,zz+17.5*CZ);A.cam.k.set(0,hh(zz-8)+2.6*CZ,zz-8)},
-   rust(){for(const o of bobs)o.y=hh(o.z)},
+   rust(dt){if(A.klaar){const w=bobs.find(o=>o.l.some(p=>p.v>0)),o=bobs.find(o=>o!==w);if(w){const z=w.z-(w.LE+o.LE)/2-2;if(o.z>z)o.z+=(z-o.z)*zacht(3.5,dt)}}for(const o of bobs){if(A.klaar)o.vx=0;o.y=hh(o.z)}}, // na afloop schuift de verliezer achter de winnaar
    bot(p,dt){const o=bobs[p.zij];p.wis=(p.wis||0)-dt;if(p.wis>0)return;p.wis=tussen(.08,.26);const q=ob.filter(q=>q.z<o.z-o.LE*.3&&q.z>o.z-o.LE*.5-11&&Math.abs(q.x-o.x)<q.r+o.W*.5+.5).sort((a,b)=>b.z-a.z)[0];if(q){p.in.x=(o.x>q.x?1:-1)*(Math.abs(o.x)>X-2.2?-1:1);if(!q.boom&&o.z-o.LE*.5-q.z<3.6&&R()<.75)p.in.k++}else{const g=pijl.find(q=>q.z<o.z-3&&q.z>o.z-20);p.in.x=clamp(((g?g.x:0)-o.x)*.4+tussen(-.35,.35),-1,1)*.8}}}};
 
 // ---------- 15. sneeuwpop bouwen ----------
