@@ -7,7 +7,7 @@ const META={
  schots:{n:"Van de schots",maat:"tellen volgehouden",zwaar:1,u:"Duw de rest van de ijsschots en blijf er zelf op. Pas op: de schots brokkelt af.",stick:1,a:"Beuken",duel:1,s:"Loop en beuk"},
  regen:{n:"Oliebollenregen",u:"Vang zo veel mogelijk oliebollen. Een gouden is er 3 waard. Van een ijspegel word je duizelig.",stick:1,duel:1,tel:"oliebollen",s:"Loop eronder"},
  slee:{n:"Sleerace",plek:1,u:"Glij als eerste de berg af. Ontwijk de bomen, pak de gele pijlen en spring over de stenen.",stick:1,a:"Springen",duel:1,s:"Stuur en spring"},
- slinger:{n:"Over de lichtslinger",maat:"sprongen",u:"Spring op tijd over de lichtslinger. Hij draait steeds sneller. Bij de tweede keer raken lig je eruit.",a:"Spring!",duel:1,s:"Tik om te springen"},
+ slinger:{n:"Over de lichtslinger",maat:"sprongen",u:"Spring op tijd over de lichtslinger. Kort tikken is een klein sprongetje, inhouden is een hoge sprong. Hij draait steeds sneller. Bij de tweede keer raken lig je eruit.",a:"Spring!",hou:1,duel:1,s:"Tik: laag. Inhouden: hoog"},
  kleur:{n:"Kleur bekennen",maat:"rondes",u:"Kijk naar het bord en ren naar een tegel met dat teken. De andere tegels vallen weg.",stick:1,duel:1,s:"Ren naar de tegel"},
  sneeuw:{n:"Sneeuwballengevecht",maat:"tellen volgehouden",u:"Raak de andere teams. Zijn je hartjes op, dan lig je eruit. Muurtjes houden sneeuwballen tegen.",stick:1,a:"Gooien",duel:1,s:"Loop en gooi"},
  pakjes:{n:"Pakjes naar de slee",u:"Breng pakjes naar je eigen slee. Beuk een ander om, dan laat die zijn pakje vallen. Het gouden pakje telt voor 3.",stick:1,a:"Beuken",duel:1,tel:"pakjes",s:"Loop en beuk"},
@@ -202,9 +202,10 @@ slinger(A){
   const zet=()=>{for(let i=0;i<NB;i++){const q=i/(NB-1)*2-1,r=3.05*(1-Math.abs(q)**5),y=3.15-Math.cos(h)*r,z=Math.sin(h)*r*1.05;tw.setMatrixAt(i,M.makeTranslation(q*(X+.4),y,z));dr.geometry.attributes.position.setXYZ(i,q*(X+.4),y,z)}tw.instanceMatrix.needsUpdate=true;dr.geometry.attributes.position.needsUpdate=true};
   return {altijd:altijd(A,(dt,t)=>{if(!A.loopt)h+=dt*(A.klaar?1.2:0);zet();man.forEach(f=>{f.doe="trek";f.fase=h;beweeg(f,0.016,t,1)})}),
    stap(dt){A.maat=()=>rond;const oud=h;h+=om*dt;const voorbij=Math.floor(h/TAU)>Math.floor(oud/TAU);if(voorbij){rond++;om=Math.min(12,om+(rond<5?.2:.36));A.g.tik();if(rond%5===0)A.roep(rond<10?"Sneller!":"Nóg sneller!")}
-    for(const p of A.sp){p.schrik=Math.max(0,p.schrik-dt);if(p.uit){p.z+=(-3.4-p.z)*zacht(3,dt);p.y=Math.max(0,p.y-6*dt);continue}if(A.tik(p)&&p.y<=.02){p.vy=8;A.g.hop()}p.vy-=20*dt;p.y=Math.max(0,p.y+p.vy*dt);if(p.y===0)p.vy=Math.max(0,p.vy);p.eigen=1;p.f.doe=p.y>.1?"sprong":"rust";
-      if(voorbij&&p.y<.42&&p.schrik<=0){A.vonk.knal(p.x,.4,p.z,["#ffcf3f","#ff4d5e"],22,5,.6,4);A.g.knal();A.raak(p);p.vy=4;p.y=.03}}A.laatste()},
-   bot(p){const nog=(TAU-h%TAU)/om;if(p.rd!==rond){p.rd=rond;p.wil=.36+(R()-.5)*(.24+om*.05)}if(p.y===0&&nog<p.wil&&nog>.02)p.in.k++}}},
+    for(const p of A.sp){p.schrik=Math.max(0,p.schrik-dt);if(p.uit){p.z+=(-3.4-p.z)*zacht(3,dt);p.y=Math.max(0,p.y-6*dt);continue}// kort tikken geeft een sprongetje; zolang je inhoudt, blijf je even doorstijgen. Net te vroeg tikken telt ook.
+      p.wens=A.tik(p)?.13:Math.max(0,(p.wens||0)-dt);if(p.wens>0&&p.y<=.02){p.wens=0;p.vy=5.7;p.zet=.27;A.g.hop()}if(p.zet>0&&p.in.h&&p.vy>0)p.zet-=dt;else{p.zet=0;p.vy-=20*dt}p.y=Math.max(0,p.y+p.vy*dt);if(p.y===0)p.vy=Math.max(0,p.vy);p.eigen=1;p.f.doe=p.y>.1?"sprong":"rust";
+      if(voorbij&&p.y<.36&&p.schrik<=0){A.vonk.knal(p.x,.4,p.z,["#ffcf3f","#ff4d5e"],22,5,.6,4);A.g.knal();A.raak(p);p.vy=4;p.y=.03}}A.laatste()},
+   bot(p){const nog=(TAU-h%TAU)/om;if(p.rd!==rond){p.rd=rond;p.hoog=om<5+R()*3;p.wil=p.hoog?.5+(R()-.5)*(.34+om*.05):.28+(R()-.5)*(.13+om*.03)}if(p.y===0&&nog<p.wil&&nog>.02){p.in.k++;p.in.h=p.hoog?1:0}else if(!(p.zet>0))p.in.h=0}}},
 
 // ---------- 5. kleur bekennen ----------
 kleur(A){

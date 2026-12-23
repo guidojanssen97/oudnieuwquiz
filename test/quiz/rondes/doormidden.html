@@ -109,7 +109,7 @@ svg.map{display:block;width:100%;height:100%}
 <div id="tv" class="hide">
   <div id="tvHead"><h1 id="tvTitle">Snij Nederland doormidden</h1><span id="tvSub"></span><span id="timer"></span></div>
   <div id="stage">
-    <div id="idleArt"><div><div class="big">Snij Nederland doormidden</div><p class="mute" style="font-size:22px">Eén rechte lijn, aan beide kanten evenveel inwoners.<br>Pak je telefoon erbij en wacht op de start.</p></div></div>
+    <div id="idleArt"><div><div class="big">Snij Nederland doormidden</div><p class="mute" style="font-size:22px">Verdeel het land met een lijn of een cirkel.<br>Bij elke vraag staat hier welke verdeling je moet raken, en of het om inwoners of oppervlakte gaat.</p></div></div>
     <svg class="map hide" id="tvMap" preserveAspectRatio="xMaxYMid meet"></svg>
     <div id="cap" class="hide"></div>
     <div id="board" class="hide"></div>
@@ -364,7 +364,7 @@ function initTV(){
   $("bStart").onclick = () => {
     const dur = +$("dur").value;
     boardOn = false;
-    write(() => db.doc("game/state").set({ qn:(S.qn|0) + 1, phase:"open", variant:$("variant").value, measure:$("measure").value, target:+$("target").value || 50, prov:$("showProv").checked, endsAt: dur ? Date.now() + dur*1000 + 1500 : null }), "ronde starten");
+    write(() => db.doc("game/state").set({ qn:(S.qn|0) + 1, phase:"open", variant:$("variant").value, measure:$("measure").value, target:+$("target").value || 50, prov:$("showProv").checked, spot:null, endsAt: dur ? Date.now() + dur*1000 + 1500 : null }), "ronde starten");
   };
   $("bStop").onclick = () => write(() => db.doc("game/state").update({ phase:"closed", endsAt:null }), "stoppen");
   $("bReveal").onclick = reveal;
@@ -382,7 +382,7 @@ function initTV(){
   addEventListener("keydown", e => { if (!host && e.key.toLowerCase() === "h" && !/INPUT|SELECT/.test(e.target.tagName)) $("tv").classList.toggle("clean"); });
   $("teams").addEventListener("click", e => {
     const b = e.target.closest("[data-del]"); if (b) { armDel(b); return; }
-    const row = e.target.closest(".team.spot"); if (row && revealDone){ spot = row.dataset.t; drawSpot(); renderTV(); }
+    const row = e.target.closest(".team.spot"); if (row && revealDone){ spot = row.dataset.t; drawSpot(); renderTV(); if (host) write(() => db.doc("game/state").update({ spot }), "team tonen"); }
   });
   setInterval(tick, 250);
   renderTV();
@@ -437,7 +437,7 @@ function drawSpot(){
   const rs = results(), r = rs.find(x => x.t === spot);
   if (!r) return;
   $("dots").innerHTML = dotsSvg(r.s.side);
-  for (const g of $("lines").children) g.style.opacity = g.dataset.t === spot ? 1 : .25;
+  if ($("lines").firstElementChild?.dataset.t !== spot || $("lines").children.length > 1) $("lines").innerHTML = shapeSvg(r.sh, okColor(teams[r.t]?.color), 7, "draw", teams[r.t]?.name).replace("<g ", `<g data-t="${esc(r.t)}" `);
   $("cap").innerHTML = capHtml(r); $("cap").classList.remove("hide");
 }
 function renderTV(){
@@ -478,7 +478,7 @@ function renderTV(){
 
   if (!live) { stopTimeline(); $("cap").classList.add("hide"); lastSig = ""; return; }
   const sig = [S.qn, ph, S.variant, S.measure, S.target, S.prov, boardOn, ph === "reveal" ? rs.map(x => x.t + x.lo + teams[x.t]?.name + teams[x.t]?.color).join() : ""].join("|");
-  if (sig === lastSig) return;
+  if (sig === lastSig){ if (!host && revealDone && S.spot && S.spot !== spot && got[S.spot]){ spot = S.spot; drawSpot(); renderTV(); } return; } // de regie kiest welk team de tv nog eens toont
   lastSig = sig;
   $("tvMap").setAttribute("viewBox", VB());
   if (ph !== "reveal"){
@@ -494,10 +494,9 @@ function playReveal(rs){
   $("tvMap").innerHTML = baseSvg(S.prov) + `<g id="dots" class="fade">${dotsSvg(null)}</g><g class="fade" style="animation-delay:.4s">${citiesSvg()}</g><g id="lines"></g>` + (S.variant === "dom" ? domSvg(9) : "");
   $("cap").innerHTML = ""; $("cap").classList.add("hide");
   const order = [...rs].reverse(); // furthest from 50/50 first, best last
-  const step = order.length > 6 ? 2.4 : 3.4;
+  const step = order.length > 6 ? 5 : 7; // seconden per team
   order.forEach((r, i) => timers.push(setTimeout(() => {
-    for (const g of $("lines").children) g.style.opacity = .3;
-    $("lines").insertAdjacentHTML("beforeend", shapeSvg(r.sh, okColor(teams[r.t]?.color), 7, "draw", teams[r.t]?.name).replace("<g ", `<g data-t="${esc(r.t)}" `));
+    $("lines").innerHTML = (shapeSvg(r.sh, okColor(teams[r.t]?.color), 7, "draw", teams[r.t]?.name).replace("<g ", `<g data-t="${esc(r.t)}" `)); // alleen dit team, de vorige lijn of cirkel gaat weg
     $("dots").innerHTML = dotsSvg(r.s.side);
     $("cap").innerHTML = capHtml(r); $("cap").classList.remove("hide");
   }, (1.2 + i*step) * 1000)));
@@ -505,7 +504,6 @@ function playReveal(rs){
     revealDone = true;
     if (rs[0]) { spot = rs[0].t; drawSpot(); $("tvSub").textContent = `Beste lijn: ${teams[rs[0].t]?.name ?? ""}`; }
     else $("tvSub").textContent = "Geen lijnen ingestuurd";
-    for (const g of $("lines").children) g.style.opacity = g.dataset.t === spot ? 1 : .55;
     const keep = lastSig; renderTV(); lastSig = keep;
   }, (1.2 + order.length*step + 0.6) * 1000));
 }
@@ -640,6 +638,6 @@ function drawPhoneLine(){
 }
 }
 </script>
-<script src="../feest.js?v=6"></script>
+<script src="../feest.js?v=7"></script>
 </body>
 </html>
