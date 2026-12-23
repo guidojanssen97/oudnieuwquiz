@@ -385,7 +385,7 @@ function joinQuiz(){
     db.collection("players").onSnapshot(x=>{PL={};for(const r of x.docs)PL[r.id]=r.data();draw(false)});
     db.collection("teams").onSnapshot(x=>{PT={};for(const r of x.docs)PT[r.id]=r.data();draw(false)});
     d.onSnapshot(x=>{const j=x.exists?x.data()?.s:null;
-      if(!doc){doc=d;if(!j){last=null;window.syncHook();return}}
+      if(!doc){doc=d;if(!j){S.play={};S.cur=0;S.run=null;draw(false);last=null;window.syncHook();return/* nieuwe quiz: geen stand van een vorige quiz meenemen */}}
       if(!j||j===last)return;let n;try{n=JSON.parse(j)}catch(e){return}if(!n||!Array.isArray(n.puzzles)||!n.puzzles.length)return;
       last=j;const same=n.cur===S.cur;S=Object.assign(fresh(),n);if(S.cur>=S.puzzles.length)S.cur=0;if(addNew(S))save();
       if($("ed").classList.contains("on"))return;
@@ -405,6 +405,6 @@ function boot(d){
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
-<script src="../feest.js?v=3"></script>
+<script src="../feest.js?v=7"></script>
 </body>
 </html>

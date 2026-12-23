@@ -33,6 +33,7 @@ svg.scene{display:block;width:100%;height:100%}
 /* tv */
 #tv{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,24vw);grid-template-rows:auto minmax(0,1fr) auto;height:100vh}
 #tvHead{grid-column:1/-1;display:flex;align-items:baseline;gap:24px;padding:22px 32px 6px;flex-wrap:wrap}
+#tv.clean:not(.host) #tvHead{padding-top:46px}
 #tvHead h1{font-size:clamp(28px,3.4vw,52px)}
 #tvSub{font-size:clamp(18px,1.8vw,28px);color:var(--sky);font-weight:800}
 #timer{margin-left:auto;font-family:"Archivo Black",sans-serif;font-size:clamp(30px,3.4vw,54px);color:var(--acc)}
@@ -50,7 +51,7 @@ svg.scene{display:block;width:100%;height:100%}
 #ctrl .sep{flex:1}
 #tv.clean #ctrl{display:none}
 #bShow{position:fixed;right:10px;bottom:10px;min-height:36px;padding:0 12px;font-size:13px;opacity:.25;display:none}
-#tv.clean #bShow{display:block}
+#tv.clean:not(.host) #bShow{display:none}
 #bShow:hover{opacity:1}
 
 /* telefoon */
@@ -294,6 +295,8 @@ function renderTV(){
   $("teams").innerHTML = rows.map(({t,st}) => `<div class="trow"><i style="background:${t.color}"></i><span>${esc(t.name)}</span>${st}<b>${tot[t.id] || 0}</b></div>`).join("") || `<p class="mute">Nog geen teams.</p>`;
 }
 
+// antwoord van een nepspeler (nepspelers.js)
+window.NEP = (id, qn) => S.qn !== qn ? undefined : { doc:{ qn, g:clampG(truth(Q[S.qi]) * Math.exp((Math.random() - .5) * (Math.random() < .4 ? .35 : 1.3))) } };
 // ---------- telefoon ----------
 let myId = null, g = 1, gFor = null;
 function initTeam(){
@@ -336,7 +339,7 @@ function renderTeam(){
   if (!me) return wait("Kijk naar het scherm", "Je team speelt deze ronde mee op een andere telefoon.");
   const q = Q[S.qi];
   if (S.phase === "open" && q){
-    $("phWait").classList.add("hide"); $("phPlay").classList.remove("hide");
+    $("phWait").classList.add("hide"); $("phRes").classList.add("hide"); $("phPlay").classList.remove("hide");
     if (gFor !== S.qn){ gFor = S.qn; const a = answers[myId]; g = a && a.qn === S.qn ? a.g : 1; $("sendNote").textContent = "Je kunt het aanpassen tot de quizmaster de invoer stopt."; }
     $("phQ").textContent = `Maak ${O[q.b].n} (oranje) even groot als in het echt, naast ${O[q.a].n}. Sleep omhoog of omlaag, of knijp met twee vingers.`;
     drawPhone();
@@ -354,6 +357,6 @@ try { mode === "tv" ? initTV() : initTeam(); } catch (e) { console.error(e); }
 connect();
 }
 </script>
-<script src="../feest.js?v=3"></script>
+<script src="../feest.js?v=7"></script>
 </body>
 </html>

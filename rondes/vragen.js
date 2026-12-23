@@ -42,11 +42,39 @@ const T = {
       <div class="twee"><button data-d="0" aria-pressed="${!a.d}">Gewoon<small>5 punten of niets</small></button><button data-d="1" aria-pressed="${!!a.d}">Dubbel<small>10 punten, fout is −5</small></button></div>`; },
     klik(b, a){ if (b.dataset.k) a.k = +b.dataset.k; if (b.dataset.d) a.d = b.dataset.d === "1"; },
     klaar: a => a.k != null,
-    score: (q, a) => a.k === q.leugen ? (a.d ? 10 : 5) : (a.d ? -5 : 0),
+    score(q, a, x){ return this.oordeel(q, a, x.ov) ? (a.d ? 10 : 5) : (a.d ? -5 : 0); },
+    oordeel: (q, a, ov) => ov ?? a.k === q.leugen,
     zeg: (q, a) => LET[a.k] + (a.d ? " (dubbel)" : ""),
     goed: q => "De leugen is " + LET[q.leugen] + ": " + q.opties[q.leugen].t,
     tv: q => q.opties.map((o,i) => optie(i, esc(o.t))).join(""),
     open: (q, ans) => q.opties.map((o,i) => optie(i, (i === q.leugen ? `<s>${esc(o.t)}</s>` : esc(o.t)) + `<small>${esc(o.u)}</small>`, { cls:i === q.leugen ? "good" : "dim", n:i === q.leugen ? "gelogen" : "echt", who:chips(ans.filter(t => t.a.k === i).map(t => ({ ...t, x:t.a.d ? "×2" : "" }))) })).join("")
+  },
+  // gewone meerkeuzevraag: één antwoord, goed is 10 punten
+  keuze: {
+    leeg: () => ({ k:null }),
+    tel: (q, a) => `<div class="kies">${q.opties.map((o,i) => `<button data-k="${i}" aria-pressed="${a.k === i}"><span class="l">${LET[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>`,
+    klik(b, a){ if (b.dataset.k) a.k = +b.dataset.k; },
+    klaar: a => a.k != null,
+    score(q, a, x){ return this.oordeel(q, a, x.ov) ? 10 : 0; },
+    oordeel: (q, a, ov) => ov ?? a.k === q.goed,
+    zeg: (q, a) => q.opties[a.k],
+    goed: q => q.opties[q.goed],
+    tv: q => q.opties.map((o,i) => optie(i, esc(o))).join(""),
+    open: (q, ans) => q.opties.map((o,i) => optie(i, esc(o), { cls:i === q.goed ? "good" : "dim", who:chips(ans.filter(t => t.a.k === i)) })).join("")
+  },
+  // gewone open vraag: typen op de telefoon, kleine typefouten zijn goed, de quizmaster kan bijsturen
+  open: {
+    leeg: () => ({ x:"" }),
+    tel: (q, a) => `<label class="veld">Jullie antwoord<input id="veld" data-f="x" maxlength="40" autocomplete="off" value="${esc(a.x)}"></label>`,
+    klaar: a => !!norm(a.x),
+    fout: "Vul eerst een antwoord in.",
+    stuur: a => ({ x:a.x.trim() }),
+    score: (q, a, x) => (x.ov ?? lijkt(a.x, q.ok)) ? 10 : 0,
+    oordeel: (q, a, ov) => ov ?? lijkt(a.x, q.ok),
+    zeg: (q, a) => `“${a.x}”`,
+    goed: q => q.antwoord,
+    tv: () => `<div class="welkom"><div class="big">?</div><p>Typ het antwoord op je telefoon.</p></div>`,
+    open: (q, ans, x) => `<div class="antw in">${esc(q.antwoord)}</div><div class="gz" style="font-size:.85em">${chips(ans.map(t => ({ ...t, x:`“${esc(t.a.x)}” ${(x.pts[t.id]?.p | 0) > 0 ? "✓" : "✗"}` })))}</div>`
   },
   inzet: {
     leeg: q => ({ v:q.opties.map(() => 0) }),
@@ -62,17 +90,18 @@ const T = {
   },
   kudde: {
     leeg: () => ({ k:null }),
-    tel(q, a){ return `<p style="color:var(--acc);font-weight:800">${q.schaap ? "Zwart schaap: kies wat bijna niemand kiest" : "Kudde: kies wat de meesten kiezen"}</p><div class="kies">${q.opties.map((o,i) => `<button data-k="${i}" aria-pressed="${a.k === i}"><span class="l">${LET[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>`; },
+    tel(q, a){ return `<p class="mute">Grootste groep: 5 punten. Als enige iets anders dan de rest: 10 punten.</p><div class="kies">${q.opties.map((o,i) => `<button data-k="${i}" aria-pressed="${a.k === i}"><span class="l">${LET[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>`; },
     klik(b, a){ if (b.dataset.k) a.k = +b.dataset.k; },
     klaar: a => a.k != null,
     score(q, a, x){
       const n = q.opties.map((_,i) => x.ans.filter(t => t.a.k === i).length), mine = n[a.k];
-      if (!q.schaap) return mine > 1 && mine === Math.max(...n) ? 5 : 0;
-      const bezet = n.filter(Boolean);
-      return bezet.length > 1 && mine === Math.min(...bezet) && mine < Math.max(...bezet) ? (mine === 1 ? 10 : 5) : 0;
+      // zwart schaap: alle teams kiezen hetzelfde, op één na; dan krijgt alleen dat ene team punten
+      const alle = teamList().length, schaap = alle > 2 && n.includes(1) && n.includes(alle - 1);
+      if (schaap) return mine === 1 ? 10 : 0;
+      return mine > 1 && mine === Math.max(...n) ? 5 : 0;
     },
     zeg: (q, a) => q.opties[a.k],
-    goed: q => q.schaap ? "Geen goed antwoord: de kleinste groep wint (5 punten, helemaal alleen 10)." : "Geen goed antwoord: de grootste groep wint (5 punten).",
+    goed: () => "Geen goed antwoord: de grootste groep krijgt 5 punten. Kiest één team iets anders dan alle andere, dan krijgt alleen dat team 10 punten.",
     tv: q => q.opties.map((o,i) => optie(i, esc(o))).join(""),
     open(q, ans, x){ return q.opties.map((o,i) => { const wie = ans.filter(t => t.a.k === i), w = wie.some(t => (x.pts[t.id]?.p | 0) > 0); return optie(i, esc(o), { cls:w ? "good" : "dim", n:String(wie.length), who:chips(wie) }); }).join(""); }
   },
@@ -106,7 +135,8 @@ const T = {
     klaar: a => num(a.lo) != null && num(a.hi) != null && num(a.lo) <= num(a.hi),
     fout: "Vul twee getallen in, het kleinste eerst.",
     stuur: a => ({ lo:num(a.lo), hi:num(a.hi) }),
-    score: (q, a) => q.goed >= a.lo && q.goed <= a.hi ? Math.max(1, Math.round(10 * (1 - (a.hi - a.lo) / q.goed))) : 0,
+    score(q, a, x){ return this.oordeel(q, a, x.ov) ? Math.max(1, Math.round(10 * (1 - (a.hi - a.lo) / q.goed))) : 0; },
+    oordeel: (q, a, ov) => ov ?? (q.goed >= a.lo && q.goed <= a.hi),
     zeg: (q, a) => `${nf(a.lo)} tot ${nf(a.hi)}`,
     goed: q => nf(q.goed) + " " + q.eenheid,
     tv: q => `<div class="welkom"><div class="big">? – ?</div><p>${esc(q.eenheid)}</p></div>`,
@@ -163,7 +193,7 @@ function renderTV(){
     $("vraag").classList.toggle("hide", !live);
     if (!live){ $("kop").textContent = ""; $("bron").textContent = ""; $("body").innerHTML = `<div class="welkom"><div class="big">${esc(R.naam)}</div><p style="margin-top:.8em">${esc(R.intro)}</p></div>`; }
     else {
-      $("kop").textContent = `${R.naam} · vraag ${S.qi + 1} van ${Q.length}` + (R.type === "kudde" ? (q.schaap ? " · zwart schaap: de kleinste groep wint" : " · kudde: de grootste groep wint") : "");
+      $("kop").textContent = `${R.naam} · vraag ${S.qi + 1} van ${Q.length}`;
       $("vraag").textContent = vraagTekst(q);
       $("body").innerHTML = rev ? type.open(q, ans, { pts:res.pts, waar:res.waar }) : type.tv(q, S);
       $("bron").textContent = rev ? (q.uitleg || "") : "";
@@ -207,7 +237,8 @@ function initRegie(){
     $("melding").textContent = "";
     if (await telOp({}, waar)) write(() => db.doc("game/state").update({ phase:"reveal" }));
   };
-  $("lijst").addEventListener("click", e => { const b = e.target.closest("[data-oor]"); if (!b) return; const r = uitslag(); telOp({ ...(r?.ov || {}), [b.dataset.t]:b.dataset.oor === "1" }, null); });
+  $("lijst").addEventListener("click", e => { const b = e.target.closest("[data-oor]"); if (!b) return; const r = uitslag(); telOp({ ...(r?.ov || {}), [b.dataset.t]:b.dataset.oor === "1" }, r?.waar ?? null); });
+  $("lijst").addEventListener("change", e => { const i = e.target.closest("[data-pt]"); if (!i) return; const r = uitslag(), ov = { ...(r?.ov || {}) }; if (i.value.trim() === "" || isNaN(+i.value)) delete ov[i.dataset.pt]; else ov[i.dataset.pt] = Math.round(+i.value); i.blur(); telOp(ov, r?.waar ?? null); });
   let zeker = 0;
   $("wis").onclick = () => {
     if (!zeker){ zeker = 1; $("wis").textContent = "Zeker? Klik nog eens"; setTimeout(() => { zeker = 0; $("wis").textContent = "Ronde wissen"; }, 4000); return; }
@@ -217,7 +248,8 @@ function initRegie(){
 // punten van de huidige vraag uitrekenen en opslaan; opnieuw spelen overschrijft de oude punten
 function telOp(ov, waar){
   const q = Q[S.qi], ans = cur(), pts = {};
-  for (const t of ans) pts[t.id] = { p:type.score(q, t.a, { ans, waar, ov:ov[t.id] }) };
+  // ov: beslissing van de quizmaster, goed/fout (true/false) of een zelf ingevuld aantal punten
+  for (const t of ans) pts[t.id] = { p:typeof ov[t.id] === "number" ? ov[t.id] : type.score(q, t.a, { ans, waar, ov:ov[t.id] }) };
   return write(() => db.doc("game/scores").set({ rounds:{ ...(scores.rounds || {}), ["q" + S.qi]:{ qn:S.qn, pts, ov, waar } } }));
 }
 function renderRegie(){
@@ -231,13 +263,35 @@ function renderRegie(){
   const toon = $("pick").dataset.eigen || !live ? kies : S.qi, q = Q[toon];
   $("waar").classList.toggle("hide", !type.meet || !bezig); if (type.meet) $("eenh").textContent = Q[S.qi].eenheid;
   $("info").innerHTML = `<h2>${toon === S.qi && live ? (rev ? "Onthuld" : S.phase === "closed" ? "Invoer gesloten" : "Nu bezig") : "Klaar om te starten"}: vraag ${toon + 1}</h2><p>${esc(vraagTekst(q))}</p><p class="goed" style="margin:6px 0">${esc(type.goed(q))}</p>${q.uitleg ? `<p class="mute">${esc(q.uitleg)}</p>` : ""}${q.tip ? `<p class="mute">${esc(q.tip)}</p>` : ""}`;
-  $("lijst").innerHTML = teamList().map(t => {
+  if ($("lijst").contains(document.activeElement) && document.activeElement.matches("input")) return; // niet storen tijdens invullen
+  $("lijst").innerHTML = (rev ? `<p class="mute" style="margin-bottom:6px">${type.oordeel ? "Klopt de beoordeling niet? Klik op Goed of Fout, de punten veranderen meteen mee." : "Klopt er iets niet? Pas de punten hier zelf aan. Leeg maken zet de berekende punten terug."}</p>` : "") + teamList().map(t => {
     const a = answers[t.id]?.qn === S.qn ? answers[t.id].a : null, p = rev && res?.pts[t.id];
     const oor = a && rev && type.oordeel ? type.oordeel(Q[S.qi], a, res?.ov?.[t.id]) : null;
-    return `<div class="rrow"><i class="dot" style="background:${t.color}"></i><b>${esc(t.name)}</b><b>${p ? plus(p.p) || 0 : ""}</b><span class="a">${a ? esc(type.zeg(Q[S.qi], a)) : live ? "nog geen antwoord" : ""}</span>${oor == null ? "" : `<div class="oor"><button data-t="${esc(t.id)}" data-oor="1" aria-pressed="${oor}">✓ Goed</button><button class="n" data-t="${esc(t.id)}" data-oor="0" aria-pressed="${!oor}">✗ Fout</button></div>`}</div>`;
+    return `<div class="rrow"><i class="dot" style="background:${t.color}"></i><b>${esc(t.name)}</b><b>${p ? plus(p.p) || 0 : ""}</b><span class="a">${a ? esc(type.zeg(Q[S.qi], a)) : live ? "nog geen antwoord" : ""}</span>${oor == null ? (a && rev && !type.oordeel ? `<div class="oor"><label>Punten <input type="number" data-pt="${esc(t.id)}" value="${p?.p ?? 0}" style="width:5.5em;min-height:40px"></label></div>` : "") : `<div class="oor"><button data-t="${esc(t.id)}" data-oor="1" aria-pressed="${oor}">✓ Goed</button><button class="n" data-t="${esc(t.id)}" data-oor="0" aria-pressed="${!oor}">✗ Fout</button></div>`}</div>`;
   }).join("") || `<p class="mute">Nog geen teams. Die komen vanzelf als de ronde begint.</p>`;
 }
 
+// antwoord van een nepspeler (nepspelers.js)
+window.NEP = (id, qn) => {
+  const q = Q[S.qi]; if (!q || S.qn !== qn) return;
+  const r = Math.random, raak = r() < .55, los = () => r() * (q.opties?.length || 1) | 0, geen = ["Geen idee","Iets met een K","Abba","Oliebol"][r() * 4 | 0];
+  const MAAT = { milliliter:[150,450], centimeter:[80,600], woorden:[150,380], meter:[10,35], seconden:[25,80] }[q.eenheid] || [10,90];
+  const rond = n => n > 100 ? Math.round(n) : Math.round(n * 10) / 10;
+  const a = {
+    leugen:() => ({ k:raak ? q.leugen : los(), d:r() < .35 }),
+    keuze:() => ({ k:raak ? q.goed : los() }),
+    kudde:() => ({ k:los() }),
+    open:() => ({ x:raak ? q.ok[0] : geen }),
+    inzet(){ const v = q.opties.map(() => 0), weet = r() * .6; for (let i = 0; i < 10; i++) v[r() < weet ? q.goed : los()]++; return { v }; },
+    volgorde(){ const o = q.items.map((_,i) => i); for (let i = r() * 7 | 0; i > 0; i--){ const j = r() * (o.length - 1) | 0; [o[j], o[j+1]] = [o[j+1], o[j]]; } return { o }; },
+    // elke hint een kans om te gokken, bij de laatste altijd
+    gok:() => (S.step | 0) < 4 && r() > .3 ? null : { x:r() < .3 + .15 * (S.step | 0) ? q.ok[0] : geen, step:S.step | 0 },
+    marge(){ const m = q.goed * (.75 + r() * .5), w = q.goed * (.1 + r() * .4); return { lo:rond(Math.max(0, m - w / 2)), hi:rond(m + w / 2) }; },
+    meten:() => ({ n:Math.round(MAAT[0] + r() * (MAAT[1] - MAAT[0])) })
+  }[R.type]();
+  if (!a || (type.eenmalig && answers[id]?.qn === qn)) return null;
+  return { doc:{ qn, a } };
+};
 // ---------- telefoon ----------
 const myId = store.get(QDB.key("current"));
 let a = null, telKey = "", gestuurd = false;
@@ -256,12 +310,12 @@ function renderTel(){
   if (S.phase === "open" && q){
     if (vast) return wacht("Je gok staat vast", `<p>${esc(type.zeg(q, mijn))}</p><p class="mute">Nu maar hopen.</p>`);
     a = type.leeg(q); gestuurd = !!mijn;
-    if (mijn){ a = JSON.parse(JSON.stringify(mijn)); if (type.stuur) for (const k in a) a[k] = String(a[k]).replace(".", ","); }
+    if (mijn){ a = JSON.parse(JSON.stringify(mijn)); if (type.stuur) for (const k in a) if (typeof a[k] === "number") a[k] = String(a[k]).replace(".", ","); }
     root.innerHTML = `${kop}<p class="q">${esc(vraagTekst(q))}</p><div id="invoer"></div><button class="pri" id="stuur"></button><p id="melding" class="mute" style="text-align:center"></p>`;
     $("invoer").innerHTML = type.tel(q, a, S); knop();
     $("stuur").onclick = stuur;
   } else if (S.phase === "reveal" && res){
-    const goed = type.meet ? nf(res.waar) + " " + q.eenheid : R.type === "volgorde" ? "" : type.goed(q);
+    const goed = type.meet ? nf(res.waar) + " " + q.eenheid : R.type === "volgorde" || R.type === "kudde" ? "" : type.goed(q);
     wacht(p ? `${plus(p.p) || 0} ${pt(p.p)}` : "Geen antwoord", (goed ? `<p style="font-weight:800;font-size:19px;color:var(--ok)">${esc(goed)}</p>` : "") + (mijn ? `<p class="mute">Jullie antwoord: ${esc(type.zeg(q, mijn))}</p>` : ""));
   } else if (S.phase === "closed") wacht("Invoer gesloten", `<p class="mute">Kijk naar het scherm.</p>`);
   else wacht("Zo begint het", `<p class="mute">${esc(R.intro)}</p>`);

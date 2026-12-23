@@ -15,6 +15,12 @@
     try { if (/speel\.html$/.test(W.parent.location.pathname)) mode = "phone"; else if (/v=regie/.test(W.parent.location.search)) mode = "qm"; } catch {}
   }
 
+  const BASE = ((D.currentScript && D.currentScript.src) || "").replace(/feest\.js.*$/, "");
+  // vaste teams (zie FIGS in rounds.js) krijgen in elke ronde hun eigen figuur in plaats van een gekleurd bolletje
+  const FIG = [["pip","#4cc9ff"],["sne","#ff6b78"],["kur","#ffcf3f"],["den","#4fe08f"],["ren","#ffa02e"],["bal","#c792fe"]];
+  const figCss = FIG.map(([f,k]) => `:is(i,.dot)[style*="background:${k}"]:empty{background:url(${BASE}rondes/fig/${f}.webp) center/contain no-repeat!important;width:1.75em!important;height:1.75em!important;border-radius:0!important;margin:-.35em 0;font-size:inherit}
+.tcard[style*="border-color:${k}"]{background-image:url(${BASE}rondes/fig/${f}.webp)}`).join("\n");
+
   // ---------- stijl ----------
   const css = `
 .fx-snow,.fx-fire{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
@@ -26,7 +32,7 @@
 .fx-garland .b::before{content:"";position:absolute;left:2px;top:-4px;width:6px;height:5px;border-radius:2px;background:#5d6b62}
 .fx-garland .b::after{content:"";position:absolute;left:2px;top:3px;width:3px;height:5px;border-radius:50%;background:rgba(255,255,255,.55)}
 @keyframes fxTw{0%,100%{opacity:1;filter:none}50%{opacity:.35;box-shadow:none}}
-.fx-garland.sm{height:44px}.fx-garland.sm .b{width:7px;height:11px;margin-left:-3.5px}
+.fx-garland.rust .b{animation:none}.fx-garland.sm{height:44px}.fx-garland.sm .b{width:7px;height:11px;margin-left:-3.5px}
 .fx-town{position:fixed;left:0;right:0;bottom:0;height:16vh;pointer-events:none;z-index:-1}
 .fx-town svg{width:100%;height:100%;display:block}
 .fx-town .w{animation:fxWin 7s steps(1) infinite}
@@ -43,11 +49,13 @@
 .fx-hide{display:none!important}
 @media(prefers-reduced-motion:reduce){.fx-garland .b,.fx-hang,.fx-town .w{animation:none}}
 `;
-  const st = D.createElement("style"); st.textContent = css; D.head.appendChild(st);
+  const st = D.createElement("style"); st.textContent = css + figCss; D.head.appendChild(st);
 
   const el = (tag, cls, html) => { const e = D.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
   const rnd = (a, b) => a + Math.random() * (b - a);
   const BULBS = ["#ff3b4e", "#ffcf3f", "#3ddc84", "#4cc9ff", "#ff8fd0"];
+
+  let cur = null; // welk scherm er nu staat
 
   // ---------- lichtjesslinger ----------
   function garland(small){
@@ -85,6 +93,8 @@
     const flake = any => ({ x:rnd(0, w), y:any ? rnd(0, h) : -6, r:rnd(.8, 3.2), s:rnd(.35, 1.1), a:rnd(.35, .9), p:rnd(0, 6.28), d:rnd(.004, .015) });
     size(); addEventListener("resize", size);
     const frame = () => {
+      // achter een ronde of het spelbord ziet niemand deze sneeuw: dan niet tekenen, dat scheelt haperingen
+      if (cur === "bord" || cur === "ronde"){ setTimeout(() => requestAnimationFrame(frame), 400); return; }
       x.clearRect(0, 0, w, h);
       for (const f of F){
         if (!still){ f.y += f.s * (0.6 + f.r * .35); f.p += f.d; f.x += Math.sin(f.p) * .5; if (f.y > h + 6){ Object.assign(f, flake(false)); } }
@@ -227,10 +237,11 @@
 
   // ---------- kerstman met slee en rendieren ----------
   // levensechte tekening (gemaakt met santa/gen.js), als sprite met 4 galopbeelden
-  const BASE = ((D.currentScript && D.currentScript.src) || "").replace(/feest\.js.*$/, "");
-  let santaBusy = false;
+  let santaBusy = false, zonder = false, santaWeg = null;
+  const ZONDER = ["puzzel", "doormidden"]; // rondes waar hij niet doorheen vliegt
   function kerstman(){
-    if (santaBusy || still || D.hidden) return; santaBusy = true;
+    if (santaBusy || still || D.hidden || cur === "bord" || zonder) return; // op het spelbord vliegt zijn eigen kerstman
+    santaBusy = true;
     const s = el("div", "fx-santa", `<i style="background-image:url(${BASE}kerstman.webp)"></i>`); D.body.appendChild(s);
     const w = s.offsetWidth, vw = innerWidth, vh = innerHeight, rtl = Math.random() < .5;
     const y0 = rnd(vh * .08, vh * .3), dy = rnd(-vh * .08, vh * .08), dur = rnd(9000, 12000);
@@ -249,18 +260,20 @@
       loop(); requestAnimationFrame(trail);
     };
     trail();
-    an.onfinish = () => { live = false; s.remove(); santaBusy = false; };
+    santaWeg = an.onfinish = () => { live = false; s.remove(); santaBusy = false; santaWeg = null; };
   }
   let santaT = null;
-  function santaLoop(first){ clearTimeout(santaT); santaT = setTimeout(() => { kerstman(); santaLoop(); }, first || rnd(80000, 150000)); }
+  function santaLoop(first){ clearTimeout(santaT); santaT = setTimeout(() => { kerstman(); santaLoop(); }, first || rnd(900000, 1500000)); }
 
   // ---------- scènes ----------
-  let deco = [], cur = null;
-  function scene(name){
+  let deco = [];
+  function scene(name, ronde){
+    zonder = name === "ronde" && ZONDER.includes(ronde); if (zonder) santaWeg?.();
     if (name === cur) return; cur = name;
-    const shell = name !== "ronde";
+    const shell = name !== "ronde" && name !== "bord";
     for (const d of deco) d.classList.toggle("fx-hide", !shell);
-    if (gar) gar.classList.toggle("sm", !shell);
+    if (gar){ gar.classList.toggle("sm", !shell); gar.classList.toggle("rust", name === "bord"); }
+    if (fire) fire.style.display = name === "bord" ? "none" : ""; // geen vuurwerk van het vorige scherm over de berg
     feest(false);
     if (mode === "tv"){
       if (name === "welkom") feest(true, 5200);
@@ -288,8 +301,8 @@
       // binnen de tv-pagina hangt de slinger al in de schil (die ligt over de ronde heen)
       if (isShell || W.parent === W) gar = garland(false);
       snow(isShell ? 7000 : 12000);
-      if (isShell && q.get("room")){ deco = [town(), ...baubles(), countdown()]; santaLoop(20000); }
-      else if (W.parent === W && inRound) santaLoop(30000);
+      if (isShell && q.get("room")){ deco = [town(), ...baubles(), countdown()]; santaLoop(rnd(300000, 600000)); }
+      else if (W.parent === W && inRound) santaLoop();
     }
   }
   W.FEEST = { mode, vuurwerk, feest, scene, launch, kerstman };

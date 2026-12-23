@@ -16,7 +16,9 @@
   const mq = qs.get("mq");
   if (mq && /^(wss:\/\/|ws:\/\/(localhost|127\.0\.0\.1)[:/])/.test(mq)) BROKERS[bi] = { name: "eigen", url: mq };
   const BASE = "oudnieuwquiz/v1/" + room + "/d/";
+  const LIVE = "oudnieuwquiz/v1/" + room + "/i/"; // vluchtige berichten (controllers): niet bewaard, alleen voor wie luistert
   const SHARED = ["players", "quiz"];
+  const oren = new Map();          // kanaal -> cb(id, bericht)
 
   const data = new Map();          // volledig pad -> waarde
   const docL = new Map();          // pad -> Set(cb)
@@ -83,6 +85,7 @@
     client.on("connect", () => {
       setStatus("verbonden");
       startAt = lastRetained = Date.now();
+      for (const k of oren.keys()) client.subscribe(LIVE + k + "/#", { qos: 0 });
       client.subscribe(BASE + "#", { qos: 1 }, err => {
         if (err) { setStatus("fout"); return; }
         // wacht tot de bewaarde berichten binnen zijn: 400 ms stilte, max 3 s
@@ -100,6 +103,11 @@
     client.on("close", () => { if (status === "verbonden") setStatus("offline"); });
     client.on("error", e => console.warn("mqtt", e && e.message));
     client.on("message", (topic, buf, pkt) => {
+      if (topic.startsWith(LIVE)) {
+        const d = topic.slice(LIVE.length).split("/"), f = oren.get(d[0]);
+        if (f) try { f(d[1], JSON.parse(new TextDecoder().decode(buf))); } catch (e) { console.error(e); }
+        return;
+      }
       if (!topic.startsWith(BASE)) return;
       const p = topic.slice(BASE.length);
       if (pkt && pkt.retain) lastRetained = Date.now();
@@ -196,6 +204,9 @@
     async open(scope) { if (!room) throw new Error("geen quizcode"); connect(); await waitSync(); return makeDb(scope || ""); },
     db: scope => { connect(); return makeDb(scope || ""); },
     ready: waitSync,
+    // snelle berichten zonder bewaren, voor de telefoon als controller
+    stuur(pad, v) { connect(); client.publish(LIVE + pad, JSON.stringify(v), { qos: 0 }); },
+    luister(kanaal, cb) { oren.set(kanaal, cb); connect(); if (client.connected) client.subscribe(LIVE + kanaal + "/#", { qos: 0 }); },
     paths: () => [...data.keys()],
     onStatus(f) { statusL.add(f); f(status); return () => statusL.delete(f); },
     key: k => "q:" + room + ":" + k,
