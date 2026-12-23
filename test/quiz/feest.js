@@ -237,9 +237,10 @@
 
   // ---------- kerstman met slee en rendieren ----------
   // levensechte tekening (gemaakt met santa/gen.js), als sprite met 4 galopbeelden
-  let santaBusy = false;
+  let santaBusy = false, zonder = false, santaWeg = null;
+  const ZONDER = ["puzzel", "doormidden"]; // rondes waar hij niet doorheen vliegt
   function kerstman(){
-    if (santaBusy || still || D.hidden || cur === "bord") return; // op het spelbord vliegt zijn eigen kerstman
+    if (santaBusy || still || D.hidden || cur === "bord" || zonder) return; // op het spelbord vliegt zijn eigen kerstman
     santaBusy = true;
     const s = el("div", "fx-santa", `<i style="background-image:url(${BASE}kerstman.webp)"></i>`); D.body.appendChild(s);
     const w = s.offsetWidth, vw = innerWidth, vh = innerHeight, rtl = Math.random() < .5;
@@ -259,14 +260,15 @@
       loop(); requestAnimationFrame(trail);
     };
     trail();
-    an.onfinish = () => { live = false; s.remove(); santaBusy = false; };
+    santaWeg = an.onfinish = () => { live = false; s.remove(); santaBusy = false; santaWeg = null; };
   }
   let santaT = null;
-  function santaLoop(first){ clearTimeout(santaT); santaT = setTimeout(() => { kerstman(); santaLoop(); }, first || rnd(80000, 150000)); }
+  function santaLoop(first){ clearTimeout(santaT); santaT = setTimeout(() => { kerstman(); santaLoop(); }, first || rnd(900000, 1500000)); }
 
   // ---------- scènes ----------
   let deco = [];
-  function scene(name){
+  function scene(name, ronde){
+    zonder = name === "ronde" && ZONDER.includes(ronde); if (zonder) santaWeg?.();
     if (name === cur) return; cur = name;
     const shell = name !== "ronde" && name !== "bord";
     for (const d of deco) d.classList.toggle("fx-hide", !shell);
@@ -299,8 +301,8 @@
       // binnen de tv-pagina hangt de slinger al in de schil (die ligt over de ronde heen)
       if (isShell || W.parent === W) gar = garland(false);
       snow(isShell ? 7000 : 12000);
-      if (isShell && q.get("room")){ deco = [town(), ...baubles(), countdown()]; santaLoop(20000); }
-      else if (W.parent === W && inRound) santaLoop(30000);
+      if (isShell && q.get("room")){ deco = [town(), ...baubles(), countdown()]; santaLoop(rnd(300000, 600000)); }
+      else if (W.parent === W && inRound) santaLoop();
     }
   }
   W.FEEST = { mode, vuurwerk, feest, scene, launch, kerstman };
