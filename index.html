@@ -349,13 +349,14 @@ function boot(){
   async function setState(patch){
     try {
       if (patch.r && (patch.screen === "intro" || patch.screen === "ronde")) await ensureTeams(patch.r);
-      await db.doc("quiz/state").set({ ...S, ...patch, n:(S.n|0) + 1 });
+      await db.doc("quiz/state").set({ ...S, los:null, ...patch, n:(S.n|0) + 1 });
     } catch (e) { toast("Lukt niet: " + e.message); }
   }
 
   // volgende stap: welkom → intro → ronde → tussenstand → intro volgende … → eindstand
   function nextStep(){
     const a = active(), i = a.indexOf(S.r);
+    if (S.screen === "bord" && S.los) return setState({ screen:S.los.s, r:S.los.r });
     if (S.screen === "welkom") return a.length ? setState({ screen:"intro", r:a[0] }) : setState({ screen:"stand" });
     if (S.screen === "intro") return setState({ screen:"ronde" });
     if (S.screen === "ronde") return setState({ screen:"klaar" });
@@ -369,13 +370,14 @@ function boot(){
     if (S.screen === "intro" && R) return `Uitleg ronde ${roundNo(S.r)}: ${R.name}`;
     if (S.screen === "ronde" && R) return `Ronde ${roundNo(S.r)}: ${R.name} (bezig)`;
     if (S.screen === "klaar" && R) return `Einde ronde ${roundNo(S.r)}: ${R.name}`;
-    if (S.screen === "bord") return "Het spelbord";
+    if (S.screen === "bord") return S.los ? "Losse minigame" : "Het spelbord";
     if (S.screen === "stand") return "Tussenstand";
     if (S.screen === "eind") return "Eindstand";
     return "";
   }
   function nextLabel(){
     const a = active(), i = a.indexOf(S.r);
+    if (S.screen === "bord" && S.los) return "Terug naar " + ({ welkom:"het welkom", stand:"de tussenstand", eind:"de eindstand", klaar:"het einde van de ronde" }[S.los.s] || ROUNDS[S.los.r]?.name || "de quiz");
     if (S.screen === "welkom") return a.length ? "Uitleg " + ROUNDS[a[0]].name : "Tussenstand";
     if (S.screen === "intro") return "Begin " + (ROUNDS[S.r]?.name || "ronde");
     if (S.screen === "ronde") return "Einde " + (ROUNDS[S.r]?.name || "ronde");
@@ -417,7 +419,8 @@ function boot(){
     const opBord = S.screen === "bord" && ROUNDS[S.r];
     window.FEEST?.scene(inRound ? "ronde" : S.screen, S.r);
     if (opBord){
-      if (frameFor !== "bord:" + S.r){ frameFor = "bord:" + S.r; $("frame").src = "rondes/bord.html" + QDB.qsFor() + "&na=" + S.r + "#tv"; }
+      const bf = "bord:" + S.r + (S.los ? ":los" : "");
+      if (frameFor !== bf){ frameFor = bf; $("frame").src = "rondes/bord.html" + QDB.qsFor() + "&na=" + S.r + "#tv"; }
       $("frame").classList.remove("hide"); $("screen").classList.add("hide");
       return;
     }
@@ -487,7 +490,7 @@ function boot(){
       <div class="nowbox"><span class="lbl">Nu op de tv</span><b>${esc(nowLabel())}</b>
         <div class="btns" style="margin-top:6px"><button class="pri" data-a="next" ${nextLabel() ? "" : "disabled"}>Volgende: ${esc(nextLabel() || "klaar")} →</button></div>
         <p class="flow">De rode knop zet de quiz één stap verder: uitleg → ronde → einde ronde${bordAan() ? " → spelbord" : " → tussenstand"} → volgende ronde. De vragen van een ronde start je rechts, in de bediening van die ronde.</p></div>
-      <div class="btns"><button class="sm" data-a="welkom">Welkom + QR</button><button class="sm" data-a="stand">Tussenstand</button><button class="sm" data-a="eind">Eindstand</button>${bordAan() && ROUNDS[S.r] ? `<button class="sm" data-a="bord">Spelbord</button>` : ""}
+      <div class="btns"><button class="sm" data-a="welkom">Welkom + QR</button><button class="sm" data-a="stand">Tussenstand</button><button class="sm" data-a="eind">Eindstand</button>${bordAan() && ROUNDS[S.r] ? `<button class="sm" data-a="bord">Spelbord</button>` : ""}${bordAan() && pl.length && active().length && S.screen !== "bord" ? `<button class="sm" data-a="mini" title="Speel tussendoor een minigame, daarna ga je terug naar waar je was">Losse minigame</button>` : ""}
         </div>
       ${view === "regie" ? "" : `<div class="nowbox"><b>Regie op een ander scherm</b><p class="flow">Staat de tv als tweede scherm aan deze laptop? Open de regie in een eigen venster en houd dat op de laptop. Of scan de code met een tablet of telefoon. Laat dit niet aan de teams zien, want in de regie staan de antwoorden.</p>
         <div class="btns" style="align-items:center"><a class="knop" href="${esc(regieUrl)}" target="_blank" rel="noopener" data-a="regievenster">Open regie in eigen venster</a><button class="sm" data-a="regieqr">Toon code voor een ander apparaat</button></div><div id="regieQr" class="hide"></div></div>`}
@@ -536,6 +539,7 @@ function boot(){
     else if (a === "bordaan") db.doc("quiz/setup").set({ ...setup, bord:!bordAan() });
     else if (a === "vast"){ if (vast.length && !armed(b)) return; const n = +$(b.closest(".panel").id + "Vast")?.value || 0; zetVast(QUIZ.maakVast(players, n, QUIZ.totalsMap(standings()))).then(() => S.r && formTeams(S.r)).then(() => toast("De vaste teams zijn gemaakt"), e => toast("Lukt niet: " + e.message)); }
     else if (a === "welkom" || a === "stand" || a === "eind" || a === "bord") setState({ screen:a });
+    else if (a === "mini") setState({ screen:"bord", r:S.r || active()[0], los:{ s:S.screen || "welkom", r:S.r || null } });
     else if (a === "intro" || a === "ronde") setState({ screen:a, r });
     else if (a === "cfg"){ openRound.has(r) ? openRound.delete(r) : openRound.add(r); changed(); }
     else if (a === "form"){
