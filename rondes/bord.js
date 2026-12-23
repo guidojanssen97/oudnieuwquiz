@@ -146,7 +146,7 @@ const num=v=>v.toLocaleString("nl-NL",{maximumFractionDigits:1});
 
 // ---------- tv: stand en hulpjes ----------
 const TV=VIEW==="tv",{T:T3,mix,Bouw}=TV?W3:{};let O=null,N=[]; // O = de berg, N = de velden
-let G={teams:[],velden:{},los:{},vallen:{},iglo:{},pot:5,ph:"",active:null,fast:false,stil:false,len:0,aan:[]},chk=null;
+let G={teams:[],velden:{},los:{},vallen:{},iglo:{},pot:5,ph:"",active:null,fast:false,stil:false,mstil:false,len:0,aan:[]},chk=null;
 const D=ms=>ms/(G.fast?2:1),wait=ms=>new Promise(ok=>setTimeout(ok,D(ms)));
 const tw=[],tween=(ms,f)=>new Promise(ok=>tw.push({t0:performance.now(),ms:D(ms),f,ok}));
 const T_=id=>G.teams.find(t=>t.id===id),veld=i=>G.velden[i]||N[i].t,P3=i=>N[i].p.clone();
@@ -166,7 +166,7 @@ function ruimte(dt){const D=1.6,l=G.ph==="eind"?[]:G.teams.filter(t=>t.a&&t.p&&t
   for(let r=0;r<5;r++)for(let i=0;i<q.length;i++)for(let j=i+1;j<q.length;j++){const a=q[i],b=q[j];if(Math.abs(a.y-b.y)>2.2)continue;let x=b.x-a.x,z=b.z-a.z,d=Math.hypot(x,z);if(d>=D)continue;if(d<.05){x=.3;z=-1;d=Math.hypot(x,z);b.x+=.02}const k=(D-Math.min(d,D))/d,va=a.t===G.active?0:b.t===G.active?1:.5;a.x-=x*k*va;a.z-=z*k*va;b.x+=x*k*(1-va);b.z+=z*k*(1-va)}
   for(const t of G.teams)if(t.p){const u=t.u||(t.u={x:0,z:0}),o=q.find(o=>o.t===t),e=W3.zacht(12,dt);u.x+=((o?o.x-t.p.x:0)-u.x)*e;u.z+=((o?o.z-t.p.z:0)-u.z)*e}}
 const kaal=t=>({id:t.id,fig:t.fig,name:t.name,c:t.c,members:t.members,at:t.at,ol:t.ol,vp:t.vp,gold:t.gold,tas:t.tas,grot:t.grot||0,stat:t.stat});
-function bewaar(){chk=JSON.parse(JSON.stringify({teams:G.teams.map(kaal),velden:G.velden,los:G.los,vallen:G.vallen,iglo:G.iglo,pot:G.pot,done:G.done,cur:G.cur,qi:G.qi,fast:G.fast,stil:G.stil,beurt:G.beurt,gehad:G.gehad,bonus:G.bonus,len:G.len,aan:G.aan}));return B("game/state").set(chk).catch(()=>{})}
+function bewaar(){chk=JSON.parse(JSON.stringify({teams:G.teams.map(kaal),velden:G.velden,los:G.los,vallen:G.vallen,iglo:G.iglo,pot:G.pot,done:G.done,cur:G.cur,qi:G.qi,fast:G.fast,stil:G.stil,mstil:G.mstil,beurt:G.beurt,gehad:G.gehad,bonus:G.bonus,len:G.len,aan:G.aan}));return B("game/state").set(chk).catch(()=>{})}
 const stand=()=>Object.fromEntries(G.teams.map(t=>[t.id,[t.ol,t.vp,t.tas]]));
 
 // geluid, gemaakt in de browser zelf
@@ -182,7 +182,7 @@ Object.assign(geluid,{bots:()=>{klank(170,.16,{w:"square",v:.09,naar:80});klank(
 const HARD={bord:.32,spel:.3,eind:.5},band={};let speelt=null;
 function muziek(id){if(speelt===id)return;speelt=id;if(!id)return;const a=band[id]??=Object.assign(new Audio(`muziek/${id}.mp3`),{loop:true,volume:0});if(id==="spel"&&a.readyState)a.currentTime=0}
 // rustig in- en uitfaden; zolang de browser nog geen geluid toestaat, blijven we het proberen
-if(TV)setInterval(()=>{for(const k in band){const a=band[k],d=k===speelt&&!G.stil?HARD[k]:0;if(d&&a.paused&&!a.vraagt&&Date.now()-(a.keer||0)>900){a.keer=Date.now();a.vraagt=1;a.play().catch(()=>{}).finally(()=>a.vraagt=0)}if(!a.paused)a.volume=clamp(a.volume+clamp(d-a.volume,-.02,.012),0,1);if(!d&&!a.paused&&a.volume<.005)a.pause()}},60);
+if(TV)setInterval(()=>{for(const k in band){const a=band[k],d=k===speelt&&!G.stil&&!G.mstil?HARD[k]:0;if(d&&a.paused&&!a.vraagt&&Date.now()-(a.keer||0)>900){a.keer=Date.now();a.vraagt=1;a.play().catch(()=>{}).finally(()=>a.vraagt=0)}if(!a.paused)a.volume=clamp(a.volume+clamp(d-a.volume,-.02,.012),0,1);if(!d&&!a.paused&&a.volume<.005)a.pause()}},60);
 
 // vraagt iets aan teams (of aan de regie) en wacht op het eerste antwoord per team
 let open=null,teller=0;
@@ -620,6 +620,7 @@ function opdracht(c){
   if(c.t==="tel"){const t=T_(c.team),k=c.wat==="vp"?"vp":"ol";if(!t)return;t[k]=Math.max(0,t[k]+c.n);if(chk){const u=chk.teams.find(x=>x.id===c.team);if(u)u[k]=Math.max(0,u[k]+c.n);pas({})}hud();if(prompt){prompt={...prompt,st:stand()};B("game/prompt").set(prompt).catch(()=>{})}}
   if(c.t==="tempo"){G.fast=!!c.v;pas({fast:G.fast})}
   if(c.t==="stil"){G.stil=!!c.v;pas({stil:G.stil})}
+  if(c.t==="mstil"){G.mstil=!!c.v;pas({mstil:G.mstil})}
   if(c.t==="stop"&&spel)spel.stop();
   if(c.t==="opnieuw")B("game/state").delete().then(()=>location.reload());
 }
@@ -730,13 +731,13 @@ function regie(){
     else if(p.teams)h=p.teams.map(w=>`<div class="wacht"><p>Wacht op <b>${esc(nm(w))}</b>${p.q?`: ${esc(p.q)}`:""}</p>${p.goed!=null?`<p class="mute">Goed antwoord: ${esc(p.opts[p.goed])}</p>`:""}<div class="rij">${(p.opts||[]).map((o,i)=>`<button data-w="${w}" data-v="${i}">${esc(o)}</button>`).join("")}${p.kind==="getal"?`<button data-w="${w}" data-v="auto">Laat de computer bieden</button>`:""}</div></div>`).join("")+`<p class="mute">Doet een telefoon het niet? Dan kies je hier voor dat team.</p>`;
     else h=`<p>${esc(p.txt||p.q)}</p><p class="mute">Het bord speelt.</p>`;
     el.innerHTML=`<h2>Spelbord</h2><section>${h}</section><section><h3>Stand op het bord</h3>${T.map(t=>{const [o,v]=p.st?.[t.id]||[t.ol,t.vp];return `<div class="ts">${face(t.fig,84)}<span><b>${esc(t.name)}</b><small>${esc(namen(t))}</small></span>${[["ol",OB,o,"oliebollen"],["vp",VP,v,"vuurpijlen"]].map(([k,i,x,l])=>`<span class="pm"><button data-k="${k}" data-t="${t.id}" data-n="-1" aria-label="Minder ${l}">−</button><span>${i} ${x}</span><button data-k="${k}" data-t="${t.id}" data-n="1" aria-label="Meer ${l}">+</button></span>`).join("")}</div>`}).join("")}</section>
-      <section class="rij"><button data-zet="tempo" aria-pressed="${!!st.fast}">Dubbel tempo</button><button data-zet="stil" aria-pressed="${!!st.stil}">Geluid uit</button><button data-nieuw>Bord opnieuw beginnen</button></section>`;
+      <section class="rij"><button data-zet="tempo" aria-pressed="${!!st.fast}">Dubbel tempo</button><button data-zet="mstil" aria-pressed="${!!st.mstil}">${st.mstil?"Achtergrondmuziek aan":"Achtergrondmuziek uit"}</button><button data-zet="stil" aria-pressed="${!!st.stil}">${st.stil?"Alle geluid aan":"Alle geluid uit"}</button><button data-nieuw>Bord opnieuw beginnen</button></section>`;
     faces(el);
   }
   $("regie").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
     if(d.g){b.disabled=true;ans("regie",d.g==="ja"&&$("mgk")?$("mgk").value:d.g)}else if(d.w){b.disabled=true;ans(d.w,d.v==="auto"?"auto":+d.v)}else if(d.k)cmd({t:"tel",team:d.t,wat:d.k,n:+d.n});
     else if("stop" in d)cmd({t:"stop"});
-    else if(d.zet)cmd({t:d.zet,v:!(d.zet==="tempo"?st.fast:st.stil)});
+    else if(d.zet)cmd({t:d.zet,v:!st[d.zet==="tempo"?"fast":d.zet]});
     else if("nieuw" in d){if(!d.zeker){d.zeker=1;b.textContent="Zeker? Alles op het bord vervalt";setTimeout(()=>{if(b.isConnected){delete d.zeker;b.textContent="Bord opnieuw beginnen"}},4000)}else cmd({t:"opnieuw"})}};
   veranderd.add(teken);volgBord();
 }
