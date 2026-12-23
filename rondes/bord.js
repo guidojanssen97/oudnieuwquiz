@@ -332,7 +332,7 @@ const beste=a=>a.indexOf(Math.max(...a));
 async function gooi(t,extra){
   let [a,b]=t.gold?[3,8]:[1,6],som=false,zelf=0,d=draai(t,a,b,true);t.ry=0;say(`${ww(t,"is","zijn")} aan de beurt`,extra?"Nog een keer gooien!":"Gooien doe je op je telefoon.");if(!extra)roep(t,"klaar");
   const g=ev("glad")?2:0,o=G.teams.filter(x=>x!==t),doelen=o.filter(x=>x.at>0&&x.at<G.len),ruilers=o.filter(x=>!top(x)&&hoogte(x)>hoogte(t)&&hoogte(x)-hoogte(t)<=8);
-  const l=extra?[]:t.tas.filter(i=>!["paraplu","schoen"].includes(i)&&(i!=="reus"||doelen.length)&&(i!=="hoed"||ruilers.length)),v=+await een(t,{kind:"gooi",q:"Jullie zijn aan de beurt",sub:`Je gooit twee ${t.gold?"gouden stenen (3 tot en met 8)":"stenen"} en kiest er één.`,opts:["Gooien",...l.map(i=>"Gebruik: "+SPUL[i].n)],ic:[null,...l]},()=>l.length&&R()<.6?1:0),id=l[v-1];
+  const l=extra?[]:t.tas.filter(i=>!["paraplu","schoen"].includes(i)&&(i!=="reus"||doelen.length)&&(i!=="hoed"||ruilers.length)),v=+await een(t,{kind:"gooi",q:"Jullie zijn aan de beurt",sub:`Je gooit twee ${t.gold?"gouden stenen (3 tot en met 8)":"stenen"} en kiest er één. Bij de laagste krijg je het verschil in oliebollen.`,opts:["Gooien",...l.map(i=>"Gebruik: "+SPUL[i].n)],ic:[null,...l]},()=>l.length&&R()<.6?1:0),id=l[v-1];
   if(id){
     kwijt(t,id);
     if(id==="dubbel")som=true;
@@ -348,8 +348,8 @@ async function gooi(t,extra){
   if(zelf||som){kijk(`${ww(t,"zet","zetten")} ${x+y+g} stappen`,"Kijk naar de tv.",t.id);await d.stop(zelf?[x]:[x,y]);say();return x+y+g}
   kijk(`${x} en ${y}`,"Kijk naar de tv.",t.id);await d.stop([x,y],1);
   if(x===y){d.weg();gain(t,3);say("Dubbel gegooid!",`3 oliebollen erbij, en ${x+g} ${x+g===1?"stap":"stappen"}.`);await wait(1500);say();return x+g}
-  const n=[Math.min(x,y)+g,Math.max(x,y)+g],ks=n.map(k=>kom(t,k)),pl=pijlen(ks.map(k=>k.i),n);O.ver=.6;say(`${n[0]} of ${n[1]}?`,`${ww(t,"kiest","kiezen")} op de telefoon${g?" (2 extra door de gladheid)":""}.`);
-  const auto=beste(ks.map(k=>waarde(t,k))),q=await kies(t,"Welke steen neem je?","",ks.map((k,i)=>stapTekst(t,n[i],k)),()=>auto,{ic:ks.map(k=>"v:"+k.y),tip:auto});pl();d.weg();O.ver=0;say();kijk(`${n[q]} ${n[q]===1?"stap":"stappen"}`,"Kijk naar de tv.",t.id);return n[q];
+  const n=[Math.min(x,y)+g,Math.max(x,y)+g],ks=n.map(k=>kom(t,k)),pl=pijlen(ks.map(k=>k.i),n);O.ver=.6;say(`${n[0]} of ${n[1]}?`,`${ww(t,"kiest","kiezen")} op de telefoon. De laagste levert ook ${n[1]-n[0]} ${n[1]-n[0]===1?"oliebol":"oliebollen"} op.${g?" Door de gladheid zijn er 2 stappen bij geteld.":""}`);
+  const extraOl=n[1]-n[0],auto=beste(ks.map((k,i)=>waarde(t,k)+(i?0:extraOl))),q=await kies(t,"Welke steen neem je?",`Neem je de laagste, dan krijg je er ${extraOl} ${extraOl===1?"oliebol":"oliebollen"} bij.`,ks.map((k,i)=>stapTekst(t,n[i],k)+(i?"":`. Plus ${extraOl} ${extraOl===1?"oliebol":"oliebollen"}`)),()=>auto,{ic:ks.map(k=>"v:"+k.y),tip:auto});pl();d.weg();O.ver=0;say();if(!q)gain(t,extraOl);kijk(`${n[q]} ${n[q]===1?"stap":"stappen"}`,"Kijk naar de tv.",t.id);return n[q];
 }
 // ---------- de berggrot: eerst een 6, dan 5 of hoger, dan 4 of hoger... ----------
 const nodig=t=>Math.max(2,6-(t.grot||0)-(ev("beer")?1:0));
