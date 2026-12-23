@@ -492,18 +492,20 @@ function kreet(id,v){
 }
 
 async function tv(){
-  document.body.className="tv";W3.begin($("cv"));await Promise.race([document.fonts?.load('20px "Archivo Black"'),new Promise(ok=>setTimeout(ok,2500))]).catch(()=>{});say("De berg wordt opgebouwd…");volgAlles();await QDB.ready();
+  document.body.className="tv";const adem=()=>new Promise(ok=>setTimeout(ok,60));LAAD.stap("De berg wordt opgebouwd");await adem();
+  if(!W3.begin($("cv")))return LAAD.meld("3D staat uit op dit scherm","Het spelbord heeft de grafische versnelling van de computer nodig. Zet die aan in de instellingen van de app of browser (zoek op ‘hardwareversnelling’) en start opnieuw. Of open de pagina in Chrome of Edge.","WebGL kon niet starten. "+navigator.userAgent);
+  await adem();await Promise.race([document.fonts?.load('20px "Archivo Black"'),new Promise(ok=>setTimeout(ok,2500))]).catch(()=>{});say("De berg wordt opgebouwd…");volgAlles();await QDB.ready();
   // maar één scherm mag het spel leiden
   let mij=null;try{mij=sessionStorage.getItem("bord-tv");if(!mij)sessionStorage.setItem("bord-tv",mij=R().toString(36).slice(2))}catch{mij=R().toString(36).slice(2)}
   let h=null,gezien=0;B("game/host").onSnapshot(s=>{h=s.exists?s.data():null;gezien=performance.now()});
   await new Promise(ok=>setTimeout(ok,50));
-  while(h&&h.id!==mij&&performance.now()-gezien<6000){say("Het bord draait al op een ander scherm","Sluit dat scherm, dan gaat het hier verder.");await new Promise(ok=>setTimeout(ok,700))}
+  while(h&&h.id!==mij&&performance.now()-gezien<6000){LAAD.stap("Het bord draait al op een ander scherm. Sluit dat scherm, dan gaat het hier verder.");await new Promise(ok=>setTimeout(ok,700))}
   say();const klop=()=>B("game/host").set({id:mij,n:Date.now()}).catch(()=>{});klop();setInterval(klop,3000);
   const s=await B("game/state").get(),d=s.exists?s.data():null;
   Object.assign(G,{done:{},cur:null,qi:R()*Q.length|0,beurt:0,gehad:[],bonus:false},d?.len?d:{});
   // hoe langer de avond, hoe langer de route naar de top
   if(!G.len){const a=actief(),n=Math.max(1,Math.ceil((a.length-Math.max(0,a.indexOf(S.r)))/(+setup.bordElke||1)));G.len=clamp(Math.round(n*5.4),18,72)}
-  O=BERG.maak({len:G.len,icoon:(c,t)=>field(c,128,128,t,122)});N=O.N;for(const [i,t] of Object.entries(G.velden))O.zetVeld(+i,t);for(const i in G.los)O.zetLos(+i,1);for(const i in G.vallen)O.zetVal(+i,1);O.zetPot(G.pot);O.w.basis=O.w.stap;O.stap=beeld;W3.elke.add(klok);W3.toon(O.w);
+  O=BERG.maak({len:G.len,icoon:(c,t)=>field(c,128,128,t,122)});N=O.N;for(const [i,t] of Object.entries(G.velden))O.zetVeld(+i,t);for(const i in G.los)O.zetLos(+i,1);for(const i in G.vallen)O.zetVal(+i,1);O.zetPot(G.pot);O.w.basis=O.w.stap;O.stap=beeld;W3.elke.add(klok);await W3.warm(O.w);W3.toon(O.w);LAAD.klaar();
   const zet=x=>{vast=x.exists?x.data().list||[]:[];if(vast.length&&O){volgTeams();if(G.klaar){place();hud()}}};db.doc("quiz/vast").onSnapshot(zet);await new Promise(ok=>setTimeout(ok,50));
   while(!vast.length){if(Object.keys(players).length)await db.doc("quiz/vast").set({list:QUIZ.maakVast(players,0,QUIZ.totalsMap(QUIZ.standings(players,setup,scores,manual,rteams)))});else say("Nog geen spelers","Scan eerst de QR-code op het welkomstscherm.");await wait(500)}
   say();const bij=QUIZ.vastBij(vast,players);if(bij)await db.doc("quiz/vast").set({list:bij});volgTeams();

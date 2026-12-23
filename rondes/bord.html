@@ -162,17 +162,32 @@ body.spel #card{inset:auto 22cqw 2.4cqw;padding:1.6cqw 2.4cqw;gap:1cqw}body.spel
 /* kaart aan de zijkant, zodat de berg in beeld blijft */
 #card.zij{inset:auto auto 2.4cqw 2cqw;width:47cqw;max-height:50cqw;padding:2cqw 2.4cqw;gap:1.2cqw;font-size:1.75cqw}#card.zij h2{font-size:2.9cqw}#card.zij .titel{font-size:4.5cqw;line-height:1;color:var(--gold)}
 body:has(#card.zij:not([hidden])) :is(#hud,#rail,#turn){display:none}#card.zij .rk small{font-size:1.35cqw}#card.zij .rk div{font-size:1.9cqw;gap:.8cqw;padding:.4cqw 1cqw}#card.zij .rk canvas{width:3.8cqw;height:3.8cqw}#card.zij .kies{--k:2!important}#card.zij .kies div{font-size:1.55cqw}#card.zij .rk span{line-height:1.1}#card.zij .rk span small{display:block}
+/* laadscherm en foutmelding op de tv */
+#laad{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:2vw;text-align:center;padding:6vw;background:linear-gradient(#2b3f86,#8a6fc0);font-size:2vw}#laad h2{font-size:5vw;color:var(--gold)}#laad p{font-weight:600;max-width:62vw}
+#laad:not(.mis)::after{content:"";width:4vw;height:4vw;border-radius:50%;border:.6vw solid rgba(255,255,255,.3);border-top-color:#fff;animation:tol 1s linear infinite}@keyframes tol{to{transform:rotate(1turn)}}
+#laad.mis{background:#13234a}#laad.mis h2{font-size:4vw}#laad small{font-size:1.2vw;color:var(--mute);max-width:70vw;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <div id="tv"><canvas id="cv" aria-label="Spelbord: een besneeuwde berg met een route van de start naar de top"></canvas><div id="zw"></div><div id="rail"></div><div id="turn"></div><div id="say" hidden></div><div id="card" hidden></div><div id="hud"></div><div id="uitl" hidden></div><div id="roep"></div><div id="wis"></div></div>
+<div id="laad" hidden><h2>De Oudejaarsberg</h2><p>Het spelbord wordt geladen</p></div>
 <div id="tel"></div>
 <div id="regie"></div>
 <script src="../lib/mqtt.min.js"></script>
 <script src="../qdb.js?v=5"></script>
 <script src="../rounds.js?v=15"></script>
-<script>if(!/^#(quizmaster|team)$/.test(location.hash))document.write('<script src="../lib/three.min.js"><\/script><script src="wereld.js?v=1"><\/script><script src="berg.js?v=1"><\/script>')</script>
-<script src="spelen.js?v=1"></script>
-<script src="bord.js?v=3"></script>
+<script>
+// laadt de onderdelen na elkaar; op de tv ook de 3D. Lukt iets niet, dan staat er op de tv wat er mis is.
+{
+const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=2","berg.js?v=1"]:[]),"spelen.js?v=1","bord.js?v=4"];
+el.hidden=!tv;let mis=false;
+const meld=(kop,uitleg,klein="")=>{if(!tv)return;mis=true;el.hidden=false;el.className="mis";el.replaceChildren(...[["h2",kop],["p",uitleg],["small",klein]].map(([t,x])=>Object.assign(document.createElement(t),{textContent:x})))};
+window.LAAD={meld,stap(t){if(!mis)el.querySelector("p").textContent=t},klaar(){if(!mis)el.hidden=true}};
+const fout=x=>{if(!el.hidden&&!mis)meld("Het spelbord start niet","Herlaad deze pagina. Helpt dat niet, maak dan een foto van dit scherm.",String(x?.stack||x?.message||x).slice(0,300))};
+addEventListener("error",e=>{if(e.message)fout(e.error||e.message)});addEventListener("unhandledrejection",e=>fout(e.reason));
+const laad=(src,keer=0)=>new Promise((ok,nee)=>{const s=document.createElement("script");s.src=src+(keer?"&k="+keer:"");s.onload=ok;s.onerror=()=>{s.remove();keer<3?setTimeout(()=>laad(src,keer+1).then(ok,nee),700*(keer+1)):nee(Error("Niet geladen: "+src))};document.body.append(s)});
+(async()=>{for(const [i,w] of wat.entries()){window.LAAD.stap(`Het spelbord wordt geladen (${i+1} van ${wat.length})`);await laad(w)}})().catch(fout);
+}
+</script>
 </body>
 </html>

@@ -130,18 +130,24 @@ function deeltjes(scene,n=1400,opt=T.AdditiveBlending){
 // ---------- één tekenlus voor het bord en de spellen ----------
 let rd=null,nu=null,vw=1,vh=1,env=null;const elke=new Set();
 function begin(canvas){
-  rd=new T.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});rd.outputColorSpace=T.SRGBColorSpace;rd.toneMapping=T.ACESFilmicToneMapping;rd.toneMappingExposure=1.0;rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFSoftShadowMap;
+  // eerst mooi proberen, anders eenvoudiger; lukt niets, dan meldt het bord dat zelf
+  for(const o of [{antialias:true,powerPreference:"high-performance"},{antialias:false},{antialias:false,powerPreference:"low-power",precision:"mediump"}]){try{rd=new T.WebGLRenderer({canvas,...o});break}catch{rd=null}}if(!rd)return false;
+  rd.outputColorSpace=T.SRGBColorSpace;rd.toneMapping=T.ACESFilmicToneMapping;rd.toneMappingExposure=1.0;rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFSoftShadowMap;
   // zachte studiospiegeling, zodat glanzende dingen glimmen
   const s=new T.Scene();s.add(new T.Mesh(new T.SphereGeometry(20,16,12),new T.MeshBasicMaterial({color:"#8fa6dc",side:T.BackSide})));for(const [x,y,z,w,k] of [[0,14,0,12,"#ffffff"],[-14,4,6,7,"#ffe0b8"],[12,3,-8,6,"#9fc4ff"]]){const m=new T.Mesh(new T.PlaneGeometry(w,w),new T.MeshBasicMaterial({color:new T.Color(k).multiplyScalar(4),side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)}
   env=new T.PMREMGenerator(rd).fromScene(s,.04).texture;
   let dpr=Math.min(2,devicePixelRatio||1),traag=0,snel=0;const maat=()=>{const r=canvas.parentElement.getBoundingClientRect();vw=Math.max(1,r.width);vh=Math.max(1,r.height);rd.setPixelRatio(dpr);rd.setSize(vw,vh,false);if(nu){nu.cam.aspect=vw/vh;nu.cam.updateProjectionMatrix()}};new ResizeObserver(maat).observe(canvas.parentElement);maat();
-  let l=performance.now();const lus=n=>{requestAnimationFrame(lus);const ruw=(n-l)/1000,dt=Math.min(.12,ruw);l=n;
+  let l=performance.now(),zuinig=false,tel=0;const lus=n=>{requestAnimationFrame(lus);const ruw=(n-l)/1000,dt=Math.min(.12,ruw);l=n;
     // te trage computer: iets minder scherp tekenen
-    if(ruw<.5){if(ruw>1/28)traag++;else traag=Math.max(0,traag-2);if(traag>50&&dpr>.75){dpr=Math.max(.75,dpr*.8);traag=0;maat()}}
-    for(const f of elke)f(dt,n);if(nu){nu.stap?.(dt,n/1000);rd.render(nu.scene,nu.cam)}};requestAnimationFrame(lus)}
+    if(ruw<.5){if(ruw>1/28)traag++;else traag=Math.max(0,traag-2);if(traag>50&&dpr>.6){dpr=Math.max(.6,dpr*.8);traag=0;maat()}else if(traag>50)zuinig=true}
+    // blijft het traag, dan de schaduwen maar om de drie beelden bijwerken
+    if(zuinig){rd.shadowMap.autoUpdate=false;if(++tel%3===0)rd.shadowMap.needsUpdate=true}
+    for(const f of elke)f(dt,n);if(nu){nu.stap?.(dt,n/1000);rd.render(nu.scene,nu.cam)}};requestAnimationFrame(lus);return true}
+// materialen vooraf klaarmaken zonder de pagina vast te zetten (op Windows kan dat even duren)
+const warm=w=>Promise.race([rd.compileAsync(w.scene,w.cam),new Promise(ok=>setTimeout(ok,25000))]).catch(()=>{});
 const wereld=(fov=40)=>{const scene=new T.Scene(),cam=new T.PerspectiveCamera(fov,vw/vh,.5,900);scene.environment=env;return {scene,cam}};
 const toon=w=>{nu=w;if(w){w.cam.aspect=vw/vh;w.cam.updateProjectionMatrix()}};
 const opruimen=w=>{w.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry&&!o.geometry.bewaar&&!Object.values(MAT).includes(o.geometry))o.geometry.dispose();for(const m of [o.material].flat())if(m&&!Object.values(MAT).includes(m)&&m!==RAAM){if(m.map&&m.map!==vlok&&m.map!==gloed)m.map.dispose();m.dispose()}})};
 const scherm=(v,cam)=>{const p=v.clone().project(cam);return [(p.x*.5+.5)*vw,(-p.y*.5+.5)*vh,p.z<1]};
-return {T,TAU,R,clamp,mix,zacht,sr,herzaad,Bouw,bol,halve,cil,kegel,ring,pil,doos,blok,ster,MAT,P,figuur,beweeg,ramen,lampjes,boog,doek,bordje,lucht,licht,sneeuw,deeltjes,vlok,gloed,RAAM,begin,wereld,toon,opruimen,scherm,elke,get actief(){return nu},get rd(){return rd}};
+return {T,TAU,R,clamp,mix,zacht,sr,herzaad,Bouw,bol,halve,cil,kegel,ring,pil,doos,blok,ster,MAT,P,figuur,beweeg,ramen,lampjes,boog,doek,bordje,lucht,licht,sneeuw,deeltjes,vlok,gloed,RAAM,begin,warm,wereld,toon,opruimen,scherm,elke,get actief(){return nu},get rd(){return rd}};
 })();
