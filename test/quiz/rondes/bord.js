@@ -233,7 +233,8 @@ function volgTeams(){
 }
 // wat leveren de rondes sinds het vorige bord op? gemiddelde per team, gelijk is gelijk
 const actief=()=>QUIZ.active(setup),rest=()=>actief().length-1-actief().indexOf(S.r),isLaatste=()=>rest()===0;
-const sinds=()=>actief().slice(0,actief().indexOf(S.r)+1).filter(id=>!G.done[id]);
+// een overgeslagen ronde telt pas mee als hij punten heeft opgeleverd; nog is de ronde van een extra beurt
+let nog=null;const sinds=()=>nog?[nog]:actief().slice(0,actief().indexOf(S.r)+1).filter(id=>!G.done[id]&&(id===S.r||Object.values(punten([id])).some(v=>v)));
 const punten=ids=>Object.fromEntries(QUIZ.standings(players,setup,scores,manual,rteams).map(p=>[p.id,p.parts.filter(([id])=>ids.includes(id)).reduce((s,[,v])=>s+v,0)]));
 const gem=(t,per)=>{const l=leden(t);return l.length?l.reduce((s,m)=>s+(per[m]||0),0)/l.length:0};
 function loon(){
@@ -569,13 +570,17 @@ async function alleMini(dub){
 
 // ---------- een beurt ----------
 const nacht=()=>{O.nacht=clamp(Object.keys(G.done).length/Math.max(1,actief().length),0,.95)};
-async function beurt(){
-  if(!G.cur||G.cur.r!==S.r){
+// extra: de quizmaster vraagt nog een beurt na dezelfde ronde, "met" of "zonder" de oliebollen van die ronde
+async function beurt(extra){
+  const start=ids=>{G.beurt++;G.cur={r:S.r,ids,ord:[...G.teams].sort((a,b)=>(top(a)?1:0)-(top(b)?1:0)||a.p.y-b.p.y).map(t=>t.id),i:0};hud()};
+  if(extra==="zonder"){for(const t of G.teams)t.gold=false;start([S.r]);kijk("Nog een beurt!","Kijk naar de tv.");say("Nog een beurt!");await wait(1700);say();await nieuws()}
+  else if(!G.cur||G.cur.r!==S.r){
+    nog=extra?S.r:null;
     G.ph="loon";for(const t of G.teams)t.gold=false;hud();loonKaart();veranderd.add(loonKaart);
     await poort({txt:"De opbrengst staat op de tv",knoppen:[["1","Deel uit en laat de teams lopen"]]});
-    veranderd.delete(loonKaart);const l=loon(),ids=sinds();card();G.beurt++;l.forEach(x=>{x.t.gold=x.gold;gain(x.t,x.ol)});
+    veranderd.delete(loonKaart);const l=loon(),ids=sinds();nog=null;card();l.forEach(x=>{x.t.gold=x.gold;gain(x.t,x.ol)});
     // wie achteraan staat, begint
-    G.cur={r:S.r,ids,ord:[...G.teams].sort((a,b)=>(top(a)?1:0)-(top(b)?1:0)||a.p.y-b.p.y).map(t=>t.id),i:0};hud();
+    start(ids);
     kijk("Kijk naar de tv","De oliebollen zijn verdeeld.");await wait(1700);await nieuws();
   }
   G.ph="lopen";if(ev("dooi"))O.dicht("ijs",1);if(ev("brug"))O.dicht("brug",1);
@@ -664,12 +669,12 @@ async function tv(){
     G.ph="tocht";kijk("Kijk naar de tv","Een rondje over de berg.");muziek("bord");const zie=(i,a,b,v=1)=>{const p=N[i].p,q=i&&i<G.len&&/kraam|winkel|bak/.test(N[i].t)?O.naast(i,2.4):p;O.vast=i===G.len?[vec(p.x,p.y+6.5,p.z+24),vec(p.x,p.y+6.2,p.z)]:[vec((p.x+q.x)/2*.97,p.y+5*v,p.z+12.5*v),vec((p.x+q.x)/2,p.y+2.4,(p.z+q.z)/2)];say(a,b)},eerste=t=>N.findIndex(n=>n.t===t);
     for(const [i,a,b] of [[0,"De start","Hier begint iedereen, onder aan de Oudejaarsberg."],[O.kr[0],"De vuurpijlkraam","Hier koop je vuurpijlen, 10 oliebollen per stuk."],[eerste("wak"),"De steile ijstrap","Veel korter, maar niet zonder gevaar."],[O.grot.i,"De berggrot","De beer laat je er alleen door met een 6. Daarna met een 5, dan met een 4…"],[eerste("winkel"),"De winkel","Voor dobbelstenen, rotjes en een reuzensneeuwbal."],[eerste("bak"),"Een bak trekken","Kom je hier langs, dan drinkt iemand uit je team zijn glas in één keer leeg."],[eerste("lawine"),"De losse sneeuwbal","Rolt over het pad en beukt teams omlaag."],[eerste("glij"),"De glijbaan","Kom je hierop, dan glij je een stuk terug."],[G.len,"De top!","Wie hier als eerste is, krijgt 3 vuurpijlen. De tweede krijgt er 2, de rest 1."]])if(i>=0){zie(i,a,b,i===G.len?1.35:1);await wait(4400+b.length*28)}O.vast=null;say();
   }
-  muziek("bord");if(!G.done[S.r])await beurt();
-  nacht();G.ph="over";hud();
+  muziek("bord");let al=G.done[S.r]&&G.cur?.r!==S.r;if(!al)await beurt();
+  nacht();G.ph="over";hud();const rn=QUIZ.ROUNDS[S.r]?.name||"deze ronde";
   for(;;){
-    if(G.ph!=="eind")say(isLaatste()?"Het is bijna twaalf uur":"Einde van deze beurt");
-    const v=await poort({kind:"klaar",laatste:isLaatste(),na:G.ph==="eind",txt:G.ph==="eind"?"De uitslag van de avond staat op de tv":"Alle teams zijn klaar op het bord"});
-    say();if(v==="finale")await finale();
+    if(G.ph!=="eind")say(al?`Na ${rn} is al gelopen`:isLaatste()?"Het is bijna twaalf uur":"Einde van deze beurt",al?"De quizmaster kan nog een beurt starten.":"");
+    const v=await poort({kind:"klaar",laatste:isLaatste(),na:G.ph==="eind",ronde:rn,txt:G.ph==="eind"?"De uitslag van de avond staat op de tv":al?`Na ${rn} hebben de teams al gelopen`:"Alle teams zijn klaar op het bord"});
+    say();if(v==="finale")await finale();else if(v==="met"||v==="zonder"){al=false;await beurt(v);nacht();G.ph="over";hud()}
   }
 }
 
@@ -728,7 +733,7 @@ function regie(){
     if(!p||!st){el.innerHTML=`<p class="mute">Het bord start zodra de tv het laat zien.</p>`;return}
     let h="";
     if(p.kind==="gate")h=`<p>${esc(p.txt)}${/[.!?]$/.test(p.txt)?"":"."}</p><div class="rij">${p.knoppen.map(([v,l],i)=>`<button class="${i?"":"pri"}" data-g="${esc(v)}">${esc(l)}</button>`).join("")}</div>${p.spellen?`<label>Of kies een andere: <select id="mgk">${p.spellen.map(([k,n])=>`<option value="${k}"${k===p.nu?" selected":""}>${esc(n)}</option>`).join("")}</select></label>`:""}`;
-    else if(p.kind==="klaar")h=`<p>${esc(p.txt)}. ${p.laatste&&!p.na?"Dit was de laatste ronde: tijd voor de vuurpijlen.":"Klik links op de rode knop om verder te gaan."}</p><button class="${p.laatste&&!p.na?"pri":""}" data-g="finale">${p.na?"Vuurpijlen nog een keer":"Middernacht: bonusvuurpijlen en winnaar"}</button>`;
+    else if(p.kind==="klaar")h=`<p>${esc(p.txt)}. ${p.laatste&&!p.na?"Dit was de laatste ronde: tijd voor de vuurpijlen.":"Klik links op de rode knop om verder te gaan."}</p><button class="${p.laatste&&!p.na?"pri":""}" data-g="finale">${p.na?"Vuurpijlen nog een keer":"Middernacht: bonusvuurpijlen en winnaar"}</button>${p.na?"":`<p class="mute">Na elke ronde lopen de teams één keer. Wil je vaker, bijvoorbeeld omdat je ${esc(p.ronde||"de ronde")} opnieuw hebt gespeeld?</p><div class="rij"><button data-g="met">Nog een beurt, met oliebollen voor deze ronde</button><button data-g="zonder">Nog een beurt, zonder oliebollen</button></div>`}`;
     else if(p.kind==="mini")h=p.oefen?`<p><b>${esc(META[p.mg].n)}</b>: de teams oefenen, het duel begint zo.</p>`:`<p><b>${esc(META[p.mg].n)}</b> is bezig op de tv.</p><button data-stop>Stop en tel de uitslag</button><p class="mute">Alleen nodig als het spel vastzit. Het stopt anders vanzelf.</p>`;
     else if(p.teams)h=p.teams.map(w=>`<div class="wacht"><p>Wacht op <b>${esc(nm(w))}</b>${p.q?`: ${esc(p.q)}`:""}</p>${p.goed!=null?`<p class="mute">Goed antwoord: ${esc(p.opts[p.goed])}</p>`:""}<div class="rij">${(p.opts||[]).map((o,i)=>`<button data-w="${w}" data-v="${i}">${esc(o)}</button>`).join("")}${p.kind==="getal"?`<button data-w="${w}" data-v="auto">Laat de computer bieden</button>`:""}</div></div>`).join("")+`<p class="mute">Doet een telefoon het niet? Dan kies je hier voor dat team.</p>`;
     else h=`<p>${esc(p.txt||p.q)}</p><p class="mute">Het bord speelt.</p>`;
