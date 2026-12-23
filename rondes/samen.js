@@ -72,8 +72,8 @@ SPEL.bob=A=>{
 
 // ---------- 15. sneeuwpop bouwen ----------
 SPEL.pop=A=>{
-  A.invallers();buiten(A,{n:.3});grondvlak(A,"#dbe8ff");const X=13*A.s,Z=7*A.s,b=new Bouw(),MAAT=[1.5,1.12,.8],HOOG=[1.15,3.1,4.55];dorp(A,b,-Z-10,-38*A.s,38*A.s);bos(b,18,-38,38,-10,12,(x,z)=>Math.abs(x)>X+4.5);
-  for(let i=0;i<44;i++){const a=i/44*TAU;b.add(bol(1,12,8),"#ffffff",Math.cos(a)*(X+1.9),.05,Math.sin(a)*(Z+1.9),{sx:1.6,sy:.75,sz:1.1})}publiek(A,rij(-X*.7,X*.7,0,-Z-3.8,Math.round(16*A.s)));slingers(A,[[[-X,5.4,-Z-1.8],[X,5.4,-Z-1.8],50,1.2]]);
+  buiten(A,{n:.3});grondvlak(A,"#dbe8ff");const X=13*A.s,Z=7*A.s,b=new Bouw(),MAAT=[1.5,1.12,.8],HOOG=[1.15,3.1,4.55];dorp(A,b,-Z-10,-38*A.s,38*A.s);bos(b,18,-38,38,-10,12,(x,z)=>Math.abs(x)>X+4.5);
+  for(let i=0;i<44;i++){const a=i/44*TAU;b.add(bol(1,12,8),"#ffffff",Math.cos(a)*(X+1.9),.05,Math.sin(a)*(Z+1.9),{sx:1.6,sy:.75,sz:1.1})}A.langs(X*.62,.1,-Z-2.1);publiek(A,rij(-X*.7,X*.7,0,-Z-3.8,Math.round(16*A.s)));slingers(A,[[[-X,5.4,-Z-1.8],[X,5.4,-Z-1.8],50,1.2]]);
   const veld=plat(A,new T.CircleGeometry(1,60),ST("#bcd2fb"),0,.02,0);veld.scale.set(X+1.4,Z+1.4,1);veld.receiveShadow=true;
   const bouw=[0,1].map(z=>{const x=(z?1:-1)*(X-2.8),c=plat(A,new T.CircleGeometry(2.7,44),new T.MeshStandardMaterial({color:KL[z],roughness:.8}),x,.05,0);c.receiveShadow=true;plat(A,new T.RingGeometry(2.45,2.6,44),new T.MeshBasicMaterial({color:"#ffffff"}),x,.07,0);
     // doorzichtig voorbeeld van de sneeuwpop die er moet komen

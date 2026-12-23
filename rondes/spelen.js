@@ -2,7 +2,7 @@
 window.SPELEN=(()=>{
 // stick, a (grote knop met opschrift) en lr (links en rechts om en om) bepalen de controller.
 // soort: niets = ieder team voor zich, "ploeg" = twee ploegen van teams, "een" = één team tegen de rest (een: wat dat ene team anders doet).
-// gem: de ploeg telt als gemiddelde, dan zijn er geen invallers nodig. De spellen met soort staan in samen.js.
+// gem: de ploeg telt als gemiddelde, dan hoeven de ploegen niet even groot te zijn. De spellen met soort staan in samen.js.
 const META={
  schots:{n:"Van de schots",maat:"tellen volgehouden",zwaar:1,u:"Duw de rest van de ijsschots en blijf er zelf op. Pas op: de schots brokkelt af.",stick:1,a:"Beuken",duel:1,s:"Loop en beuk"},
  regen:{n:"Oliebollenregen",u:"Vang zo veel mogelijk oliebollen. Een gouden is er 3 waard. Van een ijspegel word je duizelig.",stick:1,duel:1,tel:"oliebollen",s:"Loop eronder"},
@@ -29,9 +29,18 @@ function verdeel(soort,maten,al=0){const k=maten.length;if(!soort)return null;if
   let best=1e9,l=[];for(let m=1;m<2**k-(k>1?1:0);m+=2){let v=0,c=0;for(let i=0;i<k;i++){const q=m>>i&1;v+=q?maten[i]:-maten[i];c+=q?1:-1}const sc=Math.abs(v)*10+Math.abs(c);if(sc<best){best=sc;l=[]}if(sc===best)l.push(m)}
   const m=l[Math.random()*l.length|0];return maten.map((_,i)=>m>>i&1?0:1)}
 
+// even grote teams zonder computerspelers: uit een groter team staat er om de beurt iemand aan de kant, wie dat het minst vaak deed.
+// Zijn daarna twee ploegen nog niet even groot, dan rust er ook iemand uit de grootste ploeg.
+// teams: lijst van lijsten met spelers, zij: per team 0 of 1, keer: hoe vaak iemand al aan de kant stond. Geeft de spelers die toekijken.
+function wisselspelers(id,teams,zij,keer={}){const l=teams.map(t=>[...t]),uit=[],n=l.map(t=>Math.max(1,t.length)),doel=Math.max(Math.min(...n),Math.max(...n)-1);
+  const rust=mag=>{const kan=l.flatMap((t,i)=>mag(t,i)?t.map(m=>[m,i,(keer[m]||0)*100-t.length+Math.random()*.5]):[]).sort((a,b)=>a[2]-b[2])[0];if(!kan)return false;l[kan[1]]=l[kan[1]].filter(m=>m!==kan[0]);uit.push(kan[0]);return true};
+  l.forEach((_,q)=>{while(l[q].length>doel)rust((_,i)=>i===q)});
+  if(META[id].soort==="ploeg"&&!META[id].gem&&zij){const tel=k=>l.reduce((s,t,i)=>s+(zij[i]===k?teams[i].length?t.length:1:0),0);for(let v;v=tel(0)-tel(1);)if(!rust((_,i)=>zij[i]===(v>0?0:1)))break}
+  return uit}
+
 // één zin over hoe het eerlijk blijft als teams uit meer spelers bestaan
-const eerlijk=(id,maten)=>{const mx=Math.max(...maten),on=maten.some(m=>m!==mx);if(mx<2)return "";if(META[id].soort==="een")return "Hoe groter de groep, hoe meer ze samen moeten doen.";if(META[id].gem)return "Het gemiddelde van de ploeg telt. Een grotere ploeg is dus niet sterker.";if(META[id].soort)return "De ploegen zijn even groot. Komt er iemand tekort, dan speelt er een invaller mee.";
-  return "Iedereen speelt mee en het gemiddelde van je team telt."+(!on?"":META[id].zwaar?" Kleinere teams zijn sterker bij het beuken.":id==="sneeuw"?" Kleinere teams hebben meer hartjes per speler.":"")};
+const eerlijk=(id,maten)=>{const mx=Math.max(...maten),on=maten.some(m=>m!==mx);if(mx<2)return "";if(META[id].soort==="een")return "Hoe groter de groep, hoe meer ze samen moeten doen.";if(META[id].gem)return "Het gemiddelde van de ploeg telt. Een grotere ploeg is dus niet sterker.";if(META[id].soort)return "De ploegen zijn even groot.";
+  return "Het gemiddelde van je team telt."+(!on?"":META[id].zwaar?" Kleinere teams zijn sterker bij het beuken.":id==="sneeuw"?" Kleinere teams hebben meer hartjes per speler.":"")};
 
 // ---------- controller op de telefoon ----------
 function pad(el,id,stuur,alleen){
@@ -47,28 +56,28 @@ function pad(el,id,stuur,alleen){
     b.onpointerup=b.onpointercancel=b.onpointerleave=()=>{if(!b.classList.contains("in"))return;b.classList.remove("in");if(s.h){s.h=0;M.hou?nu():straks()}};b.oncontextmenu=e=>e.preventDefault()});
   hart=setInterval(()=>{if(Date.now()-laatst>900&&(s.x||s.y||s.h||s.k))nu()},500);nu();
   return ()=>{clearInterval(hart);clearTimeout(wacht)}}
-if(!window.W3)return {META,pad,eerlijk,rol,verdeel};
+if(!window.W3)return {META,pad,eerlijk,rol,verdeel,wisselspelers};
 
 const {T,TAU,R,clamp,mix,zacht,sr,herzaad,Bouw,bol,halve,cil,kegel,ring,pil,doos,blok,ster,MAT,P,figuur,beweeg,ramen,lampjes,boog,doek,bordje}=W3;
 const V=(x,y,z)=>new T.Vector3(x,y,z),tussen=(a,b)=>a+R()*(b-a),af2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),pak=a=>a[R()*a.length|0],ST=(k,o={})=>new T.MeshStandardMaterial({color:k,roughness:.8,envMapIntensity:.4,...o});
 const K=["#e5344a","#2f8cff","#ffcf3f","#1fa866","#a45bff"],KL=["#ff5a6b","#3d9bff"]; // KL: kleur van kant 0 en kant 1
 
 // ---------- één spelletje: spelers, natuurkunde, camera en afloop ----------
-function speel({id,teams,zij,oefen=false,geluid={},roep=()=>{},stand=()=>{},naKlaar}){
+function speel({id,teams,zij,rust=[],oefen=false,geluid={},roep=()=>{},stand=()=>{},naKlaar}){
   herzaad(5+Object.keys(META).indexOf(id)*13);const w=W3.wereld(36),sc=w.scene,g=new Proxy(geluid,{get:(o,k)=>o[k]||(()=>{})});
   const A={id,w,sc,sp:[],teams,t:0,loopt:false,klaar:false,g,roep,oefen,cam:{p:V(0,18,21),k:V(0,.5,0)},schok:0};
-  const maten=teams.map(t=>Math.max(1,t.leden.length)),mx=Math.max(...maten),mn=Math.min(...maten);A.maten=maten;A.soort=META[id].soort;A.zij=A.soort?zij||verdeel(A.soort,maten):null;
+  const maten=teams.map(t=>Math.max(1,t.leden.filter(l=>!rust.includes(l.id)).length)),mx=Math.max(...maten),mn=Math.min(...maten);A.maten=maten;A.soort=META[id].soort;A.zij=A.soort?zij||verdeel(A.soort,maten):null;
   A.speler=(l,t,ti)=>{const f=figuur(t.fig),n=new T.Group(),r=new T.Mesh(new T.RingGeometry(.72,.95,30),new T.MeshBasicMaterial({color:t.c}));r.rotation.x=-Math.PI/2;r.position.y=.07;n.add(f,r);sc.add(n);
     const p={id:l.id,naam:l.name,t,ti,kl:t.c,g:n,f,ring:r,x:0,y:0,z:0,vx:0,vy:0,vz:0,ry:0,zij:A.zij&&ti>=0?A.zij[ti]:0,in:{x:0,y:0,k:0,h:0},k0:0,bot:!!l.bot,uit:false,v:0,hart:0,duizel:0,koel:0,schrik:0,laatst:0,th:0};
     p.macht=META[id].zwaar&&maten[ti]?(mx/maten[ti])**.2:1;
     p.bord=(extra=p.ex??"")=>{p.ex=extra;const s=[A.t>4&&(A.tagWeg||t.leden.length<2)?"":p.naam,extra].filter(x=>x!=="").join("  ");if(s===p.bs)return;p.bs=s;if(p.tag){p.tag.material.map.dispose();p.tag.material.dispose();n.remove(p.tag)}p.tag=null;if(!s)return;p.tag=bordje(s,t.c,{h:(A.tagH||(A.t>4?t.leden.length<2?.62:.5:.6))/n.scale.x*Math.min(1.25,A.s**.5)});p.tag.position.y=A.tagY||3.1;n.add(p.tag)};
     A.sp.push(p);return p};
-  teams.forEach((t,ti)=>(t.leden.length?t.leden:[{id:"bot-"+t.id,name:t.name,bot:1}]).forEach(l=>A.speler(l,t,ti)));
+  teams.forEach((t,ti)=>(t.leden.length?t.leden:[{id:"bot-"+t.id,name:t.name,bot:1}]).forEach(l=>rust.includes(l.id)||A.speler(l,t,ti)));
   // meer spelers: een groter veld en vanaf elf spelers ook iets kleinere figuren
   const n=A.sp.length;A.n=n;A.s=clamp(Math.sqrt(n/4.6),1,1.7);A.m=n>10?clamp(Math.sqrt(10/n),.78,1):1;A.sp.forEach(p=>p.g.scale.setScalar(A.m*(1+(p.macht-1)*.55)));A.vonk=W3.deeltjes(sc,1600);A.pluis=W3.deeltjes(sc,900,T.NormalBlending);
-  // twee ploegen: de kleinste krijgt invallers, zodat ze even groot zijn. De ring onder je voeten toont je ploeg.
+  // twee ploegen: de ring onder je voeten toont je ploeg. Wie aan de kant staat, moedigt aan vanaf de rand (x van de eigen helft, y, z).
   A.kant=z=>A.sp.filter(p=>p.zij===z);
-  A.invallers=()=>{const v=A.kant(0).length-A.kant(1).length;for(let i=0;i<Math.abs(v);i++){const h=A.speler({id:"hulp"+i,name:"Invaller",bot:1},{id:"hulp",fig:A.teams.some(t=>t.fig==="ren")?"bal":"ren",c:"#ffffff",leden:[0,0]},-1);h.g.scale.setScalar(A.m);h.zij=v>0?1:0}};
+  A.bank=[];A.langs=(x,y,z)=>teams.forEach((t,ti)=>t.leden.filter(l=>rust.includes(l.id)).forEach(l=>{const f=figuur(t.fig),g=new T.Group(),k=A.zij?A.zij[ti]:+(ti>=teams.length/2),nr=A.bank.filter(b=>b.k===k).length,tag=bordje(l.name,t.c,{h:.6});tag.position.y=3.1;g.add(f,tag);g.position.set((k?1:-1)*(x+nr*2.2),y,z);f.doe="rust";sc.add(g);A.bank.push({id:l.id,f,t,k,hup:0})}));
   A.ringen=()=>A.sp.forEach(p=>p.ring.material.color.set(KL[p.zij]));
   A.wint=z=>{if(A.klaar)return;A.sp.forEach(p=>p.v=+(p.zij===z));A.stop()};
   A.stand=stand; // tellers bovenin beeld: lijst van [tekst, kleur]
@@ -95,7 +104,7 @@ function speel({id,teams,zij,oefen=false,geluid={},roep=()=>{},stand=()=>{},naKl
     dt=Math.min(dt,.05);klok+=dt;
     if(!A.loopt&&!A.klaar){fase+=dt;if(tel>0&&fase>.9+(3-tel)*.75){roep(tel);g.tik();tel--}else if(tel===0&&fase>(oefen?.5:3.2)){tel=-1;roep(oefen?"":"Start!","start");g.start?g.start():g.winst();A.loopt=true;A.sp.forEach(p=>{p.k0=p.in.k})}}
     if(A.loopt){const v4=A.t>4;A.t+=dt;if(A.t>4&&!v4)A.sp.forEach(p=>p.bord());for(const p of A.sp)if(p.bot&&!p.uit)sp.bot?.(p,dt,A.t);sp.stap(dt,A.t)}else sp.rust?.(dt,klok);
-    sp.altijd?.(dt,klok);A.vonk.stap(dt);A.pluis.stap(dt);
+    sp.altijd?.(dt,klok);for(const b of A.bank){b.hup=Math.max(0,b.hup-dt);b.f.doe=b.hup>0?"juich":A.beste?A.beste.includes(b.t)?"juich":"sip":"rust";beweeg(b.f,dt,t,1)}A.vonk.stap(dt);A.pluis.stap(dt);
     for(const p of A.sp){p.g.position.set(p.x,p.y,p.z);const v=Math.hypot(p.vx,p.vz);if(v>.6&&!p.vast&&A.loopt)p.ry=Math.atan2(p.vx,p.vz);let d=((p.ry-p.f.rotation.y+Math.PI)%TAU+TAU)%TAU-Math.PI;p.f.rotation.y+=d*zacht(14,dt);
       if(A.loopt&&!p.uit&&!p.eigen)p.f.doe=p.y>.25?"sprong":p.duizel>0?"val":p.draagt?"draag":v>.9?"ren":"rust";beweeg(p.f,dt,t,clamp(v/6,.6,1.7));p.f.visible=!(p.schrik>0&&A.loopt&&(p.schrik*14|0)%2);if(p.tag)p.tag.visible=p.g.visible}naambordjes(dt);
     if(A.klaar){einde+=dt;if(!oefen&&win.length&&(einde*5|0)!==((einde-dt)*5|0)){const p=pak(win);A.vonk.knal(p.x+tussen(-3,3),p.y+tussen(4,7),p.z+tussen(-2,2),[p.kl,"#ffffff","#ffcf3f"],34,6,1.1)}}
@@ -104,11 +113,11 @@ function speel({id,teams,zij,oefen=false,geluid={},roep=()=>{},stand=()=>{},naKl
   const pr=V(0,0,0);function naambordjes(dt){const l=[],cam=w.cam,as=cam.aspect;for(const p of A.sp){if(!p.tag||!p.g.visible)continue;const y0=A.tagY||3.1,sc=p.g.scale.y;pr.set(p.x,p.y+y0*sc,p.z).project(cam);if(pr.z>1)continue;const d=Math.max(1,cam.position.distanceTo(p.g.position)),k=1/(d*Math.tan(cam.fov*Math.PI/360));l.push({p,x:pr.x*as,y:pr.y,w:p.tag.scale.x*sc*k*.46,h:p.tag.scale.y*sc*k*.62,k,sc,y0})}
     l.sort((a,b)=>a.y-b.y);l.forEach((a,i)=>{let y=a.y;for(let r=0;r<3;r++)for(let j=0;j<i;j++){const b=l[j];if(Math.abs(a.x-b.x)<a.w+b.w&&Math.abs(y-b.y)<(a.h+b.h)/2)y=b.y+(a.h+b.h)/2}const op=A.tagY&&!A.tagLos?0:Math.min(2.6,(y-a.y)/a.k/a.sc);a.y=y;a.p.th+=(op-a.p.th)*zacht(9,dt);a.p.tag.position.y=a.y0+a.p.th})}
   function eind(){
-    roep(oefen?"":"Klaar!","klaar");g.klaar?g.klaar():g.winst();const per=teams.map(t=>{const l=A.sp.filter(p=>p.t===t);return {t,v:l.reduce((s,p)=>s+p.v,0)/l.length}}).sort((a,b)=>b.v-a.v);per.forEach((x,i)=>{x.pl=i&&Math.abs(per[i-1].v-x.v)<1e-6?per[i-1].pl:i&&A.soort?1:i;const M=META[id],l=A.sp.filter(p=>p.t===x.t),gm=l.length>1?"gemiddeld ":"",nl=v=>v.toLocaleString("nl-NL",{maximumFractionDigits:1});x.txt=M.plek?gm+"plek "+nl(n-x.v):M.maat?`${gm}${nl(l.reduce((s,p)=>s+(p.w??p.v),0)/l.length)} ${M.maat}`:M.tel?`${gm}${nl(x.v)} ${M.tel}`:""});
-    const beste=per.filter(x=>!x.pl).map(x=>x.t);setTimeout(()=>{A.sp.forEach(p=>{p.schrik=0;p.eigen=1;if(beste.includes(p.t)||p.ti<0&&p.v>0){p.g.visible=true;if(sp.podium&&(p.y<-.5||Math.abs(p.x)>40)){const z=sp.podium;p.x=z[0]+(win.length-beste.length/2)*2;p.y=z[1];p.z=z[2]}p.vx=p.vz=0;p.ry=0;p.f.doe="juich";win.push(p)}else if(p.g.visible)p.f.doe="sip"});
+    roep(oefen?"":"Klaar!","klaar");g.klaar?g.klaar():g.winst();const per=teams.map(t=>{let l=A.sp.filter(p=>p.t===t);if(!l.length)l=A.kant(A.zij[teams.indexOf(t)]);return {t,v:l.reduce((s,p)=>s+p.v,0)/l.length}}).sort((a,b)=>b.v-a.v);per.forEach((x,i)=>{x.pl=i&&Math.abs(per[i-1].v-x.v)<1e-6?per[i-1].pl:i&&A.soort?1:i;const M=META[id],l=A.sp.filter(p=>p.t===x.t),gm=l.length>1?"gemiddeld ":"",nl=v=>v.toLocaleString("nl-NL",{maximumFractionDigits:1});x.txt=M.plek?gm+"plek "+nl(n-x.v):M.maat?`${gm}${nl(l.reduce((s,p)=>s+(p.w??p.v),0)/l.length)} ${M.maat}`:M.tel?`${gm}${nl(x.v)} ${M.tel}`:""});
+    const beste=per.filter(x=>!x.pl).map(x=>x.t);setTimeout(()=>{A.beste=beste;A.sp.forEach(p=>{p.schrik=0;p.eigen=1;if(beste.includes(p.t)){p.g.visible=true;if(sp.podium&&(p.y<-.5||Math.abs(p.x)>40)){const z=sp.podium;p.x=z[0]+(win.length-beste.length/2)*2;p.y=z[1];p.z=z[2]}p.vx=p.vz=0;p.ry=0;p.f.doe="juich";win.push(p)}else if(p.g.visible)p.f.doe="sip"});
       if(!oefen&&win.length){w.cam.near=.5;w.cam.updateProjectionMatrix();const m=win.reduce((s,p)=>s.add(V(p.x,p.y,p.z)),V(0,0,0)).multiplyScalar(1/win.length),b=Math.max(3,...win.map(p=>Math.abs(p.x-m.x)));A.cam={p:V(m.x,m.y+4.5+b*.5,m.z+8.5+b*1.5),k:V(m.x,m.y+1.6,m.z)}}},oefen?200:900);
     setTimeout(()=>naKlaar?.(per),oefen?1600:4200)}
-  return {w,A,invoer(wie,m){const p=A.sp.find(p=>p.id===wie);if(!p||!m)return;if(p.bot&&oefen&&(m.x||m.y||m.h||m.k>(p.k9??=m.k))){p.bot=false}if(p.bot)return;p.in.x=clamp(+m.x||0,-1,1);p.in.y=clamp(+m.y||0,-1,1);if(p.kw==null){p.kw=+m.k||0;p.in.k=p.k0=0}p.in.k=Math.max(p.in.k,(+m.k||0)-p.kw);p.in.h=m.h?1:0;p.laatst=A.t},stop(){A.stop()}}}
+  return {w,A,invoer(wie,m){const p=A.sp.find(p=>p.id===wie);if(!p||!m)return;if(p.bot&&oefen&&(m.x||m.y||m.h||m.k>(p.k9??=m.k))){p.bot=false}if(p.bot)return;p.in.x=clamp(+m.x||0,-1,1);p.in.y=clamp(+m.y||0,-1,1);if(p.kw==null){p.kw=+m.k||0;p.in.k=p.k0=0}p.in.k=Math.max(p.in.k,(+m.k||0)-p.kw);p.in.h=m.h?1:0;p.laatst=A.t},juich(wie){const b=A.bank.find(b=>b.id===wie);if(b)b.hup=1.6;return !!b},stop(){A.stop()}}}
 
 // ---------- decor dat vaker terugkomt ----------
 function buiten(A,{n=0,ver=1,zon,licht=30}={}){const h=W3.lucht(A.sc,n?["#070b30","#1c2c78","#6a4ba8"]:["#2d57b8","#8f9df0","#ffd0a0"]);h.u.nacht.value=n;const l=W3.licht(A.sc,{bereik:licht*A.s*.7,kracht:n?2.1:2.7,zon:zon||(n?"#c4d2ff":"#ffe3b8"),hemel:n?"#93a6ff":"#cfe0ff",grond:n?"#54418c":"#a08fc0",pos:[-15,30,18]});l.d.shadow.camera.far=110;A.sc.fog=new T.Fog(n?"#3a3a86":"#c9bfe6",60*ver,190*ver);A.hemel=h;A.sn=W3.sneeuw(A.sc,320,[54,22,40]);A.licht=l;return l}
@@ -164,7 +173,7 @@ regen(A){
   buiten(A,{n:.55});grondvlak(A);const X=11*A.s,Z=6.4*A.s,b=new Bouw();const pl=new T.Mesh(new T.CircleGeometry(1,60),ST("#f3d6a6",{map:doek(512,512,c=>{c.fillStyle="#e9bf86";c.fillRect(0,0,512,512);for(let i=0;i<17;i++)for(let j=0;j<11;j++){c.fillStyle=["#f8dcae","#f2cd95","#fbe4ba"][(i*3+j*5)%3];c.beginPath();c.roundRect(j*52+(i%2?-22:4),i*32+2,47,28,9);c.fill()}})}));pl.rotation.x=-Math.PI/2;pl.scale.set(X+2,Z+1.8,1);pl.position.y=.03;pl.receiveShadow=true;A.sc.add(pl);const rn=new T.Mesh(new T.TorusGeometry(1,.03,8,60),ST("#ffffff"));rn.rotation.x=-Math.PI/2;rn.scale.set(X+2,Z+1.8,12);A.sc.add(rn);
   dorp(A,b,-13*A.s,-34*A.s,34*A.s);const l=[];for(const x of [-1,1])for(const z of [-.8,.55])P.lantaarn(b,l,x*(X+3),0,z*(Z+2),1.3);bos(b,10,-38,38,-9,14,(x,z)=>Math.abs(x)>X+5&&Math.abs(x)<36);P.kraam(b,-X*.62,0,-Z-3.2,.15);P.kraam(b,X*.62,0,-Z-3.2,-.15,"#0f9f98");A.sc.add(b.mesh());publiek(A,rij(-X*.42,X*.42,0,-Z-3.4,Math.round(9*A.s)));slingers(A,[[[-X-3,4.1,-Z*.8-1.6],[X+3,4.1,-Z*.8-1.6],44,1.2]]);
   const ol=new Bouw();P.oliebol(ol,0,0,0,1.35);const og=ol.geo(),gg=(()=>{const q=new Bouw();q.add(bol(.72,20,14),"#ffc21f",0,0,0,{sy:.9});q.add(ster(.42,.1),"#fff6cf",0,.1,.62);return q.geo()})(),ij=(()=>{const q=new Bouw();q.add(kegel(.42,2,7),"#8fe2ff",0,0,0,{rx:Math.PI,top:"#ffffff"});return q.geo()})();
-  const tot=Math.round(20+A.n*5.5);let gevallen=0,nog=.4;const los=[];A.tel=1;A.kring(5*A.s,3.4*A.s);A.cam={p:V(0,14.5*A.s,18*A.s),k:V(0,1.8,-1)};
+  A.langs(X*.75,0,-Z-2.4);const tot=Math.round(20+A.n*5.5);let gevallen=0,nog=.4;const los=[];A.tel=1;A.kring(5*A.s,3.4*A.s);A.cam={p:V(0,14.5*A.s,18*A.s),k:V(0,1.8,-1)};
   const maak=()=>{const r=R(),s=r<.13?"goud":r<.13+.13+gevallen/tot*.12?"ijs":"ol",m=new T.Mesh(s==="goud"?gg:s==="ijs"?ij:og,s==="goud"?MAT.goud:s==="ijs"?MAT.glans:MAT.stof);m.castShadow=true;const o={s,m,x:tussen(-X,X)*.95,z:tussen(-Z,Z)*.95,y:15,v:tussen(6,7.5)+gevallen/tot*4,sv:schaduwvlek(A)};if(s==="ijs")o.sv.material.color.set("#e5344a");m.position.set(o.x,o.y,o.z);o.sv.position.set(o.x,.06,o.z);A.sc.add(m);los.push(o);gevallen++};
   const weg=o=>{A.sc.remove(o.m,o.sv);o.sv.geometry.dispose();o.sv.material.dispose();los.splice(los.indexOf(o),1)};
   return {altijd:altijd(A),stap(dt){nog-=dt;if(nog<0&&gevallen<tot){maak();nog=clamp(8.5/A.n,.16,1.2)*(1-gevallen/tot*.55)}
@@ -233,7 +242,7 @@ sneeuw(A){
   buiten(A,{n:.35});grondvlak(A,"#cfe0fb");const X=12*A.s,Z=7*A.s,b=new Bouw(),mu=[];const muur=(x,z,n,ry=0)=>{for(let i=0;i<n;i++){const q=(i-(n-1)/2)*1.25,mx=x+Math.cos(ry)*q,mz=z-Math.sin(ry)*q;mu.push({x:mx,z:mz,r:.85});b.add(blok(1.25,.8,1.05,.2),"#cfe0ff",mx,.4,mz,{ry});b.add(blok(1.15,.6,.95,.2),"#ffffff",mx,1.05,mz,{ry:ry+.05})}};
   muur(-X*.5,-Z*.35,3);muur(X*.5,Z*.35,3);muur(X*.45,-Z*.5,2,Math.PI/2);muur(-X*.45,Z*.5,2,Math.PI/2);muur(0,0,3,.6);bos(b,46,-34*A.s,34*A.s,-24,12,(x,z)=>Math.abs(x)>X+2.6||z<-Z-3.5);
   for(let i=0;i<36;i++){const a=i/36*TAU;b.add(bol(1,12,8),"#ffffff",Math.cos(a)*(X+1.6),.1,Math.sin(a)*(Z+1.6),{sx:1.5,sy:.8,sz:1.1})}P.huis(b,[], -X*.6,0,-Z-7,.2,"#9c5b3a",4,2.8);A.sc.add(b.mesh());publiek(A,rij(-X*.25,X*.75,0,-Z-3.4,Math.round(10*A.s)));
-  A.kring(9.4*A.s,5.4*A.s);A.hartjes(3);A.cam={p:V(0,17.5*A.s,20*A.s),k:V(0,0,.1)};const ballen=[],bg=bol(.36,12,10),bm=ST("#ffffff");let straal=1.5,gezegd=0;const kr=new T.Mesh(new T.RingGeometry(1,1.03,70),new T.MeshBasicMaterial({color:"#4cc9ff",transparent:true,opacity:.9}));kr.rotation.x=-Math.PI/2;kr.position.y=.09;kr.visible=false;A.sc.add(kr);const buitenR=p=>Math.hypot(p.x/X,p.z/Z)>straal;
+  A.langs(X*.55,0,-Z-2.6);A.kring(9.4*A.s,5.4*A.s);A.hartjes(3);A.cam={p:V(0,17.5*A.s,20*A.s),k:V(0,0,.1)};const ballen=[],bg=bol(.36,12,10),bm=ST("#ffffff");let straal=1.5,gezegd=0;const kr=new T.Mesh(new T.RingGeometry(1,1.03,70),new T.MeshBasicMaterial({color:"#4cc9ff",transparent:true,opacity:.9}));kr.rotation.x=-Math.PI/2;kr.position.y=.09;kr.visible=false;A.sc.add(kr);const buitenR=p=>Math.hypot(p.x/X,p.z/Z)>straal;
   const gooi=p=>{let h=p.ry;const o=A.over().filter(o=>o.t!==p.t).map(o=>({d:af2(p,o),h:Math.atan2(o.x+o.vx*.25-p.x,o.z+o.vz*.25-p.z)})).map(o=>({...o,v:Math.abs(((o.h-h+Math.PI)%TAU+TAU)%TAU-Math.PI)})).filter(o=>o.v<.6&&o.d<15).sort((a,b)=>a.v*6+a.d*.2-b.v*6-b.d*.2)[0];if(o)h=o.h;const m=new T.Mesh(bg,bm);m.castShadow=true;A.sc.add(m);ballen.push({m,p,x:p.x+Math.sin(h),z:p.z+Math.cos(h),y:1.5,vx:Math.sin(h)*17,vz:Math.cos(h)*17,vy:2.4});p.koel=.65;p.ry=h;p.zwaai=.2;A.g.fuut2?.()};
   return {altijd:altijd(A),stap(dt,t){if(t>16){if(!gezegd){gezegd=1;A.roep("De storm komt dichterbij!");kr.visible=true}straal=Math.max(.16,1.15-(t-16)*.016);kr.scale.set(X*straal,Z*straal,1);if(R()<.7){const a=R()*TAU,q=straal+.02+R()*.35;A.pluis.een(Math.cos(a)*X*q,.4+R()*2,Math.sin(a)*Z*q,-Math.sin(a)*7,.5,Math.cos(a)*7,"#e6f3ff",.8,0)}}
     for(const p of A.sp){if(p.uit){p.x+=0;continue}A.loop(p,dt,7,9);A.rond(p,X+.4,Z+.4);for(const m of mu){const d=af2(p,m);if(d<m.r+.6){p.x=m.x+(p.x-m.x)/d*(m.r+.6);p.z=m.z+(p.z-m.z)/d*(m.r+.6)}}if(A.tik(p)&&p.koel<=0)gooi(p);if(t>16&&buitenR(p)){p.kou=(p.kou||0)+dt;if(p.kou>1.6){p.kou=0;A.raak(p);A.g.kwijt()}}else p.kou=0;if(p.zwaai>0){p.zwaai-=dt;p.f.delen.aR.rotation.x=-2.4}}A.duw(dt);
@@ -249,7 +258,7 @@ pakjes(A){
   const bases=A.teams.map((t,i)=>{const a=nt===2?(i?0:Math.PI):Math.PI*(1.25)+i/nt*TAU,x=Math.cos(a)*(X-1.6),z=Math.sin(a)*(Z-1.2)+(nt===2?0:.4),m=new T.Mesh(new T.CircleGeometry(2.3,36),new T.MeshStandardMaterial({color:t.c,roughness:.8}));m.rotation.x=-Math.PI/2;m.position.set(x,.05,z);m.receiveShadow=true;A.sc.add(m);const s=BERG.sleeBouw(1),q=s.mesh();q.position.set(x,0,z);q.rotation.y=Math.atan2(-x,-z);A.sc.add(q);const tg=bordje("0",t.c,{h:1});tg.position.set(x,3.3,z);A.sc.add(tg);return {t,x,z,q,tg,pt:0,n:0}});A.sc.add(b.mesh());
   const tel=q=>{A.sc.remove(q.tg);q.tg.material.map.dispose();q.tg=bordje(String(q.pt),q.t.c,{h:1.15});q.tg.position.set(q.x,3.4+q.n*.12,q.z);A.sc.add(q.tg)};
   const tot=Math.min(44,8+nt*4+A.n*2),pk=Array.from({length:tot},(_,i)=>{const goud=i===0,q=new Bouw();P.pakje(q,0,0,0,goud?1.25:1,goud?"#ffc21f":["#e5344a","#2f8cff","#1fa866","#a45bff","#ff8a1f"][i%5],goud?"#ffffff":i%5===4?"#ffffff":"#ffcf3f");const m=q.mesh(goud?MAT.goud:MAT.stof);A.sc.add(m);const a=i*2.4,r=Math.sqrt(i/tot)*3.1*A.s;return {m,goud,x:Math.cos(a)*r,z:Math.sin(a)*r,y:0,vy:0,vx:0,vz:0,p:null,af:0,ry:a}});let over=tot;
-  A.sp.forEach((p,i)=>{const q=bases[p.ti],l=A.sp.filter(o=>o.t===p.t),j=l.indexOf(p);p.x=q.x*.72+(j-(l.length-1)/2)*1.5;p.z=q.z*.66+(j%2)*1.2;p.ry=Math.atan2(-p.x,-p.z);p.v=0});A.cam={p:V(0,16.5*A.s,18*A.s),k:V(0,.2,.2)};
+  A.langs(X*.25,0,-Z-2.2);A.sp.forEach((p,i)=>{const q=bases[p.ti],l=A.sp.filter(o=>o.t===p.t),j=l.indexOf(p);p.x=q.x*.72+(j-(l.length-1)/2)*1.5;p.z=q.z*.66+(j%2)*1.2;p.ry=Math.atan2(-p.x,-p.z);p.v=0});A.cam={p:V(0,16.5*A.s,18*A.s),k:V(0,.2,.2)};
   const val=(p,dx,dz)=>{const o=p.draagt;if(!o)return;p.draagt=null;o.p=null;o.vx=dx*5+tussen(-2,2);o.vz=dz*5+tussen(-2,2);o.vy=6;o.wacht=.5};
   A.bots=(a,b2,dx,dz)=>{for(const [p,q,s] of [[a,b2,1],[b2,a,-1]])if(p.stoot>0&&p.t!==q.t){val(q,dx*s,dz*s);{const k=p.macht/q.macht;q.vx+=dx*s*9*k;q.vz+=dz*s*9*k;q.duizel=.45*k}p.stoot=0;A.g.bots?.();A.pluis.knal(q.x,1.4,q.z,["#fff","#ffcf3f"],16,5,.6,3)}};
   return {altijd:altijd(A),stap(dt,t){for(const p of A.sp){p.stoot=Math.max(0,(p.stoot||0)-dt);if(A.tik(p)&&p.koel<=0&&!p.draagt){p.vx+=Math.sin(p.ry)*11;p.vz+=Math.cos(p.ry)*11;p.stoot=.35;p.koel=.9;A.g.hop();wolk(A,p.x,.3,p.z,6)}A.loop(p,dt,(p.draagt?6:8)*(A.maten[p.ti]/mnd)**.08,p.stoot>0?2:8);A.binnen(p,X,Z);
@@ -304,7 +313,7 @@ hockey(A){
     const k=KL[s<0?0:1];for(const q of [-1,1])b.add(cil(.16,.16,2.3,10),k,s*X,1.15,q*GB);b.add(cil(.16,.16,GB*2,10),k,s*X,2.3,0,{rx:Math.PI/2});for(let i=0;i<=7;i++){b.add(cil(.03,.03,2.2,4),"#ffffff",s*(X+1.6),1.1,mix(-GB,GB,i/7));b.add(cil(.03,.03,GB*2,4),"#ffffff",s*(X+1.6),i*.3,0,{rx:Math.PI/2})}}
   {const q=new Bouw();q.add(blok(X*2,1,2.4,.1),"#8fa3df",0,.3,-Z-2.9);q.add(blok(X*2,2,2.4,.1),"#7d91d0",0,.7,-Z-5.2);A.sc.add(q.mesh())}publiek(A,[...rij(-X+1,X-1,.8,-Z-2.9,Math.round(14*A.s)),...rij(-X+1,X-1,1.7,-Z-5.2,Math.round(14*A.s))]);bos(b,20,-38,38,-Z-20,-Z-10);A.sc.add(b.mesh());slingers(A,[[[-X,6,-Z-1.4],[X,6,-Z-1.4],50,1.2]]);
   const pm=new T.Mesh(cil(.6,.6,.32,26),ST("#1a2146",{roughness:.4}));pm.castShadow=true;A.sc.add(pm);const puck={x:0,z:0,vx:0,vz:0,stil:0},st=[0,0];let droog=0,goud=0,schop=0; // valt er lang geen doelpunt, dan komt de gouden puck: die schiet zelf en het volgende doelpunt wint
-  A.invallers();
+  A.langs(X*.3,0,-Z-1.1);
   A.sp.forEach(p=>{const l=A.sp.filter(q=>q.zij===p.zij),i=l.indexOf(p),rj=Math.ceil(l.length/3);p.x=(p.zij?1:-1)*(3.6+(i%rj)*2.6)*A.s;const inr=l.filter((_,j)=>j%rj===i%rj).length;p.z=((i/rj|0)-(inr-1)/2)*Math.min(3.4*A.s,Z*1.6/inr);p.x0=p.x;p.z0=p.z;p.ry=p.zij?-Math.PI/2:Math.PI/2;p.ring.material.color.set(KL[p.zij]);const s=new Bouw();s.add(blok(.12,1.9,.12,.04),"#d9a066",0,.95,0,{rz:.25});s.add(blok(.85,.24,.14,.05),"#27304f",-.45,.12,0);const m=s.mesh();m.position.set(.75,0,.75);m.rotation.y=-Math.PI/2;p.f.add(m)});
   const bord=bordje("0 - 0","#ffffff",{h:1.5});bord.position.set(0,6.6,-Z-3);A.sc.add(bord);let sb=bord;const tel=()=>{A.sc.remove(sb);sb=bordje(`${st[0]} - ${st[1]}`,"#ffffff",{h:1.5});sb.position.set(0,6.6,-Z-3);A.sc.add(sb)};A.cam={p:V(0,17*A.s,19*A.s),k:V(0,.6,-1.2)};let pauze=0;
   return {altijd:altijd(A,()=>pm.position.set(puck.x,.2,puck.z)),stap(dt){if(pauze>0){pauze-=dt;if(pauze<=0){puck.x=puck.z=puck.vx=puck.vz=0;A.sp.forEach(p=>{p.x=p.x0;p.z=p.z0;p.vx=p.vz=0});if(Math.max(...st)>=3||goud){A.sp.forEach(p=>p.v=goud?+(p.zij===goud-1):st[p.zij]>st[1-p.zij]?1:0);A.stop()}}return}
@@ -319,7 +328,7 @@ hockey(A){
 rotjes(A){
   buiten(A,{n:1});grondvlak(A,"#d5e0ff");const X=10.5*A.s,Z=6.6*A.s,b=new Bouw();const v=new T.Mesh(blok(X*2+2,.6,Z*2+2,.3),ST("#ffffff"));v.position.y=-.32;v.receiveShadow=true;A.sc.add(v);const pl=new T.Mesh(new T.PlaneGeometry(X*2+1,Z*2+1),ST("#ffffff",{map:doek(512,320,c=>{for(let i=0;i<16;i++)for(let j=0;j<10;j++){c.fillStyle=(i+j)%2?"#8a7be0":"#9c8eee";c.fillRect(i*32,j*32,32,32)}})}));pl.rotation.x=-Math.PI/2;pl.position.y=.02;pl.receiveShadow=true;A.sc.add(pl);
   for(const x of [-1,1])for(const z of [-1,1])P.stok(b,x*(X+1.6),-.2,z*(Z+1.4),2,x>0?Math.PI:0);dorp(A,b,-Z-10,-36*A.s,36*A.s);const kr=[-1,0,1].map(s=>s*X*.6);kr.forEach((x,i)=>{b.add(blok(2.6,1.3,1.4,.1),["#e5344a","#ffcf3f","#2f8cff"][i],x,.6,-Z-3.4);for(let k=0;k<5;k++)P.vuurpijl(b,x-.9+k*.45,1.2,-Z-3.4,.8,K[(k+i)%5])});A.sc.add(b.mesh());publiek(A,[...rij(-X*.42,-X*.18,0,-Z-3.6,3),...rij(X*.18,X*.42,0,-Z-3.6,3),...rij(-X*.9,X*.9,0,-Z-5.6,Math.round(13*A.s))]);slingers(A,[[[-X-1.6,5,-Z-1.4],[X+1.6,5,-Z-1.4],44,1]]);
-  const rg=(()=>{const q=new Bouw();q.add(cil(.34,.34,1.3,14),"#e5344a");q.add(cil(.36,.36,.26,14),"#ffcf3f");q.add(cil(.05,.05,.5,5),"#efe2c4",0,.85,0);return q.geo()})(),los=[];let nog=.6,nr=0;A.kring(6*A.s,3.6*A.s);A.sp.forEach(p=>p.hart=3);A.cam={p:V(0,14.5*A.s,17*A.s),k:V(0,.6,-.3)};
+  const rg=(()=>{const q=new Bouw();q.add(cil(.34,.34,1.3,14),"#e5344a");q.add(cil(.36,.36,.26,14),"#ffcf3f");q.add(cil(.05,.05,.5,5),"#efe2c4",0,.85,0);return q.geo()})(),los=[];let nog=.6,nr=0;A.langs(X*.25,0,-Z-2.2);A.kring(6*A.s,3.6*A.s);A.sp.forEach(p=>p.hart=3);A.cam={p:V(0,14.5*A.s,17*A.s),k:V(0,.6,-.3)};
   const maak=(x,z,r,d)=>{const c=new T.Mesh(new T.CircleGeometry(1,40),new T.MeshBasicMaterial({color:"#ff2f45",transparent:true,opacity:.28,depthWrite:false})),k=new T.Mesh(new T.RingGeometry(.93,1,44),new T.MeshBasicMaterial({color:"#ff2f45"})),m=new T.Mesh(rg,MAT.stof);for(const q of [c,k]){q.rotation.x=-Math.PI/2;q.position.set(x,.06,z)}k.scale.setScalar(r);c.scale.setScalar(.01);m.castShadow=true;m.scale.setScalar(r*.55);A.sc.add(c,k,m);los.push({x,z,r,t:0,d,c,k,m,dr:tussen(-6,6)})};
   return {altijd:altijd(A),stap(dt,t){nog-=dt;if(nog<0){nr++;const h=Math.min(1,nr/26),r=mix(1.9,3.5,h)*A.s**.5,d=mix(1.75,1.05,h),aant=1+(h*3.2*A.s|0),doel=pak(A.over());for(let i=0;i<aant;i++){const vol=i===0&&R()<.65&&doel;maak(vol?clamp(doel.x+tussen(-1,1),-X,X):tussen(-X,X),vol?clamp(doel.z+tussen(-1,1),-Z,Z):tussen(-Z,Z),r*tussen(.85,1.15),d*tussen(.9,1.15))}if(nr%7===0){const n=6;for(let i=0;i<n;i++)maak(mix(-X,X,i/(n-1)),(nr%2?-1:1)*Z*.45,2.1*A.s**.5,1.7);A.roep("Kijk uit!")}nog=mix(1.1,.52,h)}
     for(const p of A.sp){if(p.uit)continue;A.loop(p,dt,7.8,9);A.binnen(p,X,Z);if(p.y>0||p.vy>0){p.vy-=22*dt;p.y=Math.max(0,p.y+p.vy*dt)}}A.duw(dt);
@@ -330,5 +339,5 @@ rotjes(A){
 };
 // samen.js zet hier zijn spellen bij en gebruikt hetzelfde gereedschap
 const hulp={V,tussen,af2,pak,ST,K,KL,buiten,grondvlak,publiek,rij,dorp,bos,slingers,altijd,schaduwvlek,dichtst,naar,wolk,baan};
-return {META,pad,eerlijk,rol,verdeel,speel,SPEL,hulp};
+return {META,pad,eerlijk,rol,verdeel,wisselspelers,speel,SPEL,hulp};
 })();
