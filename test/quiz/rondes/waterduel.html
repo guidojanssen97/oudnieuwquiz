@@ -80,6 +80,9 @@ const team = id => teamList().find(t => t.id === id);
 const live = () => S.phase !== "idle" && !!teams[S.a] && !!teams[S.b];
 const winst = turns => [turns.filter(([a,b]) => a > b).length, turns.filter(([a,b]) => b > a).length];
 const over = (turns, i) => FLES - turns.reduce((s,t) => s + t[i], 0);
+// bij de laatste beurt valt er niets te kiezen: beide teams schenken alles wat ze nog hebben
+const rest = turns => [over(turns, 0), over(turns, 1)];
+const slot = turns => turns.length === BEURTEN - 1 && uitslag(turns) === null;
 // null = duel loopt nog, 0 of 1 = winnaar, -1 = niemand (ook als niemand de drie nog kan halen)
 function uitslag(turns){
   const w = winst(turns);
@@ -128,7 +131,7 @@ function renderTV(){
   cancelAnimationFrame(loop);
   if (!bezig){
     getoond = S.qn;
-    root.innerHTML = `<div class="welkom"><div class="big">Waterduel</div><p style="margin-top:.8em;font-size:clamp(20px,2vw,36px)">Elk team heeft een flesje van ${FLES} ml. Schenk slim, want het moet genoeg zijn voor ${BEURTEN} beurten.</p>${programma()}</div>`;
+    root.innerHTML = `<div class="welkom"><div class="big">Waterduel</div><p style="margin-top:.8em;font-size:clamp(20px,2vw,36px)">Elk team heeft een flesje van ${FLES} ml. Schenk slim, want het moet genoeg zijn voor ${BEURTEN} beurten. In de laatste beurt gaat vanzelf alles wat over is in het glas.</p>${programma()}</div>`;
     return;
   }
   if (S.phase !== "reveal") return beeld(S.turns, null);
@@ -141,7 +144,7 @@ function renderTV(){
     const f = Math.min(1, Math.max(0, (nu - t0) / D));
     giet(S.turns, laatste.map(v => Math.min(v, f * max)));
     if (f < 1) loop = requestAnimationFrame(stap);
-    else { getoond = S.qn; beeld(S.turns, 1); if (uitslag(S.turns) >= 0) window.FEEST?.vuurwerk(7, 3000); }
+    else { getoond = S.qn; beeld(S.turns, 1); if ([0, 1].includes(uitslag(S.turns))) window.FEEST?.vuurwerk(7, 3000); }
   };
   loop = requestAnimationFrame(stap);
 }
@@ -164,7 +167,7 @@ function beeld(turns, f){
   const klaar = f === 1, zien = f === 0 ? turns.slice(0, -1) : turns, w = winst(zien), uit = klaar ? uitslag(turns) : null;
   const T = [team(S.a), team(S.b)], l = turns[turns.length - 1], nr = turns.length + (f === null ? 1 : 0);
   const beurtW = klaar ? (l[0] > l[1] ? 0 : l[1] > l[0] ? 1 : -1) : null;
-  const zeg = f === null ? "Schenk in het geheim" : f === 0 ? "Wie schonk het meest?"
+  const zeg = f === null ? "Schenk in het geheim" : f === 0 ? (turns.length === BEURTEN ? "Laatste beurt: alles erin!" : "Wie schonk het meest?")
     : uit === -1 ? "Niemand wint het duel" : uit != null ? `${esc(T[uit].name)} wint het duel!` : beurtW < 0 ? "Gelijk! Niemand wint deze beurt" : `${esc(T[beurtW].name)} wint deze beurt`;
   const kant = i => { const t = T[i], leden = t.members.map(m => players[m]?.name).filter(Boolean);
     const caption = f === null ? (keuze(t.id) != null ? "✓ geschonken" : "schenkt…") : "";
@@ -184,26 +187,32 @@ function initRegie(){
     <p id="melding" style="color:var(--no)"></p>
     <div class="vak" id="kies"><h2>Wie spelen er?</h2><div class="duo"><select id="selA" aria-label="Eerste team"></select><b>tegen</b><select id="selB" aria-label="Tweede team"></select></div></div>
     <div class="vak"><h2 id="wat"></h2><div id="lijst"></div></div>
-    <p class="mute">De winnaar krijgt ${PUNTEN} punten per speler. Wint niemand ${NODIG} beurten, dan krijgt niemand punten. Het duel stopt ook als niemand de ${NODIG} meer kan halen.</p>
+    <p class="mute">De winnaar krijgt ${PUNTEN} punten per speler. Wint niemand ${NODIG} beurten, dan krijgt niemand punten. In de laatste beurt schenken beide teams vanzelf alles wat ze nog hebben. Het duel stopt ook als niemand de ${NODIG} meer kan halen.</p>
     <button id="wis" style="align-self:flex-start">Ronde wissen</button>`;
   const start = (a, b, duel) => write(async () => {
     const rounds = { ...(scores.rounds || {}) };
     if (rounds["d" + duel]){ delete rounds["d" + duel]; await db.doc("game/scores").set({ rounds }); }
     await db.doc("game/state").set({ a, b, turns:[], phase:"open", qn:(S.qn | 0) + 1, duel });
   });
+  const onthul = (ml, qn) => {
+    const turns = [...S.turns, ml], u = uitslag(turns);
+    return write(async () => {
+      await db.doc("game/state").set({ ...S, turns, phase:"reveal", qn });
+      if (u !== null) await db.doc("game/scores").set({ rounds:{ ...(scores.rounds || {}), ["d" + S.duel]:{ teams:[S.a, S.b], pts:u < 0 ? {} : { [[S.a, S.b][u]]:{ p:PUNTEN } } } } });
+    });
+  };
   $("bGo").onclick = () => {
-    if (live() && uitslag(S.turns) === null){ if (S.phase === "reveal") write(() => db.doc("game/state").set({ ...S, phase:"open", qn:S.qn + 1 })); return; }
+    if (live() && uitslag(S.turns) === null){
+      if (S.phase !== "reveal") return;
+      return slot(S.turns) ? onthul(rest(S.turns), S.qn + 1) : write(() => db.doc("game/state").set({ ...S, phase:"open", qn:S.qn + 1 }));
+    }
     const [a, b] = [$("selA").value, $("selB").value]; delete $("kies").dataset.eigen;
     start(a, b, (S.duel | 0) + 1);
   };
   $("bReveal").onclick = () => {
     const ml = [S.a, S.b].map((id,i) => { const v = keuze(id); return v == null ? null : Math.max(0, Math.min(over(S.turns, i), v)); });
     if (S.phase !== "open" || ml.includes(null)) return;
-    const turns = [...S.turns, ml], u = uitslag(turns);
-    write(async () => {
-      await db.doc("game/state").set({ ...S, turns, phase:"reveal" });
-      if (u !== null) await db.doc("game/scores").set({ rounds:{ ...(scores.rounds || {}), ["d" + S.duel]:{ teams:[S.a, S.b], pts:u < 0 ? {} : { [[S.a, S.b][u]]:{ p:PUNTEN } } } } });
-    });
+    onthul(ml, S.qn);
   };
   const zeker = (b, tekst, fn) => { let aan = 0; b.onclick = () => { if (aan){ aan = 0; b.textContent = tekst; fn(); return; } aan = 1; b.textContent = "Zeker? Klik nog eens"; setTimeout(() => { aan = 0; b.textContent = tekst; }, 4000); }; };
   zeker($("bOpnieuw"), "Duel opnieuw", () => { if (live()) start(S.a, S.b, S.duel); });
@@ -226,7 +235,7 @@ function renderRegie(){
   const nr = gespeeld().length + (klaar ? 2 : 1), knop = tl.length > 3 && nu ? "Start wedstrijd " + nr : klaar ? "Nieuw duel" : "Start duel";
   const kan = !!teams[$("selA").value] && !!teams[$("selB").value] && $("selA").value !== $("selB").value;
   $("kies").classList.toggle("hide", bezig && !klaar);
-  $("bGo").textContent = !bezig || klaar ? knop : "Volgende beurt";
+  $("bGo").textContent = !bezig || klaar ? knop : S.phase === "reveal" && slot(S.turns) ? "Laatste beurt: alles erin" : "Volgende beurt";
   $("bGo").disabled = !db || (bezig && !klaar ? S.phase !== "reveal" : !kan);
   $("bGo").className = (klaar && !nu) || (bezig && S.phase === "open") ? "" : "pri";
   const beide = bezig && S.phase === "open" && keuze(S.a) != null && keuze(S.b) != null;
@@ -270,7 +279,7 @@ function renderTel(){
     if (telGetoond !== S.qn){ const q = S.qn; setTimeout(() => { telGetoond = q; render(); }, duur(l) + 300); return wacht("Kijk naar het scherm!"); }
     const u = uitslag(S.turns), v = l[i] - l[1 - i], stand = `<p class="mute">Jullie ${l[i]} ml, zij ${l[1 - i]} ml. Stand: ${w[i]} – ${w[1 - i]}.</p>`;
     if (u !== null) return wacht(u === i ? "Jullie winnen het duel!" : u < 0 ? "Niemand wint" : "Verloren", stand + (u === i ? `<p style="font-weight:800;color:var(--ok)">+${PUNTEN} punten</p>` : ""));
-    return wacht(v > 0 ? "Beurt gewonnen!" : v < 0 ? "Beurt verloren" : "Gelijk", stand + `<p class="mute">Jullie hebben nog ${over(S.turns, i)} ml.</p>`);
+    return wacht(v > 0 ? "Beurt gewonnen!" : v < 0 ? "Beurt verloren" : "Gelijk", stand + `<p class="mute">Jullie hebben nog ${over(S.turns, i)} ml.${slot(S.turns) ? " Die gaan in de laatste beurt vanzelf allemaal in het glas." : ""}</p>`);
   }
   telGetoond = null;
   mag = over(S.turns, i);
