@@ -34,6 +34,7 @@ canvas.pad{display:block;width:100%;aspect-ratio:1;background:#fff;border-radius
 /* TV */
 #tv{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,24vw);grid-template-rows:auto minmax(0,1fr) auto;height:100vh}
 #tvHead{grid-column:1/-1;display:flex;align-items:baseline;gap:24px;padding:22px 32px 6px;flex-wrap:wrap}
+#tv.clean:not(.host) #tvHead{padding-top:46px}
 #tvHead h1{font-size:clamp(30px,3.6vw,54px)}
 #tvSub{font-size:clamp(18px,1.8vw,26px);color:var(--sky);font-weight:800}
 #timer{margin-left:auto;font:400 clamp(40px,5vw,72px)/1 "Archivo Black",sans-serif;color:var(--acc)}
@@ -82,7 +83,7 @@ canvas.pad{display:block;width:100%;aspect-ratio:1;background:#fff;border-radius
 #tv.clean #ctrl,#tv.clean .team .x{display:none}
 #bShow{position:fixed;right:10px;bottom:10px;min-height:36px;padding:0 12px;font-size:13px;opacity:.25;display:none}
 #bShow:hover,#bShow:focus-visible{opacity:1}
-#tv.clean #bShow{display:block}
+#tv.clean:not(.host) #bShow{display:none}
 #tv.host #tvHead h1{font-size:26px}
 #tv.host #idleArt .big{font-size:36px}
 #hint{font-size:14px;color:#ffd23f}
@@ -100,7 +101,7 @@ canvas.pad{display:block;width:100%;aspect-ratio:1;background:#fff;border-radius
 /* Phone */
 #ph{max-width:640px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:16px}
 #ph header{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:12px}
-#ph header h1{font-size:18px;white-space:nowrap}
+#ph header h1{font-size:18px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 #phTeam{display:flex;gap:6px;align-items:center}
 .chip{display:inline-flex;align-items:center;gap:8px;font-weight:800;padding:6px 12px;border-radius:999px;background:var(--bg2);white-space:nowrap;max-width:52vw;overflow:hidden;text-overflow:ellipsis}
 .card{background:var(--bg2);border-radius:18px;padding:20px}
@@ -134,7 +135,7 @@ canvas.pad{display:block;width:100%;aspect-ratio:1;background:#fff;border-radius
 <div id="tv" class="hide">
   <div id="tvHead"><h1 id="tvTitle">Tekenduel</h1><span id="tvSub"></span><span id="timer"></span></div>
   <div id="stage">
-    <div id="idleArt"><div><div class="big">Tekenduel</div><p class="mute" style="font-size:22px">Twee teams tekenen hetzelfde uit het hoofd. De rest stemt wie het beste lijkt.<br>Scan de QR-code rechts en kies een teamnaam.</p></div></div>
+    <div id="idleArt"><div><div class="big">Tekenduel</div><p class="mute" style="font-size:22px">Twee teams tekenen hetzelfde uit het hoofd. De rest stemt wie het beste lijkt.<br>Houd je telefoon bij de hand.</p></div></div>
     <div id="duel" class="hide">
       <div class="side" id="sideA"></div>
       <div class="mid hide" id="mid"></div>
@@ -222,7 +223,7 @@ const PALN = ["zwart","rood","oranje","geel","groen","donkerblauw","lichtblauw",
 const SIZES = [6, 16, 40];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const okColor = c => COLORS.includes(c) ? c : "#ffffff";
+const okColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff";
 const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 // ---------- flags (drawn here, so the original can be shown) ----------
@@ -327,6 +328,28 @@ function totals(){
   for (const r of Object.values(scores.rounds || {})) for (const [t,v] of Object.entries(r.pts || {})) if (t in tot) tot[t] += (+v || 0);
   return tot;
 }
+// antwoord van een nepspeler (nepspelers.js)
+window.NEP = (id, qn) => {
+  if (S.qn !== qn) return;
+  const tekent = id === S.a || id === S.b;
+  if (S.phase === "vote") return tekent ? null : { col:"votes", doc:{ qn, v:Math.random() < .5 ? "a" : "b" } };
+  if (!tekent) return null;
+  const tril = n => Math.round(n + (Math.random() - .5) * 26), lijnen = [];
+  const pad = document.querySelector("#nepPad") || document.body.appendChild(Object.assign(document.createElementNS("http://www.w3.org/2000/svg", "svg"), { id:"nepPad" }));
+  pad.style.cssText = "position:absolute;width:0;height:0"; pad.innerHTML = "";
+  const c = S.topic?.k?.startsWith("c:") && byId[S.topic.k.slice(2)];
+  if (c){ // omtrek van het land, uit de losse pols
+    const k = 800 / Math.max(c.vw, c.vh);
+    for (const d of c.d.match(/M[^M]+/g).sort((a,b) => b.length - a.length).slice(0, 3)){
+      const p = document.createElementNS(pad.namespaceURI, "path"); p.setAttribute("d", d); pad.append(p);
+      const l = p.getTotalLength(), n = Math.max(6, Math.min(60, l * k / 45 | 0)), o = [];
+      for (let i = 0; i <= n; i++){ const q = p.getPointAtLength(l * i / n); o.push(tril(100 + q.x * k), tril(100 + q.y * k)); }
+      lijnen.push(o);
+    }
+  } else if (S.topic?.k?.startsWith("f:")) lijnen.push([120,250,880,250,880,750,120,750,120,250], [120,415,880,415], [120,585,880,585]);
+  else lijnen.push([300,850,300,480,500,260,700,480,700,850,300,850], [450,850,450,650,550,650,550,850], [300,480,700,480]);
+  return { col:"drawings", doc:{ qn, s:JSON.stringify(lijnen.map(p => ({ c:0, w:12, p:c ? p : p.map(tril) }))) } };
+};
 const tname = t => teams[t]?.name ?? "?";
 
 // ---------- boot ----------
@@ -462,7 +485,7 @@ function renderTV(){
   $("idleArt").classList.toggle("hide", !!live || boardOn);
   $("duel").classList.toggle("hide", !live || boardOn);
   $("board").classList.toggle("hide", !boardOn);
-  $("join")?.classList.toggle("hide", !!live && ph !== "idle");
+  $("join")?.classList.toggle("hide", (!!live && ph !== "idle") || Object.keys(teams).length > 0);
   $("tvTitle").textContent = live ? S.topic.label : "Tekenduel";
   const tl = tallies(), nTeams = Object.keys(teams).length, voters = Math.max(0, nTeams - 2);
   $("tvSub").textContent = !live ? "" : ph === "draw" ? `${tname(S.a)} tegen ${tname(S.b)}` : ph === "vote" ? `Stem op je telefoon: ${tl.va + tl.vb} van ${voters} gestemd` : tl.va === tl.vb ? "Gelijkspel!" : `${tname(tl.va > tl.vb ? S.a : S.b)} wint het duel`;
@@ -672,6 +695,6 @@ function renderTeam(){
 }
 }
 </script>
-<script src="../feest.js?v=3"></script>
+<script src="../feest.js?v=6"></script>
 </body>
 </html>

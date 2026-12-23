@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weet je het?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vragen.css?v=1">
+</head>
+<body>
+<script src="../lib/mqtt.min.js"></script>
+<script src="../qdb.js?v=4"></script>
+<script>
+// Vragen aanpassen kan hier; vragen.js regelt de rest.
+window.RONDE = {
+ "id": "kennis",
+ "naam": "Weet je het?",
+ "type": "keuze",
+ "acc": "#7cc6fe",
+ "intro": "Gewone vragen, vier antwoorden. Goed is 10 punten.",
+ "vragen": [
+  {
+   "v": "Welk land heeft een vlag die geen rechthoek is?",
+   "opties": [
+    "Bhutan",
+    "Nepal",
+    "Sri Lanka",
+    "Qatar"
+   ],
+   "goed": 1,
+   "uitleg": "De vlag van Nepal bestaat uit twee driehoeken boven elkaar."
+  },
+  {
+   "v": "Welk orgaan maakt insuline?",
+   "opties": [
+    "De lever",
+    "De milt",
+    "De alvleesklier",
+    "De schildklier"
+   ],
+   "goed": 2,
+   "uitleg": "Insuline regelt je bloedsuiker. Rond de jaarwisseling hard aan het werk dus."
+  },
+  {
+   "v": "In welk jaar viel de Berlijnse Muur?",
+   "opties": [
+    "1985",
+    "1987",
+    "1989",
+    "1991"
+   ],
+   "goed": 2,
+   "uitleg": "Op 9 november 1989."
+  },
+  {
+   "v": "Welke woestijn is de grootste ter wereld?",
+   "opties": [
+    "De Sahara",
+    "De Gobi",
+    "De Kalahari",
+    "Antarctica"
+   ],
+   "goed": 3,
+   "uitleg": "Een woestijn is een gebied waar bijna niets valt. Op Antarctica is dat zo, en het is groter dan de Sahara."
+  },
+  {
+   "v": "Wat meet je met een hygrometer?",
+   "opties": [
+    "Luchtvochtigheid",
+    "Luchtdruk",
+    "Windsnelheid",
+    "Hoogte"
+   ],
+   "goed": 0,
+   "uitleg": "Luchtdruk meet je met een barometer, wind met een anemometer."
+  },
+  {
+   "v": "Welk land heeft de meeste tijdzones, overzeese gebieden meegeteld?",
+   "opties": [
+    "Rusland",
+    "Verenigde Staten",
+    "Frankrijk",
+    "China"
+   ],
+   "goed": 2,
+   "uitleg": "Dankzij eilanden over de hele wereld komt Frankrijk op twaalf. Rusland heeft er elf en China maar één."
+  },
+  {
+   "v": "Welke taal heeft de meeste moedertaalsprekers?",
+   "opties": [
+    "Engels",
+    "Mandarijn",
+    "Spaans",
+    "Hindi"
+   ],
+   "goed": 1,
+   "uitleg": "Als je iedereen meetelt die de taal erbij leerde, wint Engels."
+  },
+  {
+   "v": "Hoe laat is het in New York als het in Nederland middernacht is op oudejaarsavond?",
+   "opties": [
+    "Zes uur 's avonds",
+    "Acht uur 's avonds",
+    "Zes uur 's ochtends",
+    "Drie uur 's middags"
+   ],
+   "goed": 0,
+   "uitleg": "In de winter is het verschil zes uur."
+  },
+  {
+   "v": "Welke planeet draait bijna op zijn zij?",
+   "opties": [
+    "Mars",
+    "Venus",
+    "Saturnus",
+    "Uranus"
+   ],
+   "goed": 3,
+   "uitleg": "De as van Uranus staat bijna 98 graden gekanteld."
+  },
+  {
+   "v": "Hoeveel tanden heeft een volwassen mens met een compleet gebit?",
+   "opties": [
+    "28",
+    "30",
+    "32",
+    "36"
+   ],
+   "goed": 2,
+   "uitleg": "De vier verstandskiezen tellen mee."
+  }
+ ]
+};
+</script>
+<script src="vragen.js?v=3"></script>
+<script src="../feest.js?v=6"></script>
+</body>
+</html>

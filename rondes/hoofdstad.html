@@ -36,6 +36,7 @@ svg.map{display:block;width:100%;height:100%;touch-action:manipulation}
 /* TV */
 #tv{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,26vw);grid-template-rows:auto minmax(0,1fr) auto;height:100vh}
 #tvHead{grid-column:1/-1;display:flex;align-items:baseline;gap:24px;padding:22px 32px 6px;flex-wrap:wrap}
+#tv.clean:not(.host) #tvHead{padding-top:46px}
 #tvHead h1{font-size:clamp(32px,4vw,56px)}
 #tvSub{font-size:clamp(18px,2vw,28px);color:var(--sky);font-weight:800}
 #timer{margin-left:auto;font:400 clamp(40px,5vw,72px)/1 "Archivo Black",sans-serif;color:var(--acc)}
@@ -72,7 +73,7 @@ svg.map{display:block;width:100%;height:100%;touch-action:manipulation}
 #tv.clean #ctrl,#tv.clean .team .x{display:none}
 #bShow{position:fixed;right:10px;bottom:10px;min-height:36px;padding:0 12px;font-size:13px;opacity:.25;display:none}
 #bShow:hover,#bShow:focus-visible{opacity:1}
-#tv.clean #bShow{display:block}
+#tv.clean:not(.host) #bShow{display:none}
 #tv.host #tvHead h1{font-size:28px}
 #tv.host #idleArt .big{font-size:36px}
 @media(max-width:800px){#tv.host #ctrl{order:-1;grid-row:auto;position:sticky;top:0;z-index:2;background:var(--bg2)}#tv.host #stage{height:45vh}}
@@ -81,7 +82,7 @@ svg.map{display:block;width:100%;height:100%;touch-action:manipulation}
 /* Phone */
 #ph{max-width:640px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:16px}
 #ph header{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:12px}
-#ph header h1{font-size:18px;white-space:nowrap}
+#ph header h1{font-size:18px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .chip{white-space:nowrap;max-width:52vw;overflow:hidden;text-overflow:ellipsis}
 #phTeam{display:flex;gap:6px;align-items:center}
 .chip{display:inline-flex;align-items:center;gap:8px;font-weight:800;padding:6px 12px;border-radius:999px;background:var(--bg2)}
@@ -106,7 +107,7 @@ svg.map{display:block;width:100%;height:100%;touch-action:manipulation}
 <div id="tv" class="hide">
   <div id="tvHead"><h1 id="tvTitle">Waar ligt de hoofdstad?</h1><span id="tvSub"></span><span id="timer"></span></div>
   <div id="stage">
-    <div id="idleArt"><div><div class="big">Waar ligt de hoofdstad?</div><p class="mute" style="font-size:22px">Scan de QR-code rechts, kies een teamnaam en wacht op het eerste land.</p></div></div>
+    <div id="idleArt"><div><div class="big">Waar ligt de hoofdstad?</div><p class="mute" style="font-size:22px">Pak je telefoon erbij, zo komt het eerste land.</p></div></div>
     <svg class="map hide" id="tvMap" preserveAspectRatio="xMidYMid meet"></svg>
     <div id="board" class="hide"></div>
   </div>
@@ -164,7 +165,7 @@ const JOIN_URL = QDB.phoneUrl();
 const COLORS = ["#ff6b4a","#7cc6fe","#ffd23f","#6ee7a8","#c792ff","#ff8fc7","#ffffff","#ff9f1c","#2ec4b6","#b5e48c","#a0a0ff","#f15bb5"];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const okColor = c => COLORS.includes(c) ? c : "#ffffff";
+const okColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff";
 // ---------- land raden ----------
 const LANDPTS = 5;
 const LANDEN = ["Afghanistan", "Albanië", "Algerije", "Andorra", "Angola", "Antigua en Barbuda", "Argentinië", "Armenië", "Australië", "Azerbeidzjan", "Bahama's", "Bahrein", "Bangladesh", "Barbados", "Belarus", "België", "Belize", "Benin", "Bhutan", "Bolivia", "Bosnië en Herzegovina", "Botswana", "Brazilië", "Brunei", "Bulgarije", "Burkina Faso", "Burundi", "Cambodja", "Canada", "Centraal-Afrikaanse Republiek", "Chili", "China", "Colombia", "Comoren", "Congo-Brazzaville", "Congo-Kinshasa", "Costa Rica", "Cuba", "Cyprus", "Denemarken", "Djibouti", "Dominica", "Dominicaanse Republiek", "Duitsland", "Ecuador", "Egypte", "El Salvador", "Equatoriaal-Guinea", "Eritrea", "Estland", "Eswatini", "Ethiopië", "Fiji", "Filipijnen", "Finland", "Frankrijk", "Gabon", "Gambia", "Georgië", "Ghana", "Grenada", "Griekenland", "Groenland", "Guatemala", "Guinee", "Guinee-Bissau", "Guyana", "Haïti", "Honduras", "Hongarije", "Ierland", "IJsland", "India", "Indonesië", "Irak", "Iran", "Israël", "Italië", "Ivoorkust", "Jamaica", "Japan", "Jemen", "Jordanië", "Kaapverdië", "Kameroen", "Kazachstan", "Kenia", "Kirgizië", "Kiribati", "Koeweit", "Kosovo", "Kroatië", "Laos", "Lesotho", "Letland", "Libanon", "Liberia", "Libië", "Liechtenstein", "Litouwen", "Luxemburg", "Madagaskar", "Malawi", "Maldiven", "Maleisië", "Mali", "Malta", "Marokko", "Marshalleilanden", "Mauritanië", "Mauritius", "Mexico", "Micronesië", "Moldavië", "Monaco", "Mongolië", "Montenegro", "Mozambique", "Myanmar", "Namibië", "Nauru", "Nederland", "Nepal", "Nicaragua", "Nieuw-Zeeland", "Niger", "Nigeria", "Noord-Korea", "Noord-Macedonië", "Noorwegen", "Oeganda", "Oekraïne", "Oezbekistan", "Oman", "Oost-Timor", "Oostenrijk", "Pakistan", "Palau", "Palestina", "Panama", "Papoea-Nieuw-Guinea", "Paraguay", "Peru", "Polen", "Portugal", "Qatar", "Roemenië", "Rusland", "Rwanda", "Saint Kitts en Nevis", "Saint Lucia", "Saint Vincent en de Grenadines", "Salomonseilanden", "Samoa", "San Marino", "Sao Tomé en Principe", "Saudi-Arabië", "Senegal", "Servië", "Seychellen", "Sierra Leone", "Singapore", "Slovenië", "Slowakije", "Soedan", "Somalië", "Spanje", "Sri Lanka", "Suriname", "Syrië", "Tadzjikistan", "Taiwan", "Tanzania", "Thailand", "Togo", "Tonga", "Trinidad en Tobago", "Tsjaad", "Tsjechië", "Tunesië", "Turkije", "Turkmenistan", "Tuvalu", "Uruguay", "Vanuatu", "Vaticaanstad", "Venezuela", "Verenigd Koninkrijk", "Verenigde Arabische Emiraten", "Verenigde Staten", "Vietnam", "Zambia", "Zimbabwe", "Zuid-Afrika", "Zuid-Korea", "Zuid-Soedan", "Zweden", "Zwitserland"];
@@ -364,7 +365,7 @@ function renderTV(){
   $("idleArt").classList.toggle("hide", !!live || boardOn);
   $("tvMap").classList.toggle("hide", !live || boardOn);
   $("board").classList.toggle("hide", !boardOn);
-  $("join")?.classList.toggle("hide", ph === "open" || ph === "reveal");
+  $("join")?.classList.toggle("hide", ph === "open" || ph === "reveal" || Object.keys(teams).length > 0);
   $("tvTitle").textContent = live && (S.showName || ph === "reveal") ? c.n : "Waar ligt de hoofdstad?";
   const nAns = live ? results().length : 0, nTeams = Object.keys(teams).length;
   $("tvSub").textContent = !live ? "" : ph === "open" ? `${nAns} van ${nTeams} teams hebben geantwoord` : ph === "closed" ? "Invoer gesloten" : `De hoofdstad is ${c.cap}`;
@@ -417,6 +418,13 @@ function renderTV(){
   $("tvMap").innerHTML = m.inner;
 }
 
+// antwoord van een nepspeler (nepspelers.js)
+window.NEP = (id, qn) => {
+  const c = byId[S.qid]; if (!c || S.qn !== qn) return;
+  const mis = () => (Math.random() - .5) * (Math.random() < .35 ? .75 : .22);
+  const g = Math.random() < .7 ? c.n : C[Math.random() * C.length | 0].n;
+  return { doc:{ qn, land:g, landOk:landMatch(c, g), x:Math.round(c.cx + mis() * c.vw), y:Math.round(c.cy + mis() * c.vh) } };
+};
 // ---------- Team phone ----------
 let myId = null, pin = null, sentFor = null, pickColor = null, landStep = false;
 function myTeams(){ return store.get(QDB.key("teams")) || []; }
@@ -530,6 +538,6 @@ function drawPhoneMap(){
 }
 }
 </script>
-<script src="../feest.js?v=3"></script>
+<script src="../feest.js?v=6"></script>
 </body>
 </html>

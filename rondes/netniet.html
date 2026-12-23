@@ -407,6 +407,8 @@ let hookBusy=false;
 window.quizHook=()=>{if(PHONE||hookBusy)return;hookBusy=true;let again=false;try{again=autoMatch();if(again)save()}finally{hookBusy=false}if(again){render();return}drawAnswers();publish();pushScores();fit()};
 $("showans").onclick=()=>{(S.qph||(S.qph={}))[S.cur]=phase()==="open"?"show":"open";render()};
 
+// antwoord van een nepspeler (nepspelers.js)
+window.NEP=(id,k)=>{if(!Q()||key()!==k)return;const l=rows(Q()),r=l[Math.random()*l.length|0];return{doc:{key:k,text:Math.random()<.12?"Geen idee":split(r.x)[0].slice(0,60)}}};
 // ---------- telefoon ----------
 function phone(){
   document.querySelector("header").hidden=true;document.querySelector("main").hidden=true;$("none").hidden=true;$("phone").hidden=false;
@@ -458,6 +460,6 @@ if(QDB.room){
 }
 }
 </script>
-<script src="../feest.js?v=3"></script>
+<script src="../feest.js?v=6"></script>
 </body>
 </html>

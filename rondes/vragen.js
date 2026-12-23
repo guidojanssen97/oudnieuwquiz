@@ -48,6 +48,32 @@ const T = {
     tv: q => q.opties.map((o,i) => optie(i, esc(o.t))).join(""),
     open: (q, ans) => q.opties.map((o,i) => optie(i, (i === q.leugen ? `<s>${esc(o.t)}</s>` : esc(o.t)) + `<small>${esc(o.u)}</small>`, { cls:i === q.leugen ? "good" : "dim", n:i === q.leugen ? "gelogen" : "echt", who:chips(ans.filter(t => t.a.k === i).map(t => ({ ...t, x:t.a.d ? "×2" : "" }))) })).join("")
   },
+  // gewone meerkeuzevraag: één antwoord, goed is 10 punten
+  keuze: {
+    leeg: () => ({ k:null }),
+    tel: (q, a) => `<div class="kies">${q.opties.map((o,i) => `<button data-k="${i}" aria-pressed="${a.k === i}"><span class="l">${LET[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>`,
+    klik(b, a){ if (b.dataset.k) a.k = +b.dataset.k; },
+    klaar: a => a.k != null,
+    score: (q, a) => a.k === q.goed ? 10 : 0,
+    zeg: (q, a) => q.opties[a.k],
+    goed: q => q.opties[q.goed],
+    tv: q => q.opties.map((o,i) => optie(i, esc(o))).join(""),
+    open: (q, ans) => q.opties.map((o,i) => optie(i, esc(o), { cls:i === q.goed ? "good" : "dim", who:chips(ans.filter(t => t.a.k === i)) })).join("")
+  },
+  // gewone open vraag: typen op de telefoon, kleine typefouten zijn goed, de quizmaster kan bijsturen
+  open: {
+    leeg: () => ({ x:"" }),
+    tel: (q, a) => `<label class="veld">Jullie antwoord<input id="veld" data-f="x" maxlength="40" autocomplete="off" value="${esc(a.x)}"></label>`,
+    klaar: a => !!norm(a.x),
+    fout: "Vul eerst een antwoord in.",
+    stuur: a => ({ x:a.x.trim() }),
+    score: (q, a, x) => (x.ov ?? lijkt(a.x, q.ok)) ? 10 : 0,
+    oordeel: (q, a, ov) => ov ?? lijkt(a.x, q.ok),
+    zeg: (q, a) => `“${a.x}”`,
+    goed: q => q.antwoord,
+    tv: () => `<div class="welkom"><div class="big">?</div><p>Typ het antwoord op je telefoon.</p></div>`,
+    open: (q, ans, x) => `<div class="antw in">${esc(q.antwoord)}</div><div class="gz" style="font-size:.85em">${chips(ans.map(t => ({ ...t, x:`“${esc(t.a.x)}” ${(x.pts[t.id]?.p | 0) > 0 ? "✓" : "✗"}` })))}</div>`
+  },
   inzet: {
     leeg: q => ({ v:q.opties.map(() => 0) }),
     tel(q, a){ const over = 10 - a.v.reduce((s,x) => s + x, 0);
@@ -238,6 +264,27 @@ function renderRegie(){
   }).join("") || `<p class="mute">Nog geen teams. Die komen vanzelf als de ronde begint.</p>`;
 }
 
+// antwoord van een nepspeler (nepspelers.js)
+window.NEP = (id, qn) => {
+  const q = Q[S.qi]; if (!q || S.qn !== qn) return;
+  const r = Math.random, raak = r() < .55, los = () => r() * (q.opties?.length || 1) | 0, geen = ["Geen idee","Iets met een K","Abba","Oliebol"][r() * 4 | 0];
+  const MAAT = { milliliter:[150,450], centimeter:[80,600], woorden:[150,380], meter:[10,35], seconden:[25,80] }[q.eenheid] || [10,90];
+  const rond = n => n > 100 ? Math.round(n) : Math.round(n * 10) / 10;
+  const a = {
+    leugen:() => ({ k:raak ? q.leugen : los(), d:r() < .35 }),
+    keuze:() => ({ k:raak ? q.goed : los() }),
+    kudde:() => ({ k:los() }),
+    open:() => ({ x:raak ? q.ok[0] : geen }),
+    inzet(){ const v = q.opties.map(() => 0), weet = r() * .6; for (let i = 0; i < 10; i++) v[r() < weet ? q.goed : los()]++; return { v }; },
+    volgorde(){ const o = q.items.map((_,i) => i); for (let i = r() * 7 | 0; i > 0; i--){ const j = r() * (o.length - 1) | 0; [o[j], o[j+1]] = [o[j+1], o[j]]; } return { o }; },
+    // elke hint een kans om te gokken, bij de laatste altijd
+    gok:() => (S.step | 0) < 4 && r() > .3 ? null : { x:r() < .3 + .15 * (S.step | 0) ? q.ok[0] : geen, step:S.step | 0 },
+    marge(){ const m = q.goed * (.75 + r() * .5), w = q.goed * (.1 + r() * .4); return { lo:rond(Math.max(0, m - w / 2)), hi:rond(m + w / 2) }; },
+    meten:() => ({ n:Math.round(MAAT[0] + r() * (MAAT[1] - MAAT[0])) })
+  }[R.type]();
+  if (!a || (type.eenmalig && answers[id]?.qn === qn)) return null;
+  return { doc:{ qn, a } };
+};
 // ---------- telefoon ----------
 const myId = store.get(QDB.key("current"));
 let a = null, telKey = "", gestuurd = false;
@@ -256,7 +303,7 @@ function renderTel(){
   if (S.phase === "open" && q){
     if (vast) return wacht("Je gok staat vast", `<p>${esc(type.zeg(q, mijn))}</p><p class="mute">Nu maar hopen.</p>`);
     a = type.leeg(q); gestuurd = !!mijn;
-    if (mijn){ a = JSON.parse(JSON.stringify(mijn)); if (type.stuur) for (const k in a) a[k] = String(a[k]).replace(".", ","); }
+    if (mijn){ a = JSON.parse(JSON.stringify(mijn)); if (type.stuur) for (const k in a) if (typeof a[k] === "number") a[k] = String(a[k]).replace(".", ","); }
     root.innerHTML = `${kop}<p class="q">${esc(vraagTekst(q))}</p><div id="invoer"></div><button class="pri" id="stuur"></button><p id="melding" class="mute" style="text-align:center"></p>`;
     $("invoer").innerHTML = type.tel(q, a, S); knop();
     $("stuur").onclick = stuur;
