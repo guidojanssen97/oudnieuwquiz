@@ -301,6 +301,14 @@ function totals(){
   return tot;
 }
 
+// antwoord van een nepspeler (nepspelers.js)
+window.NEP = (id, qn) => {
+  const q = S.q; if (!q || S.qn !== qn) return;
+  // de echte lijn, met een afwijking die naar rechts groter wordt
+  const echt = fillLine(q, null), R = q.ymax - q.ymin, scheef = (Math.random() - .5) * .45, golf = Math.random() * 6;
+  const waarde = x => { for (let i = 1; i < q.xs.length; i++) if (x <= q.xs[i]) return q.vs[i-1] + (q.vs[i] - q.vs[i-1]) * (x - q.xs[i-1]) / (q.xs[i] - q.xs[i-1]); return q.vs[q.vs.length - 1]; };
+  return { doc:{ qn, ys:echt.map((v, i) => { const t = i / (N - 1); return i ? Math.round(Math.max(q.ymin, Math.min(q.ymax, waarde(sampleX(q, i)) + R * (scheef * t + .03 * t * Math.sin(golf + t * 9)))) * 1000) / 1000 : v; }) } };
+};
 // ---------- formatting ----------
 function fmt(q, v, short){
   const a = Math.abs(v);

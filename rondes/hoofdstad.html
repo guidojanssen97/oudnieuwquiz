@@ -418,6 +418,13 @@ function renderTV(){
   $("tvMap").innerHTML = m.inner;
 }
 
+// antwoord van een nepspeler (nepspelers.js)
+window.NEP = (id, qn) => {
+  const c = byId[S.qid]; if (!c || S.qn !== qn) return;
+  const mis = () => (Math.random() - .5) * (Math.random() < .35 ? .75 : .22);
+  const g = Math.random() < .7 ? c.n : C[Math.random() * C.length | 0].n;
+  return { doc:{ qn, land:g, landOk:landMatch(c, g), x:Math.round(c.cx + mis() * c.vw), y:Math.round(c.cy + mis() * c.vh) } };
+};
 // ---------- Team phone ----------
 let myId = null, pin = null, sentFor = null, pickColor = null, landStep = false;
 function myTeams(){ return store.get(QDB.key("teams")) || []; }

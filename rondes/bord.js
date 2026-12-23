@@ -490,7 +490,7 @@ async function land(t){
 // ---------- minigames op de tv ----------
 let spel=null; // {invoer, stop} van de minigame die nu op de tv is
 const grootRoep=(txt,cls="",kl="")=>{const e=$("roep");e.innerHTML=txt===""?"":`<b class="${cls}" ${kl?`style="color:${kl}"`:""}>${esc(String(txt))}</b>`};
-const ploeg=teams=>teams.map(t=>({id:t.id,fig:t.fig,c:t.c,name:t.name,leden:leden(t).map(m=>({id:m,name:players[m].name}))}));
+const ploeg=teams=>teams.map(t=>({id:t.id,fig:t.fig,c:t.c,name:t.name,leden:leden(t).map(m=>({id:m,name:players[m].name,bot:players[m].nep?1:0}))}));
 // het beeld sluit, het spel wordt achter het gordijn gebouwd en voorbereid, en pas dan gaat het open: zo hapert er niets in beeld
 let rij=Promise.resolve();const even=ms=>new Promise(ok=>setTimeout(ok,ms));
 // een paar echte beelden tekenen achter het gordijn: dan staan ook plaatjes en schaduwen klaar

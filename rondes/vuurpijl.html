@@ -225,6 +225,14 @@ function renderRegie(){
   $("lijst").innerHTML = tl.map(t => `<div class="rrow"><i class="dot" style="background:${t.color}"></i><b>${esc(t.name)}</b><b>${vorige(t.id) + (f === "boem" ? winst(t.id) : 0)}</b>${f === "idle" ? "" : `<span class="a">${sprong(t.id) !== null && (f !== "boem" || opTijd(t.id)) ? `gesprongen bij ${pnt(puntenOp(sprong(t.id)))}` : f === "boem" ? "mee ontploft" : "zit er nog in"}</span>`}</div>`).join("") || `<p class="mute">Er zijn nog geen teams. Die komen vanzelf als er spelers zijn aangemeld.</p>`;
 }
 
+// antwoord van een nepspeler (nepspelers.js)
+window.NEP = async (id, qn) => {
+  if (S.qn !== qn) return;
+  const ms = LONT + rnd(1.2, TOP * .85) * STAP, wacht = ms - tijd();
+  if (wacht < -500) return null; // te laat ingestapt
+  await new Promise(ok => setTimeout(ok, Math.max(0, wacht)));
+  return S.qn === qn && fase() === "vlucht" ? { doc:{ qn, ms:Math.max(ms, tijd()) } } : null;
+};
 // ---------- telefoon ----------
 let ik = null; try { ik = JSON.parse(localStorage.getItem(QDB.key("current"))); } catch {}
 let telKey = "";

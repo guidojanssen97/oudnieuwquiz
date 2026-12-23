@@ -295,6 +295,8 @@ function renderTV(){
   $("teams").innerHTML = rows.map(({t,st}) => `<div class="trow"><i style="background:${t.color}"></i><span>${esc(t.name)}</span>${st}<b>${tot[t.id] || 0}</b></div>`).join("") || `<p class="mute">Nog geen teams.</p>`;
 }
 
+// antwoord van een nepspeler (nepspelers.js)
+window.NEP = (id, qn) => S.qn !== qn ? undefined : { doc:{ qn, g:clampG(truth(Q[S.qi]) * Math.exp((Math.random() - .5) * (Math.random() < .4 ? .35 : 1.3))) } };
 // ---------- telefoon ----------
 let myId = null, g = 1, gFor = null;
 function initTeam(){

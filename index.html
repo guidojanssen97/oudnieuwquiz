@@ -212,6 +212,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <script src="qdb.js?v=3"></script>
 <script src="lib/qrcode.min.js"></script>
 <script src="rounds.js?v=15"></script>
+<script src="nepspelers.js?v=1"></script>
 <script src="feest.js?v=6"></script>
 <script>
 {
@@ -244,7 +245,7 @@ if (!room){
   $("bCode").onclick = byCode;
   $("codeIn").addEventListener("keydown", e => { if (e.key === "Enter") byCode(); });
 } else {
-  store.set("quiz-last", { room, b: QDB.broker });
+  if (self === top) store.set("quiz-last", { room, b: QDB.broker }); // binnen de testpagina niet onthouden
   boot();
 }
 
@@ -285,6 +286,16 @@ function boot(){
     if (AUTO.includes(id)) db.doc(id + "/game/scores").onSnapshot(s => { scores[id] = s.exists ? s.data() : null; changed(); });
   }
   QDB.onStatus(st => { status = st; drawStatus(); });
+  if (view === "tv"){
+    NEPSPELERS.start({ db, frame:$("frame"), stand:() => ({ S, players, vast, rteams }) });
+    // ?nep=3: een lege quiz begint met drie nepspelers en het spelbord aan
+    const nep = Math.min(8, qs.get("nep") | 0);
+    if (nep) QDB.ready().then(async () => {
+      if ((await db.doc("quiz/setup").get()).exists) return;
+      await db.doc("quiz/setup").set({ ...setup, bord:true, off:["letter", "puzzel"] });
+      await NEPSPELERS.erbij(db, players, nep);
+    }).catch(e => toast("Lukt niet: " + e.message));
+  }
 
   function toast(m){ const t = $("toast"); t.textContent = m; t.classList.remove("hide"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("hide"), 3500); }
 
@@ -487,7 +498,7 @@ function boot(){
           <label>Indeling <select data-cfg="how" data-r="${id}"><option value="random"${cfg.how === "random" ? " selected" : ""}>willekeurig</option><option value="punten"${cfg.how === "punten" ? " selected" : ""}>eerlijk op de stand</option></select></label>
           <button class="sm" data-a="form" data-r="${id}">${tl.length ? "Opnieuw indelen" : "Nu indelen"}</button>
           <div class="mute" style="font-size:13px;flex-basis:100%">${tl.length ? tl.map(t => esc(t.name) + (t.name.startsWith("Team ") ? " (" + t.members.map(m => esc(players[m]?.name || "?")).join(", ") + ")" : "")).join(" · ") : "Nog niet ingedeeld. Dat gebeurt vanzelf bij de intro of de start."}</div></div>` : ""}</li>`; }).join("")}</ol></div>
-      <div><h3>Spelers (${pl.length})</h3><div class="tl">${pl.map(t => `<div class="t"><i style="background:${t.color}"></i><span>${esc(t.name)}</span><b>${st.find(x => x.id === t.id)?.total ?? 0}</b><button class="sm" data-a="delplayer" data-t="${esc(t.id)}">Verwijder</button></div>`).join("") || `<span class="mute">Nog niemand. Telefoons scannen de QR-code op het welkomstscherm.</span>`}</div></div>
+      <div><h3>Spelers (${pl.length})</h3><div class="tl">${pl.map(t => `<div class="t"><i style="background:${t.color}"></i><span>${esc(t.name)}</span><b>${st.find(x => x.id === t.id)?.total ?? 0}</b><button class="sm" data-a="delplayer" data-t="${esc(t.id)}">Verwijder</button></div>`).join("") || `<span class="mute">Nog niemand. Telefoons scannen de QR-code op het welkomstscherm.</span>`}</div><div class="btns" style="margin-top:8px"><button class="sm" data-a="nep">Nepspeler erbij</button></div></div>
       <div><h3>Punten invullen</h3><p class="mute" style="margin:0 0 6px;font-size:14px">De telefoonrondes, Net niet, de letterronde en de puzzelronde tellen zelf. Bij de puzzelronde klik je in de bediening aan wie een verband raadde of fout antwoordde; hier kun je per team nog punten bijtellen. Bonuspunten per speler vul je hier ook in.</p>
         ${puzTeams.length ? `<table class="man"><tr><th>Puzzelronde</th><th>Punten</th></tr>${puzTeams.map(t => `<tr><td>${esc(t.name)}<div class="mute" style="font-size:12px">${t.members.map(m => esc(players[m]?.name || "?")).join(", ")}</div></td><td><input type="number" inputmode="numeric" data-m="puzzel" data-t="${esc(t.id)}" value="${esc(manual.puzzel?.[t.id] ?? "")}" aria-label="Puzzelronde ${esc(t.name)}"></td></tr>`).join("")}</table>` : `<p class="mute" style="font-size:14px">De puzzelteams verschijnen hier zodra die ronde is ingedeeld.</p>`}
         <details style="margin-top:8px"><summary>Bonus of correctie per speler</summary><table class="man">${pl.map(t => `<tr><td>${esc(t.name)}</td><td><input type="number" inputmode="numeric" data-m="bonus" data-t="${esc(t.id)}" value="${esc(manual.bonus?.[t.id] ?? "")}" aria-label="Bonus ${esc(t.name)}"></td></tr>`).join("")}</table></details></div>
@@ -526,6 +537,7 @@ function boot(){
     }
     else if (a === "up"){ const o = order(), i = o.indexOf(r); if (i > 0){ [o[i-1], o[i]] = [o[i], o[i-1]]; db.doc("quiz/setup").set({ ...setup, order:o }); } }
     else if (a === "off"){ const off = new Set(setup.off || []); off.has(r) ? off.delete(r) : off.add(r); db.doc("quiz/setup").set({ ...setup, off:[...off] }); }
+    else if (a === "nep") NEPSPELERS.erbij(db, players).catch(e => toast("Lukt niet: " + e.message));
     else if (a === "delplayer"){ if (armed(b)) db.doc("players/" + b.dataset.t).delete(); }
     else if (a === "wipe"){ if (armed(b)) wipe(); }
     else if (a === "copy") navigator.clipboard?.writeText(QDB.phoneUrl()).then(() => toast("Gekopieerd"), () => toast("Kopiëren lukt niet, selecteer de link"));
@@ -581,6 +593,7 @@ function boot(){
   function changed(){
     if (view === "tv"){ drawTV(); drawPanel($("menuPanel")); }
     else drawRegie();
+    NEPSPELERS.gewijzigd();
     fillLate();
   }
   changed();

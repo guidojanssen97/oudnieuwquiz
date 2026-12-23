@@ -328,6 +328,28 @@ function totals(){
   for (const r of Object.values(scores.rounds || {})) for (const [t,v] of Object.entries(r.pts || {})) if (t in tot) tot[t] += (+v || 0);
   return tot;
 }
+// antwoord van een nepspeler (nepspelers.js)
+window.NEP = (id, qn) => {
+  if (S.qn !== qn) return;
+  const tekent = id === S.a || id === S.b;
+  if (S.phase === "vote") return tekent ? null : { col:"votes", doc:{ qn, v:Math.random() < .5 ? "a" : "b" } };
+  if (!tekent) return null;
+  const tril = n => Math.round(n + (Math.random() - .5) * 26), lijnen = [];
+  const pad = document.querySelector("#nepPad") || document.body.appendChild(Object.assign(document.createElementNS("http://www.w3.org/2000/svg", "svg"), { id:"nepPad" }));
+  pad.style.cssText = "position:absolute;width:0;height:0"; pad.innerHTML = "";
+  const c = S.topic?.k?.startsWith("c:") && byId[S.topic.k.slice(2)];
+  if (c){ // omtrek van het land, uit de losse pols
+    const k = 800 / Math.max(c.vw, c.vh);
+    for (const d of c.d.match(/M[^M]+/g).sort((a,b) => b.length - a.length).slice(0, 3)){
+      const p = document.createElementNS(pad.namespaceURI, "path"); p.setAttribute("d", d); pad.append(p);
+      const l = p.getTotalLength(), n = Math.max(6, Math.min(60, l * k / 45 | 0)), o = [];
+      for (let i = 0; i <= n; i++){ const q = p.getPointAtLength(l * i / n); o.push(tril(100 + q.x * k), tril(100 + q.y * k)); }
+      lijnen.push(o);
+    }
+  } else if (S.topic?.k?.startsWith("f:")) lijnen.push([120,250,880,250,880,750,120,750,120,250], [120,415,880,415], [120,585,880,585]);
+  else lijnen.push([300,850,300,480,500,260,700,480,700,850,300,850], [450,850,450,650,550,650,550,850], [300,480,700,480]);
+  return { col:"drawings", doc:{ qn, s:JSON.stringify(lijnen.map(p => ({ c:0, w:12, p:c ? p : p.map(tril) }))) } };
+};
 const tname = t => teams[t]?.name ?? "?";
 
 // ---------- boot ----------

@@ -540,6 +540,20 @@ async function joinTeam(){
   const list = myTeams(); list.push(id); store.set(QDB.key("teams"), list); store.set(QDB.key("current"), id);
   myId = id; $("tName").value = ""; renderTeam();
 }
+// antwoord van een nepspeler (nepspelers.js)
+window.NEP = (id, qn) => {
+  if (!M || S.qn !== qn) return;
+  const doel = Math.random() * 9; let b = null;
+  for (let i = 0; i < 80; i++){
+    const h = Math.random() * Math.PI, l = M.vw * (S.variant === "circle" ? .08 + Math.random() * .4 : .42), x = M.vw * (.3 + Math.random() * .4), y = M.vh * (.35 + Math.random() * .4);
+    const p = { ax:r1(x - Math.cos(h) * l), ay:r1(y - Math.sin(h) * l), bx:r1(x + Math.cos(h) * l), by:r1(y + Math.sin(h) * l) };
+    if (S.variant === "circle"){ p.ax = r1(x); p.ay = r1(y); }
+    const v = shapeOf(S.variant, p); if (!v) continue;
+    const s = split(v), d = Math.abs(Math.abs(s.a / (s.a + s.b) * 100 - goal()) - doel);
+    if (!b || d < b.d) b = { d, p };
+  }
+  return b ? { doc:{ qn, ...b.p } } : null;
+};
 const r1 = v => Math.round(v*10)/10;
 const sameLine = (a, l) => a && l && ["ax","ay","bx","by"].every(k => (a[k] ?? null) === (l[k] ?? null));
 async function sendLine(){

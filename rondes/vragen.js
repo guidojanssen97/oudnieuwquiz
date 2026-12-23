@@ -264,6 +264,27 @@ function renderRegie(){
   }).join("") || `<p class="mute">Nog geen teams. Die komen vanzelf als de ronde begint.</p>`;
 }
 
+// antwoord van een nepspeler (nepspelers.js)
+window.NEP = (id, qn) => {
+  const q = Q[S.qi]; if (!q || S.qn !== qn) return;
+  const r = Math.random, raak = r() < .55, los = () => r() * (q.opties?.length || 1) | 0, geen = ["Geen idee","Iets met een K","Abba","Oliebol"][r() * 4 | 0];
+  const MAAT = { milliliter:[150,450], centimeter:[80,600], woorden:[150,380], meter:[10,35], seconden:[25,80] }[q.eenheid] || [10,90];
+  const rond = n => n > 100 ? Math.round(n) : Math.round(n * 10) / 10;
+  const a = {
+    leugen:() => ({ k:raak ? q.leugen : los(), d:r() < .35 }),
+    keuze:() => ({ k:raak ? q.goed : los() }),
+    kudde:() => ({ k:los() }),
+    open:() => ({ x:raak ? q.ok[0] : geen }),
+    inzet(){ const v = q.opties.map(() => 0), weet = r() * .6; for (let i = 0; i < 10; i++) v[r() < weet ? q.goed : los()]++; return { v }; },
+    volgorde(){ const o = q.items.map((_,i) => i); for (let i = r() * 7 | 0; i > 0; i--){ const j = r() * (o.length - 1) | 0; [o[j], o[j+1]] = [o[j+1], o[j]]; } return { o }; },
+    // elke hint een kans om te gokken, bij de laatste altijd
+    gok:() => (S.step | 0) < 4 && r() > .3 ? null : { x:r() < .3 + .15 * (S.step | 0) ? q.ok[0] : geen, step:S.step | 0 },
+    marge(){ const m = q.goed * (.75 + r() * .5), w = q.goed * (.1 + r() * .4); return { lo:rond(Math.max(0, m - w / 2)), hi:rond(m + w / 2) }; },
+    meten:() => ({ n:Math.round(MAAT[0] + r() * (MAAT[1] - MAAT[0])) })
+  }[R.type]();
+  if (!a || (type.eenmalig && answers[id]?.qn === qn)) return null;
+  return { doc:{ qn, a } };
+};
 // ---------- telefoon ----------
 const myId = store.get(QDB.key("current"));
 let a = null, telKey = "", gestuurd = false;
