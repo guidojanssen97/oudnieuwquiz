@@ -67,6 +67,8 @@ code{overflow-wrap:anywhere}
 .nowbox{background:var(--bg3);border-radius:14px;padding:12px 14px;display:grid;gap:4px}
 .nowbox .lbl{font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
 .nowbox b{font-size:18px}
+.knop{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--gold);color:#1a0d12;font-weight:700;text-decoration:none}
+#regieQr{background:#fff;padding:12px;border-radius:12px;width:max-content;margin-top:8px}
 .flow{font-size:13px;color:var(--mute);margin:0}
 .intro ul{margin:0;padding-left:1.1em;font-size:clamp(20px,2.2vw,38px);line-height:1.35;max-width:60ch}
 .intro .tag{align-self:flex-start;padding:8px 20px;border-radius:999px;background:var(--sky);color:var(--bg2);font-weight:800;font-size:clamp(16px,1.6vw,28px)}
@@ -131,7 +133,7 @@ code{overflow-wrap:anywhere}
 /* menu en regie */
 #menuBtn{position:fixed;top:8px;right:8px;z-index:20;opacity:.15;transition:opacity .2s;background:var(--bg2);min-height:36px;padding:0 14px;font-size:14px}
 #tv.moved #menuBtn,#menuBtn:hover,#menuBtn:focus-visible{opacity:.95}
-#menu{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);z-index:30;background:var(--bg2);border-left:1px solid var(--line);overflow:auto;padding:18px 20px 40px;box-shadow:-20px 0 60px rgba(0,0,0,.4)}
+#menu{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);z-index:70;background:var(--bg2);border-left:1px solid var(--line);overflow:auto;padding:18px 20px 40px;box-shadow:-20px 0 60px rgba(0,0,0,.4)}
 /* regie: twee kolommen die elk zelf scrollen, zodat de rondes altijd in beeld blijven */
 #regie{max-width:1400px;margin:0 auto;padding:28px 16px 12px;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
 #regie .cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:20px}
@@ -187,7 +189,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
         <select id="brokerSel"></select>
       </details>
     </div>
-    <p class="mute" style="margin:0">Tip: druk op F11 voor volledig scherm. Beweeg de muis om het menu rechtsboven te zien.</p>
+    <p class="mute" style="margin:0">Tip: druk op F11 voor volledig scherm. De regie open je in het menu rechtsboven (beweeg de muis), in een eigen venster of op een ander apparaat.</p>
   </div>
 </div>
 
@@ -211,9 +213,9 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <script src="lib/mqtt.min.js"></script>
 <script src="qdb.js?v=3"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="rounds.js?v=15"></script>
+<script src="rounds.js?v=16"></script>
 <script src="nepspelers.js?v=1"></script>
-<script src="feest.js?v=6"></script>
+<script src="feest.js?v=7"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -413,7 +415,7 @@ function boot(){
   function drawTV(){
     const inRound = S.screen === "ronde" && ROUNDS[S.r];
     const opBord = S.screen === "bord" && ROUNDS[S.r];
-    window.FEEST?.scene(inRound ? "ronde" : S.screen);
+    window.FEEST?.scene(inRound ? "ronde" : S.screen, S.r);
     if (opBord){
       if (frameFor !== "bord:" + S.r){ frameFor = "bord:" + S.r; $("frame").src = "rondes/bord.html" + QDB.qsFor() + "&na=" + S.r + "#tv"; }
       $("frame").classList.remove("hide"); $("screen").classList.add("hide");
@@ -473,6 +475,7 @@ function boot(){
 
   // ---------- regie-paneel (in het menu op de tv, of los op ?v=regie) ----------
   const openRound = new Set();
+  let regieQr = false;
   function drawPanel(el){
     if (!el || (el.id === "menuPanel" && $("menu").classList.contains("hide"))) return;
     if (el.contains(document.activeElement) && document.activeElement.matches("input,select")) return; // niet storen tijdens invullen
@@ -485,7 +488,9 @@ function boot(){
         <div class="btns" style="margin-top:6px"><button class="pri" data-a="next" ${nextLabel() ? "" : "disabled"}>Volgende: ${esc(nextLabel() || "klaar")} →</button></div>
         <p class="flow">De rode knop zet de quiz één stap verder: uitleg → ronde → einde ronde${bordAan() ? " → spelbord" : " → tussenstand"} → volgende ronde. De vragen van een ronde start je rechts, in de bediening van die ronde.</p></div>
       <div class="btns"><button class="sm" data-a="welkom">Welkom + QR</button><button class="sm" data-a="stand">Tussenstand</button><button class="sm" data-a="eind">Eindstand</button>${bordAan() && ROUNDS[S.r] ? `<button class="sm" data-a="bord">Spelbord</button>` : ""}
-        ${view === "regie" ? "" : `<a class="sm" href="${esc(regieUrl)}" target="_blank" rel="noopener" style="align-self:center">Regie in apart venster</a>`}</div>
+        </div>
+      ${view === "regie" ? "" : `<div class="nowbox"><b>Regie op een ander scherm</b><p class="flow">Staat de tv als tweede scherm aan deze laptop? Open de regie in een eigen venster en houd dat op de laptop. Of scan de code met een tablet of telefoon. Laat dit niet aan de teams zien, want in de regie staan de antwoorden.</p>
+        <div class="btns" style="align-items:center"><a class="knop" href="${esc(regieUrl)}" target="_blank" rel="noopener" data-a="regievenster">Open regie in eigen venster</a><button class="sm" data-a="regieqr">Toon code voor een ander apparaat</button></div><div id="regieQr" class="hide"></div></div>`}
       <div class="nowbox"><b>Spelbord met vaste teams</b><p class="flow">${bordAan() ? "Iedereen houdt de hele avond hetzelfde team, in de rondes en op het bord. De uitslag van een ronde wordt oliebollen. Wie om middernacht de meeste vuurpijlen heeft, wint de avond." : "Zet dit aan om de quiz als bordspel te spelen: vaste teams, en na de rondes lopen, winkelen en minigames."}</p>
         <div class="btns"><button class="sm" data-a="bordaan" aria-pressed="${bordAan()}">${bordAan() ? "Staat aan, zet uit" : "Staat uit, zet aan"}</button>${bordAan() ? `<select data-bord="elke" aria-label="Hoe vaak het bord" style="min-height:36px;font-size:14px">${[1,2,3].map(n => `<option value="${n}"${n === (setup.bordElke || 1) ? " selected" : ""}>${n === 1 ? "bord na elke ronde" : "bord na elke " + n + " rondes"}</option>`).join("")}</select>` : ""}</div>
         ${bordAan() && pl.length ? `<div class="btns" style="margin-top:6px"><select id="${el.id}Vast" aria-label="Aantal vaste teams" style="min-height:36px;font-size:14px">${[1,2,3,4,5,6].filter(n => n <= pl.length).map(n => `<option value="${n}"${n === (vast.length || QUIZ.vastAantal(pl.length)) ? " selected" : ""}>${n} ${n === 1 ? "team" : "teams"}</option>`).join("")}</select><button class="sm" data-a="vast">${vast.length ? "Teams opnieuw maken" : "Teams maken"}</button></div>
@@ -506,6 +511,7 @@ function boot(){
         <p style="margin:8px 0">Link voor telefoons: <code>${esc(QDB.phoneUrl())}</code> <button class="sm" data-a="copy">Kopieer</button></p>
         <p class="mute" style="font-size:14px">Server: ${esc(QDB.brokers[QDB.broker].name)}. Deze laptop houdt een kopie van de stand bij, voor als de server die kwijtraakt.</p>
         <div class="btns"><button class="sm" data-a="wipe">Alles wissen (spelers, teams, antwoorden, punten)</button><a class="sm" href="${esc(location.pathname)}">Andere quiz openen</a></div></details>`;
+    if (regieQr && $("regieQr")){ $("regieQr").classList.remove("hide"); try { new QRCode($("regieQr"), { text:regieUrl, width:200, height:200, correctLevel:QRCode.CorrectLevel.M }); } catch {} }
     drawStatus();
   }
   function drawStatus(){
@@ -524,7 +530,9 @@ function boot(){
   function panelClick(e){
     const b = e.target.closest("[data-a]"); if (!b) return;
     const a = b.dataset.a, r = b.dataset.r;
-    if (a === "next") nextStep();
+    if (a === "regievenster"){ if (open(b.href, "quizregie", "popup,width=1200,height=850")){ e.preventDefault(); $("menu").classList.add("hide"); } }
+    else if (a === "regieqr"){ regieQr = !regieQr; drawPanel($("menuPanel")); }
+    else if (a === "next") nextStep();
     else if (a === "bordaan") db.doc("quiz/setup").set({ ...setup, bord:!bordAan() });
     else if (a === "vast"){ if (vast.length && !armed(b)) return; const n = +$(b.closest(".panel").id + "Vast")?.value || 0; zetVast(QUIZ.maakVast(players, n, QUIZ.totalsMap(standings()))).then(() => S.r && formTeams(S.r)).then(() => toast("De vaste teams zijn gemaakt"), e => toast("Lukt niet: " + e.message)); }
     else if (a === "welkom" || a === "stand" || a === "eind" || a === "bord") setState({ screen:a });
