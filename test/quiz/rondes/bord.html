@@ -165,7 +165,7 @@ body.spel #card{inset:auto 22cqw 2.4cqw;padding:1.6cqw 2.4cqw;gap:1cqw}body.spel
 #card:has(.krant){background:none}
 /* kaart aan de zijkant, zodat de berg in beeld blijft */
 #card.zij{inset:auto auto 2.4cqw 2cqw;width:47cqw;max-height:50cqw;padding:2cqw 2.4cqw;gap:1.2cqw;font-size:1.75cqw}#card.zij h2{font-size:2.9cqw}#card.zij .titel{font-size:4.5cqw;line-height:1;color:var(--gold)}
-body:has(#card.zij:not([hidden])) :is(#hud,#rail,#turn){display:none}#card.zij .rk small{font-size:1.35cqw}#card.zij .rk div{font-size:1.9cqw;gap:.8cqw;padding:.4cqw 1cqw}#card.zij .rk canvas{width:3.8cqw;height:3.8cqw}#card.zij .kies{--k:2!important}#card.zij .kies div{font-size:1.55cqw}#card.zij .rk span{line-height:1.1}#card.zij .rk span small{display:block}
+body:has(#card.zij:not([hidden])) :is(#hud,#rail,#turn){display:none}#card.zij .rk small{font-size:1.35cqw}#card.zij .rk div{font-size:1.9cqw;gap:.8cqw;padding:.4cqw 1cqw}#card.zij .rk canvas{width:3.8cqw;height:3.8cqw}#card.zij .kies{--k:2!important}#card.zij .kies div{font-size:1.55cqw}#card.zij .rk span{line-height:1.1}#card.zij .rk span small{display:block}.rk span{min-width:0}#card.zij .rk.gelijk span small{display:inline-block;white-space:nowrap}
 #tv::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 58%,rgba(8,12,48,.38))}#tv>:not(#cv){z-index:1}#tv #wis{z-index:4}#tv #roep{z-index:3}
 /* laadscherm en foutmelding op de tv */
 #laad{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:2vw;text-align:center;padding:6vw;background:linear-gradient(#2b3f86,#8a6fc0);font-size:2vw}#laad h2{font-size:5vw;color:var(--gold)}#laad p{font-weight:600;max-width:62vw}
@@ -184,7 +184,7 @@ body:has(#card.zij:not([hidden])) :is(#hud,#rail,#turn){display:none}#card.zij .
 <script>
 // laadt de onderdelen na elkaar; op de tv ook de 3D. Lukt iets niet, dan staat er op de tv wat er mis is.
 {
-const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=5","berg.js?v=8"]:[]),"spelen.js?v=9",...(tv?["samen.js?v=5"]:[]),"bord.js?v=19"];
+const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=5","berg.js?v=9"]:[]),"spelen.js?v=9",...(tv?["samen.js?v=5"]:[]),"bord.js?v=20"];
 el.hidden=!tv;let mis=false;
 const meld=(kop,uitleg,klein="")=>{if(!tv)return;mis=true;el.hidden=false;el.className="mis";el.replaceChildren(...[["h2",kop],["p",uitleg],["small",klein]].map(([t,x])=>Object.assign(document.createElement(t),{textContent:x})))};
 window.LAAD={meld,stap(t){if(!mis)el.querySelector("p").textContent=t},klaar(){if(!mis)el.hidden=true}};
