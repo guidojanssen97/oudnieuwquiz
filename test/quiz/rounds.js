@@ -39,11 +39,11 @@ const okColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff";
 
 function order(setup){ const o = (setup?.order || []).filter(id => ROUNDS[id]); for (const id of DEFAULT_ORDER) if (!o.includes(id)) o.push(id); return o; }
 function active(setup){ return order(setup).filter(id => !(setup?.off || []).includes(id)); }
-// Gespeelde rondes, in de volgorde waarin ze echt gespeeld zijn (state.done). Een quiz van voor deze lijst: alles tot en met de huidige ronde.
+// Gespeelde rondes, in de volgorde waarin ze echt gespeeld zijn (state.done). Een quiz van voor deze lijst: alleen de huidige ronde is zeker.
 function gespeeld(setup, S){
   if (Array.isArray(S?.done)) return S.done.filter(id => ROUNDS[id]);
-  const r = S?.los ? S.los.r : S?.r, scherm = S?.los ? S.los.s : S?.screen, a = active(setup), i = a.indexOf(r);
-  return i < 0 ? [] : a.slice(0, scherm === "intro" ? i : i + 1);
+  const r = S?.los ? S.los.r : S?.r, scherm = S?.los ? S.los.s : S?.screen;
+  return !r || scherm === "intro" || !active(setup).includes(r) ? [] : [r];
 }
 // wat nog komt: de rondes die meedoen en nog niet gespeeld zijn
 function komend(setup, S){ const g = gespeeld(setup, S); return active(setup).filter(id => !g.includes(id)); }
