@@ -160,6 +160,7 @@ code{overflow-wrap:anywhere}
 .rl{display:grid;gap:6px;margin:0;padding:0;list-style:none}
 .rondes{display:grid;gap:8px}.rondes h3{margin:0}.rondes .ph{justify-content:space-between;margin-top:8px}
 .rl .greep{align-self:stretch;display:grid;place-items:center;font-size:22px;color:var(--mute);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+button.slot[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1a0d12}
 .rl .vink{color:#6ee7a8;font-weight:800;text-align:center}
 .rl button.ic{padding:0;width:36px}
 .rl li[data-id]{grid-template-columns:28px 1.6em minmax(0,1fr);row-gap:4px}.rl li[data-id] .b{grid-column:1/-1;justify-content:flex-start}.rl li[data-id] .b .duw{margin-left:auto}
@@ -269,10 +270,13 @@ function boot(){
   const order = () => QUIZ.order(setup);
   const active = () => QUIZ.active(setup);
   const bordAan = () => setup.bord !== false; // spelbord tussen de rondes, standaard aan
-  // komt het bord na deze ronde? altijd na de laatste, anders na elke zoveel gespeelde rondes
-  const bordNa = id => bordAan() && (!volgende(id) || roundNo(id) % Math.max(1, setup.bordElke | 0 || 1) === 0);
+  // komt het bord na deze ronde? altijd na de laatste (die wijst de quizmaster zelf aan), anders na elke zoveel gespeelde rondes
+  const bordNa = id => bordAan() && (S.slot === id || !volgende(id) || roundNo(id) % Math.max(1, setup.bordElke | 0 || 1) === 0);
   const gespeeld = () => QUIZ.gespeeld(setup, S), komend = () => QUIZ.komend(setup, S);
   const volgende = id => komend().find(x => x !== id); // de eerste ronde in de lijst die nog niet gespeeld is
+  // na de ronde die de quizmaster als laatste aanwijst, komt de eindstand
+  const isSlot = () => !!S.r && S.slot === S.r;
+  const hierna = () => S.screen === "welkom" ? volgende() : isSlot() ? undefined : volgende(S.screen === "stand" ? null : S.r);
   const roundNo = id => QUIZ.nummer(setup, S, id);
   const playerList = () => QUIZ.playerList(players);
   const standings = () => QUIZ.standings(players, setup, scores, manual, rteams);
@@ -367,7 +371,7 @@ function boot(){
 
   // volgende stap: welkom → intro → ronde → tussenstand → intro volgende … → eindstand
   function nextStep(){
-    const nx = volgende(S.screen === "welkom" || S.screen === "stand" ? null : S.r);
+    const nx = hierna();
     if (S.screen === "bord" && S.los) return setState({ screen:S.los.s, r:S.los.r });
     if (S.screen === "welkom") return setState(nx ? { screen:"intro", r:nx } : { screen:"stand" });
     if (S.screen === "intro") return setState({ screen:"ronde" });
@@ -387,7 +391,7 @@ function boot(){
     return "";
   }
   function nextLabel(){
-    const nx = volgende(S.screen === "welkom" || S.screen === "stand" ? null : S.r);
+    const nx = hierna();
     if (S.screen === "bord" && S.los) return "Terug naar " + ({ welkom:"het welkom", stand:"de tussenstand", eind:"de eindstand", klaar:"het einde van de ronde" }[S.los.s] || ROUNDS[S.los.r]?.name || "de quiz");
     if (S.screen === "welkom") return nx ? "Uitleg " + ROUNDS[nx].name : "Tussenstand";
     if (S.screen === "intro") return "Begin " + (ROUNDS[S.r]?.name || "ronde");
@@ -442,7 +446,7 @@ function boot(){
     }
     $("frame").classList.add("hide"); $("screen").classList.remove("hide");
     if (frameFor && S.r !== frameFor){ $("frame").src = "about:blank"; frameFor = null; }
-    const sig = S.screen + "|" + S.r + "|" + roundNo(S.r) + "|" + JSON.stringify(S.screen === "stand" || S.screen === "eind" || S.screen === "klaar" ? toonStand() : S.screen === "intro" ? [rteams[S.r], players, setup.teams?.[S.r]] : playerList());
+    const sig = S.screen + "|" + S.r + "|" + roundNo(S.r) + isSlot() + "|" + JSON.stringify(S.screen === "stand" || S.screen === "eind" || S.screen === "klaar" ? toonStand() : S.screen === "intro" ? [rteams[S.r], players, setup.teams?.[S.r]] : playerList());
     if (sig === lastScreenSig) return; lastScreenSig = sig;
     const sc = $("screen");
     if (S.screen === "welkom"){
@@ -453,7 +457,7 @@ function boot(){
       try { new QRCode($("qr"), { text:url, width:360, height:360, correctLevel:QRCode.CorrectLevel.M }); } catch {}
     } else if (S.screen === "intro" && ROUNDS[S.r]){
       const R = ROUNDS[S.r], cfg = QUIZ.teamCfg(setup, S.r);
-      sc.innerHTML = sparks() + `<div class="intro"><div class="nr">Ronde ${roundNo(S.r)}</div><h1>${esc(R.name)}</h1>
+      sc.innerHTML = sparks() + `<div class="intro"><div class="nr">${isSlot() ? "Laatste ronde" : "Ronde " + roundNo(S.r)}</div><h1>${esc(R.name)}</h1>
         <ul>${R.rules.map(r => `<li>${esc(r)}</li>`).join("")}</ul>
         <div class="tags"><span class="tag ${R.kind}">${KIND[R.kind]}</span><span class="tag size">${bordAan() ? "Jullie vaste teams" : esc(QUIZ.sizeLabel(cfg.size))}${!bordAan() && cfg.size !== 1 ? ", " + esc(QUIZ.howLabel(cfg.how)) : ""}</span></div>
         ${teamCards(S.r)}</div>`;
@@ -560,6 +564,7 @@ function boot(){
       <div class="ph"><span class="dot" id="${el.id}Dot"></span><span>Quizcode</span><span class="code">${esc(room)}</span><span class="mute" id="${el.id}St"></span></div>
       <div class="nowbox"><span class="lbl">Nu op de tv</span><b>${esc(nowLabel())}</b>
         <div class="btns" style="margin-top:6px"><button class="pri" data-a="next" ${nextLabel() ? "" : "disabled"}>Volgende: ${esc(nextLabel() || "klaar")} →</button></div>
+        ${ROUNDS[S.r] && !S.los && ["intro","ronde","klaar","bord","stand"].includes(S.screen) ? `<div class="btns"><button class="sm slot" data-a="slot" aria-pressed="${isSlot()}">${isSlot() ? "✓ Dit is de laatste ronde (klik om terug te draaien)" : "Dit is de laatste ronde"}</button></div>${isSlot() ? `<p class="flow">${bordAan() ? "Na deze ronde komt op het spelbord de middernachtfinale, en daarna de eindstand." : "Na deze ronde komt de eindstand."}</p>` : ""}` : ""}
         <p class="flow">De rode knop zet de quiz één stap verder: uitleg → ronde → einde ronde${bordAan() ? " → spelbord" : " → tussenstand"} → volgende ronde. De vragen van een ronde start je rechts, in de bediening van die ronde.</p></div>
       <div class="btns"><button class="sm" data-a="welkom">Welkom + QR</button><button class="sm" data-a="stand">Tussenstand</button><button class="sm" data-a="eind">Eindstand</button>${bordAan() && ROUNDS[S.r] ? `<button class="sm" data-a="bord">Spelbord</button>` : ""}${bordAan() && pl.length && active().length && S.screen !== "bord" ? `<button class="sm" data-a="mini" title="Speel tussendoor een minigame, daarna ga je terug naar waar je was">Losse minigame</button>` : ""}
         </div>
@@ -605,6 +610,7 @@ function boot(){
     else if (a === "welkom" || a === "stand" || a === "eind" || a === "bord") setState({ screen:a });
     else if (a === "mini") setState({ screen:"bord", r:S.r || active()[0], los:{ s:S.screen || "welkom", r:S.r || null } });
     else if (a === "intro" || a === "ronde") setState({ screen:a, r });
+    else if (a === "slot") setState({ slot:isSlot() ? null : S.r });
     else if (a === "cfg"){ openRound.has(r) ? openRound.delete(r) : openRound.add(r); changed(); }
     else if (a === "form"){
       const hasPts = Object.keys(scores[r]?.rounds || {}).length || Object.keys(manual[r] || {}).length;
