@@ -25,7 +25,7 @@
   const colL = new Map();          // collectiepad -> Set(cb)
   const statusL = new Set();
   let client = null, synced = false, status = "uit", syncWaiters = [];
-  let lastRetained = 0, startAt = 0;
+  let retained = 0; // aantal bewaarde berichten dat binnen is
 
   const clone = v => v == null ? v : JSON.parse(JSON.stringify(v));
   const parent = p => p.slice(0, Math.max(0, p.lastIndexOf("/")));
@@ -84,18 +84,19 @@
     });
     client.on("connect", () => {
       setStatus("verbonden");
-      startAt = lastRetained = Date.now();
       for (const k of oren.keys()) client.subscribe(LIVE + k + "/#", { qos: 0 });
       client.subscribe(BASE + "#", { qos: 1 }, err => {
         if (err) { setStatus("fout"); return; }
-        // wacht tot de bewaarde berichten binnen zijn: 400 ms stilte, max 3 s
+        // Wacht tot de bewaarde berichten binnen zijn: 6 stille tikken van 100 ms, of 20 als er nog niets kwam.
+        // Tikken in plaats van de klok: een druk scherm (3D laden) verwerkt tussen twee tikken eerst zijn berichten.
+        let stil = 0, tikken = 0, vorige = retained;
         const check = () => {
-          const now = Date.now();
           if (synced) return;
-          if ((now - lastRetained > 400 && now - startAt > 500) || now - startAt > 3000) { markSynced(); heal(); }
+          stil = retained === vorige ? stil + 1 : 0; vorige = retained;
+          if (stil >= (retained ? 6 : 20) || ++tikken > 60) { markSynced(); heal(); }
           else setTimeout(check, 100);
         };
-        setTimeout(check, 150);
+        setTimeout(check, 100);
       });
     });
     client.on("reconnect", () => setStatus("verbinden"));
@@ -110,7 +111,7 @@
       }
       if (!topic.startsWith(BASE)) return;
       const p = topic.slice(BASE.length);
-      if (pkt && pkt.retain) lastRetained = Date.now();
+      if (pkt && pkt.retain) retained++;
       if (!buf || !buf.length) { if (data.has(p)) { data.delete(p); touch(p); save(); } return; }
       let m; try { m = JSON.parse(new TextDecoder().decode(buf)); } catch { return; }
       if (!m || !("v" in m)) return;

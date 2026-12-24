@@ -163,7 +163,19 @@ function ruimte(dt){const D=1.6,l=G.ph==="eind"?[]:G.teams.filter(t=>t.a&&t.p&&t
   for(let r=0;r<5;r++)for(let i=0;i<q.length;i++)for(let j=i+1;j<q.length;j++){const a=q[i],b=q[j];if(Math.abs(a.y-b.y)>2.2)continue;let x=b.x-a.x,z=b.z-a.z,d=Math.hypot(x,z);if(d>=D)continue;if(d<.05){x=.3;z=-1;d=Math.hypot(x,z);b.x+=.02}const k=(D-Math.min(d,D))/d,va=a.t===G.active?0:b.t===G.active?1:.5;a.x-=x*k*va;a.z-=z*k*va;b.x+=x*k*(1-va);b.z+=z*k*(1-va)}
   for(const t of G.teams)if(t.p){const u=t.u||(t.u={x:0,z:0}),o=q.find(o=>o.t===t),e=W3.zacht(12,dt);u.x+=((o?o.x-t.p.x:0)-u.x)*e;u.z+=((o?o.z-t.p.z:0)-u.z)*e}}
 const kaal=t=>({id:t.id,fig:t.fig,name:t.name,c:t.c,members:t.members,at:t.at,ol:t.ol,vp:t.vp,gold:t.gold,tas:t.tas,stat:t.stat});
-function bewaar(){chk=JSON.parse(JSON.stringify({teams:G.teams.map(kaal),velden:G.velden,los:G.los,vallen:G.vallen,iglo:G.iglo,pot:G.pot,done:G.done,cur:G.cur,qi:G.qi,fast:G.fast,stil:G.stil,mstil:G.mstil,beurt:G.beurt,gerrit:G.gerrit,eis:G.eis,tol:G.tol,bal:G.bal,koop:G.koop,wil:G.wil,gehad:G.gehad,rust:G.rust,bonus:G.bonus,len:G.len,aan:G.aan}));return B("game/state").set(chk).catch(()=>{})}
+// elke stand gaat naar de quizserver en als kopie naar deze browser; n telt de standen, spel is het kenmerk van dit bordspel
+const KOPIE="bord-stand:"+QDB.room;let gewist=0;
+function stuurStand(){G.n=chk.n=(G.n||0)+1;try{localStorage.setItem(KOPIE,JSON.stringify({...chk,gewist}))}catch{}return B("game/state").set(chk).catch(()=>{})}
+// De stand ophalen. De server kan traag zijn of de stand kwijt zijn: nooit zomaar op nul beginnen als er al rondes gespeeld zijn.
+async function haalStand(){
+  const even=()=>new Promise(ok=>setTimeout(ok,250));let d=null,nieuw=false;B("game/state").onSnapshot(s=>{d=s.exists?s.data():null});db.doc("quiz/gewist").onSnapshot(s=>{gewist=s.exists?s.data().n:0});
+  try{nieuw=!!sessionStorage.getItem("bord-nieuw");sessionStorage.removeItem("bord-nieuw")}catch{}
+  for(let i=0;i<20&&!S.r;i++)await even();
+  const kopie=()=>{try{const k=JSON.parse(localStorage.getItem(KOPIE));return k?.len&&k.gewist===gewist&&Object.keys(k.done).some(id=>gespeeld().includes(id))?k:null}catch{return null}};
+  if(!nieuw)for(let i=0;!d?.len&&i<(kopie()?12:40)&&(kopie()||gespeeld().some(id=>id!==S.r));i++){if(i===4)LAAD.stap("De vorige stand wordt opgehaald");await even()}
+  const k=kopie();return k&&(!d?.len||k.spel===d.spel&&k.n>(d.n||0))?k:d;
+}
+function bewaar(){chk=JSON.parse(JSON.stringify({teams:G.teams.map(kaal),velden:G.velden,los:G.los,vallen:G.vallen,iglo:G.iglo,pot:G.pot,done:G.done,cur:G.cur,qi:G.qi,fast:G.fast,stil:G.stil,mstil:G.mstil,beurt:G.beurt,gerrit:G.gerrit,eis:G.eis,tol:G.tol,bal:G.bal,koop:G.koop,wil:G.wil,gehad:G.gehad,rust:G.rust,bonus:G.bonus,len:G.len,aan:G.aan,spel:G.spel,n:G.n}));return stuurStand()}
 const stand=()=>Object.fromEntries(G.teams.map(t=>[t.id,[t.ol,t.vp,t.tas]]));
 
 // geluid, gemaakt in de browser zelf
@@ -302,7 +314,7 @@ function koopVraag(t,k){
     .then(v=>{if(!l[v])return;betaal(SPUL[l[v]].p);geef(t,l[v]);geluid.winst();roep(t,SPUL[l[v]].n+"!")}))
    .finally(()=>{kas.delete(af);G.koop=G.koop.filter(x=>x!==k);
       // het team dat loopt wordt pas na zijn beurt bewaard; de koper zelf kan nu al vast
-      const u=t!==G.active&&chk?.teams.find(x=>x.id===t.id);if(u){Object.assign(u,{ol:t.ol,vp:t.vp,tas:[...t.tas]});chk={...chk,koop:G.koop};B("game/state").set(chk).catch(()=>{})}});
+      const u=t!==G.active&&chk?.teams.find(x=>x.id===t.id);if(u){Object.assign(u,{ol:t.ol,vp:t.vp,tas:[...t.tas]});chk={...chk,koop:G.koop};stuurStand()}});
   kas.add(af)}
 // voor de minigame moet iedereen zijn telefoon weer vrij hebben
 async function afrekenen(){if(!kas.size)return;const l=G.teams.filter(t=>eigen[t.id]);if(l.length){say("Nog even afrekenen",`${opsom(l)} ${l.length>1||FIGS.some(f=>f[1]===l[0].name)?"kiezen":"kiest"} nog op de telefoon.`);kijk("Nog even wachten","Een team is nog aan het winkelen.")}while(kas.size)await Promise.allSettled([...kas]);say()}
@@ -709,7 +721,7 @@ function fire(kl,groot,k=1){if(!O.vw){O.vw=W3.deeltjes(O.w.scene,5200);O.vw.mate
 let laatsteCmd="";
 function opdracht(c){
   if(!c||c.id===laatsteCmd)return;laatsteCmd=c.id;B("game/cmd").delete().catch(()=>{});
-  const pas=o=>{if(chk){chk={...chk,...o};B("game/state").set(chk).catch(()=>{})}};
+  const pas=o=>{if(chk){chk={...chk,...o};stuurStand()}};
   if(c.t==="tel"){const t=T_(c.team),k=c.wat==="vp"?"vp":"ol";if(!t)return;t[k]=Math.max(0,t[k]+c.n);if(chk){const u=chk.teams.find(x=>x.id===c.team);if(u)u[k]=Math.max(0,u[k]+c.n);pas({})}hud();if(prompt){prompt={...prompt,st:stand()};B("game/prompt").set(prompt).catch(()=>{})}}
   if(c.t==="tempo"){G.fast=!!c.v;pas({fast:G.fast})}
   if(c.t==="stil"){G.stil=!!c.v;pas({stil:G.stil})}
@@ -717,7 +729,7 @@ function opdracht(c){
   if(c.t==="stop"&&spel)spel.stop();
   // een losse minigame: meteen als het bord wacht, anders zodra het team aan de beurt klaar is
   if(c.t==="mini"){G.wil=c.v||null;pas({wil:G.wil});if(G.wil&&open&&["klaar","los"].includes(prompt?.kind))open.neem("regie","mini")}
-  if(c.t==="opnieuw")B("game/state").delete().then(()=>location.reload());
+  if(c.t==="opnieuw"){try{localStorage.removeItem(KOPIE);sessionStorage.setItem("bord-nieuw","1")}catch{}B("game/state").delete().then(()=>location.reload())}
 }
 // kreten en sneeuwballen vanaf de telefoons, voor de levendigheid
 const roepTijd={};
@@ -737,8 +749,8 @@ async function tv(){
   await new Promise(ok=>setTimeout(ok,50));
   while(h&&h.id!==mij&&performance.now()-gezien<6000){LAAD.stap("Het bord draait al op een ander scherm. Sluit dat scherm, dan gaat het hier verder.");await new Promise(ok=>setTimeout(ok,700))}
   say();const klop=()=>B("game/host").set({id:mij,n:Date.now()}).catch(()=>{});klop();setInterval(klop,3000);
-  const s=await B("game/state").get(),d=s.exists?s.data():null;
-  Object.assign(G,{done:{},cur:null,qi:R()*Q.length|0,beurt:0,gehad:[],bonus:false},d?.len?d:{});
+  const d=await haalStand();
+  Object.assign(G,{done:{},cur:null,qi:R()*Q.length|0,beurt:0,gehad:[],bonus:false,spel:R().toString(36).slice(2),n:0},d?.len?d:{});
   // hoe langer de avond, hoe langer de route naar de top
   if(!G.len){const n=Math.max(1,Math.ceil((rest()+1)/(+setup.bordElke||1)));G.len=clamp(Math.round(n*7.5),46,76)}
   O=BERG.maak({len:G.len,icoon:(c,t)=>field(c,128,128,t,122)});N=O.N;for(const [i,t] of Object.entries(G.velden))O.zetVeld(+i,t);
