@@ -77,9 +77,9 @@ function maak({len=36,icoon,kort=true}){
   const zetGlij=(f,lang)=>{let b=null;const m=Math.round(f*len);for(let i=Math.max(4,m-Math.ceil(len*.1));i<=Math.min(len-2,m+Math.ceil(len*.07));i++)for(let d=-3;d<=6;d++){const e=i-Math.max(3,lang+d);if(!vrij(i)||e<1||N[e].t==="glij")continue;const p=glijPad(i,e),mid=p.slice(4,-4);const dz=Math.abs(N[i].p.z-N[e].p.z),dx=Math.abs(N[i].p.x-N[e].p.x);let s=Math.abs(i-m)*.4+Math.abs(d)*.3+(dz<6||dz>11?40:0)+Math.max(0,dx-11)+Math.max(0,3-dx);
       for(const q of mid){if(N.some((n,j)=>j<=len&&GROOT[n.t]&&dichtbij(q,[naast(j,GROOT[n.t])],2.7)))s+=3;if(kortP.some((k,z)=>KORT[z].s!=="grot"&&dichtbij(q,k,2.9)))s+=4;if(grot.i>=0&&dichtbij(q,[grot.in,grot.uit],3.6))s+=4;if(banen.some(l=>dichtbij(q,l,2.6)))s+=4;if(dichtbij(q,S,2.3,1.5))s+=2}
       if(!b||s<b.s)b={s,i,e,p}}if(!b)return -1;Object.assign(N[b.i],{t:"glij",vast:1,doel:b.e});N[b.e].vast=1;banen.push(b.p);return b.i};
-  N[0].t="start";N[len].t="top";const kr=[.19,.5,.8].map(f=>zet(f,"kraam")).filter(i=>i>0);
+  N[0].t="start";N[len].t="top";const kr=[.13,.33,.52,.71,.88].map(f=>zet(f,"kraam")).filter(i=>i>0);
   const lift=zet(.24,"lift"),glij=zetGlij(.63,Math.round(len*.12)),glij2=len>30?zetGlij(.82,Math.round(len*.1)):-1;if(lift>0){const d=N[lift].doel=Math.min(len-1,lift+Math.max(3,Math.round(len*.13)));N[d].vast=1}
-  zet(.21,"bak");if(len>28)zet(.69,"bak");zet(.35,"winkel");if(len>34)zet(.64,"winkel");if(len>16)zet(.68,"lawine");if(len>20){zet(.1,"iglo");zet(.55,"iglo")}if(len>18){zet(.16,"wed");zet(.65,"wed")}zet(.47,"pot");if(len>22)for(const f of [.18,.57,.85])zet(f,"rad");if(len>26)for(const f of [.38,.67])zet(f,"carbid");if(len>18)for(const f of [.2,.74])zet(f,"samen");
+  zet(.21,"bak");if(len>28)zet(.69,"bak");zet(.07,"winkel");zet(.42,"winkel");zet(.77,"winkel");if(len>16)zet(.68,"lawine");if(len>20){zet(.1,"iglo");zet(.55,"iglo")}if(len>26){zet(.31,"iglo");zet(.73,"iglo")}if(len>18){zet(.16,"wed");zet(.65,"wed")}zet(.47,"pot");if(len>22)for(const f of [.18,.57,.85])zet(f,"rad");if(len>26)for(const f of [.38,.67])zet(f,"carbid");if(len>18)for(const f of [.2,.74])zet(f,"samen");
   const CYC=["ol","vraag","geluk","ol","kater","duel","ol","geluk","vraag","kater"];let ci=0;N.forEach((n,i)=>{if(!n.vast&&i&&i<len&&n.t==="ol")n.t=CYC[ci++%CYC.length]});
   // plekken waar meeuw Gerrit kan neerstrijken: gewone velden met ruimte voor zijn paal
   const gerritPlek=[];for(let i=4;i<len-1;i++)if(!N[i].vast&&goed(i,"meeuw")&&!(i-gerritPlek.at(-1)<3))gerritPlek.push(i);
@@ -125,7 +125,7 @@ function maak({len=36,icoon,kort=true}){
     const g=sr();if(g<.34)for(let j=0;j<3;j++){const l=.5+sr()*.9;b.add(kegel(.13,l,6),"#c9f1ff",x+(j-1)*.42,bi.y-.72-l/2,zz+br*.86,{rx:Math.PI})}else if(g<.44&&h>4)for(let j=0;j<4;j++)b.add(kegel(.2+sr()*.14,.9+sr()*.9,5),["#7fe6ff","#b89bff","#6fc6ff"][j%3],x+(j-1.5)*.35,ond+1+sr()*.3,zz+br*1.25,{rz:(1.5-j)*.3,rx:.25});else if(g<.6&&h>4){const hy=ond+h*.56;b.add(cil(.62,.62,.2,18),"#5b3a22",x,hy,zz+br*.93,{rx:Math.PI/2-.06});b.add(cil(.46,.46,.1,18),"#ffe08a",x,hy,zz+br*.93+.08,{rx:Math.PI/2-.06});lamp.push([x,hy,zz+br*.93])}
     x+=br*.85}}}
   // de berggrot: een echte gang de berg in, met een ronde steen ervoor die opzij rolt, en een slaperige beer
-  let beer=null;const deuren=[];if(grot.i>=0){const RK=["#6a73a3","#7d86b4","#5d6696"],r=1.55,GL=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false});
+  let beer=null;const deuren=[],eisT=W3.doek(256,256,()=>{});if(grot.i>=0){const RK=["#6a73a3","#7d86b4","#5d6696"],r=1.55,GL=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false});
     for(const q of [grot.in,grot.uit]){
       // het landschap op de plek van de gang weghalen
       {const g=land.geometry,A=["position","normal","color"].map(k=>Array.from(g.attributes[k].array)),P=A[0],ix=g.index.array,uit=[],Y=q.y+3.05,snij=(a,c)=>{const t=(Y-P[a*3+1])/(P[c*3+1]-P[a*3+1]);for(const l of A)for(let n=0;n<3;n++)l.push(mix(l[a*3+n],l[c*3+n],t));return P.length/3-1};
@@ -144,9 +144,9 @@ function maak({len=36,icoon,kort=true}){
       for(const s of [-1,1]){b.add(new T.DodecahedronGeometry(1.35),RK[1],q.x+s*3,q.y+.7,q.z-1,{ry:s,rx:.5});b.add(bol(1,16,10),"#f4f8ff",q.x+s*2.95,q.y+1.75,q.z-1.05,{sx:1.15,sy:.45,sz:1.1})}
       b.add(bol(1,20,12),"#f4f8ff",q.x,q.y+3.85,q.z-1.1,{sx:2.35,sy:.62,sz:1.75});for(let k=0;k<5;k++)b.add(kegel(.12,.5+k%2*.32,6),"#c9f1ff",q.x-.9+k*.45,q.y+2.55-(k%2)*.12+Math.abs(k-2)*-.12,q.z+.72,{rx:Math.PI});
       for(const s of [-1,1])for(let k=0;k<3;k++)b.add(kegel(.18,.75+k*.25,5),["#7fe6ff","#b89bff","#ff9be0"][k],q.x+s*(1.95+k*.3),q.y+3.05-k*.35,q.z+.6,{rz:-s*(.45+k*.3)});
-      // de steen: zes ogen, want met een zes gaat hij open
-      const st=new Bouw();st.add(cil(1.72,1.72,.5,28),"#8b93bd",0,0,0,{rx:Math.PI/2});st.add(cil(1.52,1.58,.12,28),"#a7aed3",0,0,.28,{rx:Math.PI/2});for(const x of [-.5,.5])for(const y of [-.68,0,.68])st.add(cil(.2,.2,.1,16),"#ffcf3f",x,y,.33,{rx:Math.PI/2});for(let k=0;k<7;k++)st.add(bol(.2,8,6),"#f4f8ff",Math.cos(.5+k*.36)*1.66,Math.sin(.5+k*.36)*1.66,.05,{sx:1.3,sz:1.5});
-      const steen=st.mesh();steen.position.set(q.x,q.y+1.66,q.z+1.02);sc.add(steen);
+      // de steen, met daarop wat een team moet gooien (o.zetEis)
+      const st=new Bouw();st.add(cil(1.72,1.72,.5,28),"#8b93bd",0,0,0,{rx:Math.PI/2});st.add(cil(1.52,1.58,.12,28),"#a7aed3",0,0,.28,{rx:Math.PI/2});for(let k=0;k<7;k++)st.add(bol(.2,8,6),"#f4f8ff",Math.cos(.5+k*.36)*1.66,Math.sin(.5+k*.36)*1.66,.05,{sx:1.3,sz:1.5});
+      const steen=st.mesh();steen.position.set(q.x,q.y+1.66,q.z+1.02);sc.add(steen);const bordje=new T.Mesh(new T.CircleGeometry(1.5,40),new T.MeshBasicMaterial({map:eisT,transparent:true,toneMapped:false}));bordje.position.z=.36;steen.add(bordje);
       const schijn=new T.Mesh(new T.PlaneGeometry(4.4,4.6),new T.MeshBasicMaterial({map:W3.gloed,color:"#ffcf7a",transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,fog:false}));schijn.rotation.x=-Math.PI/2;schijn.position.set(q.x,q.y+.42,q.z+1.7);sc.add(schijn);
       const diep=new T.Sprite(new T.SpriteMaterial({map:W3.gloed,color:"#ffb45e",transparent:true,opacity:.0,depthWrite:false,blending:T.AdditiveBlending,fog:false}));diep.scale.setScalar(4.4);diep.position.set(q.x+.9,q.y+1.3,q.z-4.2);sc.add(diep);
       deuren.push({q,steen,schijn,diep,doel:0,open:0,x0:q.x});for(const s of [-1,1])lamp.push([q.x+s*1.75,q.y+2.75,q.z+1.15])}
@@ -185,6 +185,8 @@ function maak({len=36,icoon,kort=true}){
   o.hup=i=>{N[i].hup=1};
   o.zetLos=(i,aan)=>{if(aan&&!los.has(i)){const q=new Bouw();q.add(bol(),"#8d5631",0,.5,0,{sx:.62,sy:.62,sz:.55});q.add(ring(.34,.09),"#ffcf3f",0,.98,0,{rx:Math.PI/2});for(const [x,z] of [[-.2,0],[.2,.05],[0,-.18],[0,.2]])P.oliebol(q,x,1.12,z,.5);const m=q.mesh();m.val=14;m.position.copy(N[i].p);m.y0=N[i].p.y;sc.add(m);los.set(i,m)}if(!aan&&los.has(i)){const m=los.get(i);sc.remove(m);m.geometry.dispose();los.delete(i)}};
   o.zetVal=(i,aan)=>{if(aan&&!val.has(i)){const q=new Bouw();q.add(cil(.2,.2,.75,12),"#e5344a",0,.42,0,{rz:.25});q.add(cil(.21,.21,.14,12),"#ffcf3f",0,.42,0,{rz:.25});q.add(cil(.03,.03,.3,5),"#efe2c4",-.13,.9,0,{rz:.25});const m=q.mesh();m.position.copy(N[i].p).add(V(1,.2,.7));sc.add(m);val.set(i,m)}if(!aan&&val.has(i)){sc.remove(val.get(i));val.delete(i)}};
+  // het getal op de steen voor de berggrot; geeft true als het veranderd is
+  let eis=0;o.zetEis=n=>{if(n===eis)return false;eis=n;eisT.teken((c,w,h)=>{c.clearRect(0,0,w,h);c.textAlign="center";c.lineJoin="round";for(const [t,px,y] of [[n,176,152],["of hoger",44,212]]){c.font=`400 ${px}px "Archivo Black",sans-serif`;c.lineWidth=px/9;c.strokeStyle="#2a2f57";c.strokeText(t,w/2,y);c.fillStyle="#ffcf3f";c.fillText(t,w/2,y)}});return true};
   o.zetPot=n=>{n=Math.min(26,n);while(inPot.length<n){const i=inPot.length,m=new T.Mesh(kg,MAT.stof),r=i%6===5?0:.55,a=i*1.26+(i/6|0);m.position.set(Math.cos(a)*r,.38+(i/6|0)*.38,Math.sin(a)*r);m.rotation.y=i;potG.add(m);inPot.push(m)}while(inPot.length>n)potG.remove(inPot.pop())};
   // vlag op een iglo in de kleur van de eigenaar
   const vlag=new Map();o.zetIglo=(i,kl)=>{const oud=vlag.get(i);if(oud){sc.remove(oud);oud.geometry.dispose();vlag.delete(i)}if(!kl)return;const p=naast(i,3),q=new Bouw();q.add(blok(1.15,.7,.08,.03),kl,.6,2.35,0);q.add(bol(.12),"#ffcf3f",0,2.72,0);const m=q.mesh(MAT.glans);m.position.copy(p);sc.add(m);vlag.set(i,m)};

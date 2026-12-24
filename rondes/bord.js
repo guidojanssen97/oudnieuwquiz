@@ -581,7 +581,7 @@ let rij=Promise.resolve();const even=ms=>new Promise(ok=>setTimeout(ok,ms));
 const beelden=n=>Promise.race([even(1500),new Promise(ok=>{const f=()=>n--?requestAnimationFrame(f):ok();f()})]);
 const wissel=maak=>rij=rij.then(async()=>{const e=$("wis");e.className="dicht";await even(430);try{const w=await maak();if(w!==O.w)await W3.warm(w);W3.toon(w);await beelden(4)}finally{e.className="open";setTimeout(()=>{if(e.className==="open")e.className=""},450)}});
 // samenspelen: kanten() geeft per team 0 of 1. Bij "één tegen de rest" is 1 het team dat het minst vaak alleen stond.
-const kanten=(id,teams)=>{const w=teams.map(t=>(t.stat.alleen||0)+R()*.5);return SPELEN.verdeel(META[id].soort,teams.map(t=>Math.max(1,leden(t).length)),w.indexOf(Math.min(...w)))};
+const kanten=(id,teams,al)=>{const w=teams.map(t=>t.id===al?-1:(t.stat.alleen||0)+R()*.5);return SPELEN.verdeel(META[id].soort,teams.map(t=>Math.max(1,leden(t).length)),w.indexOf(Math.min(...w)))};
 const tegen=zij=>{if(!zij)return "Ieder team voor zich";const b=zij.filter(x=>x).length,a=zij.length-b,n=k=>k===1?"1 team":k+" teams";return n(Math.max(a,b))+" tegen "+n(Math.min(a,b))};
 const loonMini=(id,x)=>META[id].soort==="een"?x.kant?(x.pl?2:8):(x.pl?2:5):META[id].soort?(x.pl?2:5):MINI[x.pl];
 const toonStand=l=>$("stnd").innerHTML=l.map(([x,k])=>`<b style="color:${k}">${esc(x)}</b>`).join("");
@@ -603,7 +603,7 @@ async function mini(id,teams,kop,zij){
 async function terug(){grootRoep("");await wissel(()=>{card();toonStand([]);document.body.classList.remove("spel");muziek("bord");return O.w});const w=mini.w;mini.w=null;if(w)setTimeout(()=>W3.opruimen(w),300)}
 const uitslag=async(r,kop,prijs)=>{toonStand([]);card(`<h2>${kop}</h2><div class="rk ${r.length>4?"veel":""}">${r.map((x,i)=>`<div>${face(x.t.fig)}<span>${esc(x.t.name)}</span><small>${esc(x.txt||"")}</small>${prijs?`<b>+${prijs(x)} ${OB}</b>`:""}</div>`).join("")}</div>`);await wait(4200)};
 const kanSpel=n=>Object.keys(META).filter(k=>n>1?META[k].soort!=="een"||n>2:["regen","kurk"].includes(k));
-// een losse minigame, wanneer de quizmaster maar wil: G.wil = {id: spel of "" voor het lot, lol: zonder oliebollen}
+// een losse minigame, wanneer de quizmaster maar wil: G.wil = {id: spel of "" voor het lot, lol: zonder oliebollen, alleen: het team dat alleen staat (testpagina)}
 async function losMini(){const w=G.wil;G.wil=null;bewaar();O.doel=null;await alleMini(null,w);bewaar()}
 async function alleMini(dub,los){
   // de mand: elk spel één keer, daarna opnieuw
@@ -611,7 +611,7 @@ async function alleMini(dub,los){
   G.gehad=(G.gehad||[]).filter(k=>kan.includes(k));if(G.gehad.length>=kan.length)G.gehad=[];
   // de drie soorten wisselen elkaar af: ieder voor zich, twee ploegen, één team tegen de rest
   const soort=k=>META[k].soort||"",over=kan.filter(k=>!G.gehad.includes(k)),sn=[...new Set(kan.map(soort))],net=sn.length>1?G.gehad.slice(1-sn.length).map(soort):[],fris=over.filter(k=>!net.includes(soort(k)));
-  const keus=pick([...new Set((fris.length?fris:over).map(soort))]),bak=kan.filter(k=>soort(k)===keus);let id=pick(over.filter(k=>soort(k)===keus)),zelf=kan.includes(los?.id);if(zelf)id=los.id;const zij=kanten(id,G.teams),zijVan=id;
+  const keus=pick([...new Set((fris.length?fris:over).map(soort))]),bak=kan.filter(k=>soort(k)===keus);let id=pick(over.filter(k=>soort(k)===keus)),zelf=kan.includes(los?.id);if(zelf)id=los.id;const zij=kanten(id,G.teams,los?.alleen),zijVan=id;
   // draaiende keuze op de tv, behalve als de quizmaster het spel al koos
   const naam=k=>META[k].n+(META[k].soort==="een"?" (één team tegen de rest)":META[k].soort?" (twee ploegen)":"");
   if(!zelf){card(`<p class="k">Minigame: ${tegen(zij).toLowerCase()}</p><div class="loterij n${bak.length}">${bak.map(k=>`<div data-m="${k}"><img src="fig/mg-${k}.webp" alt=""><span>${META[k].n}</span></div>`).join("")}</div>`);kijk("Tijd voor een minigame",tegen(zij)+". Pak je telefoon erbij.");
@@ -772,12 +772,12 @@ function tel(){
   // met wie speel je samen en tegen wie?
   const samen=(p,t)=>{const l=k=>st.teams.filter(q=>p.mee.includes(q.id)&&q.id!==t.id&&(p.kant[q.id]===p.kant[t.id])===k),m=l(true),e=SPELEN.rol(p.mg,p.kant[t.id]===1);return esc((m.length?`Samen met ${opsom(m)} tegen ${opsom(l(false))}.`:`Tegen ${opsom(l(false))}.`)+(e.een&&p.kant[t.id]?" "+e.u:""))};
   function teken(force){
-    const t=st?.teams?.find(t=>t.members.includes(ik())),zelf=t&&eigenDoc?.r===S.r&&eigenDoc.v?.[t.id];let p=prompt;
+    const t=st?.teams?.find(t=>t.members.includes(ik())),zelf=t&&eigenDoc&&eigenDoc.r===S.r&&eigenDoc.v?.[t.id];let p=prompt;
     // een vraag voor alleen dit team, behalve als de tv nu iets van ons wil of we in een minigame zitten
     if(zelf&&!klaar.has(zelf.id)&&!(p?.teams?.includes(t.id)&&!klaar.has(p.id))&&!(p?.mg&&p.mee?.includes(t.id)))p={...zelf,teams:[t.id]};
     const kijkt=p?.mg&&p.rust?.includes(ik()),mee=p?.mg&&p.mee?.includes(t?.id)&&!kijkt;if(bezig&&!(mee&&p.mg===bezig)){stop?.();stop=null;bezig=""}
     if(mee){if(!bezig){sig="";speel(p,`<div class="me">${face(t.fig,84)}<span>${esc(t.name)}</span></div>`,t)}$("oef").textContent=p.oefen?"Even oefenen: "+SPELEN.rol(p.mg,p.kant?.[t.id]===1).s.toLowerCase()+".":"Nu is het echt!";return}
-    const worp=eigenDoc?.r===S.r&&t&&eigenDoc.uit?.[t.id],vers=(eigenDoc?.r===S.r&&eigenDoc.n>(prompt?.n||0)?eigenDoc:prompt)?.st,s=JSON.stringify([t?.id,t?.name,p,vers?.[t?.id],klaar.has(p?.id),worp]);if(s===sig&&!force)return;sig=s;
+    const worp=eigenDoc&&eigenDoc.r===S.r&&t&&eigenDoc.uit?.[t.id],vers=(eigenDoc&&eigenDoc.r===S.r&&eigenDoc.n>(prompt?.n||0)?eigenDoc:prompt)?.st,s=JSON.stringify([t?.id,t?.name,p,vers?.[t?.id],klaar.has(p?.id),worp]);if(s===sig&&!force)return;sig=s;
     const aan=t&&p?.teams?.includes(t.id)&&!klaar.has(p.id),wie=st?.teams?.find(x=>x.id===p?.team),sc=vers?.[t?.id]||[t?.ol??0,t?.vp??0,t?.tas??[]];
     if(aan&&was&&was!==p.id)sindsT=Date.now();was=aan?p.id:false; // geen misklik als er net een andere vraag verschijnt
     const kop=t?`<div class="me">${face(t.fig,84)}<span>${esc(t.name)}</span><span class="r"><span>${OB} ${sc[0]}</span><span>${VP} ${sc[1]}</span></span></div>`:"",tas=(sc[2]||[]).length?`<div class="tasje">${sc[2].map(i=>`<span>${ic(i,90)}${SPUL[i].n}</span>`).join("")}</div>`:"";
@@ -802,7 +802,7 @@ function regie(){
   const ans=(w,v,p=prompt.id)=>B("ans/"+w).set({p,v}),cmd=c=>B("game/cmd").set({...c,id:R().toString(36).slice(2)});
   function teken(){
     const p=prompt;
-    const ev=eigenDoc?.r===S.r?eigenDoc.v||{}:{},s=JSON.stringify([p,st,ev,Object.keys(players),isLaatste(),rest()]);if(s===sig)return;sig=s;const el=$("regie"),T=st?.teams||[],nm=w=>T.find(t=>t.id===w)?.name||w;
+    const ev=eigenDoc&&eigenDoc.r===S.r?eigenDoc.v||{}:{},s=JSON.stringify([p,st,ev,Object.keys(players),isLaatste(),rest()]);if(s===sig)return;sig=s;const el=$("regie"),T=st?.teams||[],nm=w=>T.find(t=>t.id===w)?.name||w;
     if(!p||!st){el.innerHTML=`<p class="mute">Het bord start zodra de tv het laat zien.</p>`;return}
     let h="";
     if(p.kind==="gate")h=`<p>${esc(p.txt)}${/[.!?]$/.test(p.txt)?"":"."}</p><div class="rij">${p.knoppen.map(([v,l],i)=>`<button class="${i?"":"pri"}" data-g="${esc(v)}">${esc(l)}</button>`).join("")}</div>${p.spellen?`<label>Of kies een andere: <select id="mgk">${p.spellen.map(([k,n])=>`<option value="${k}"${k===p.nu?" selected":""}>${esc(n)}</option>`).join("")}</select></label>`:""}`;
@@ -816,7 +816,7 @@ function regie(){
     // een minigame tussendoor kan altijd, behalve als er al een loopt
     const vrij=["klaar","los"].includes(p.kind),spl=kanSpel(T.length).map(k=>[k,META[k].n]).sort((a,b)=>a[1].localeCompare(b[1])),ml=p.mg||p.spellen?"":st.wil?`<h3>Minigame tussendoor</h3><p>${esc(META[st.wil.id]?.n||"Een minigame naar keuze van het lot")} staat klaar en begint zodra het bord even vrij is.</p><button data-los="uit">Toch niet</button>`
       :`<h3>Minigame tussendoor</h3><p class="mute">${vrij?"Begint meteen.":"Begint zodra het team dat nu loopt klaar is."}</p><label>Spel: <select id="mlk"><option value="">Laat het lot kiezen</option>${spl.map(([k,n])=>`<option value="${k}"${k===mgLos?" selected":""}>${esc(n)}</option>`).join("")}</select></label><div class="rij"><button data-los="punt">Speel om oliebollen</button><button data-los="lol">Speel voor de lol</button></div>`;
-    el.innerHTML=`<h2>Spelbord</h2><section>${h}</section>${ml?`<section>${ml}</section>`:""}<section><h3>Stand op het bord</h3>${T.map(t=>{const [o,v]=(eigenDoc?.r===S.r&&eigenDoc.n>(p.n||0)?eigenDoc:p).st?.[t.id]||[t.ol,t.vp];return `<div class="ts">${face(t.fig,84)}<span><b>${esc(t.name)}</b><small>${esc(namen(t))}</small></span>${[["ol",OB,o,"oliebollen"],["vp",VP,v,"vuurpijlen"]].map(([k,i,x,l])=>`<span class="pm"><button data-k="${k}" data-t="${t.id}" data-n="-1" aria-label="Minder ${l}">−</button><span>${i} ${x}</span><button data-k="${k}" data-t="${t.id}" data-n="1" aria-label="Meer ${l}">+</button></span>`).join("")}</div>`}).join("")}</section>
+    el.innerHTML=`<h2>Spelbord</h2><section>${h}</section>${ml?`<section>${ml}</section>`:""}<section><h3>Stand op het bord</h3>${T.map(t=>{const [o,v]=(eigenDoc&&eigenDoc.r===S.r&&eigenDoc.n>(p.n||0)?eigenDoc:p).st?.[t.id]||[t.ol,t.vp];return `<div class="ts">${face(t.fig,84)}<span><b>${esc(t.name)}</b><small>${esc(namen(t))}</small></span>${[["ol",OB,o,"oliebollen"],["vp",VP,v,"vuurpijlen"]].map(([k,i,x,l])=>`<span class="pm"><button data-k="${k}" data-t="${t.id}" data-n="-1" aria-label="Minder ${l}">−</button><span>${i} ${x}</span><button data-k="${k}" data-t="${t.id}" data-n="1" aria-label="Meer ${l}">+</button></span>`).join("")}</div>`}).join("")}</section>
       <section class="rij"><button data-zet="tempo" aria-pressed="${!!st.fast}">Dubbel tempo</button><button data-zet="mstil" aria-pressed="${!!st.mstil}">${st.mstil?"Achtergrondmuziek aan":"Achtergrondmuziek uit"}</button><button data-zet="stil" aria-pressed="${!!st.stil}">${st.stil?"Alle geluid aan":"Alle geluid uit"}</button><button data-nieuw>Bord opnieuw beginnen</button></section>`;
     faces(el);
   }
