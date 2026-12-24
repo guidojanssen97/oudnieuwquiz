@@ -12,8 +12,8 @@ const VP=`<svg class="vp" viewBox="0 0 15 22"><path d="M7.5 9V22" stroke="#d9b98
 const TYPES={
  ol:{c:"#2f8cff"},kater:{c:"#e5344a"},vraag:{c:"#8a4bdb"},duel:{c:"#ff8a1f"},geluk:{c:"#1fa866"},kraam:{c:"#ffcf3f"},start:{c:"#ffffff"},top:{c:"#ffcf3f"},
  winkel:{c:"#0f8f8a"},meeuw:{c:"#5f6f94"},pot:{c:"#b5651d"},lift:{c:"#b3204d"},glij:{c:"#1c9fd6"},samen:{c:"#ff5fa8"},rad:{c:"#f0ac12"},carbid:{c:"#3d4358"},wak:{c:"#38b6e3"},
- iglo:{c:"#3f6fd8"},lawine:{c:"#7a5fd0"},wed:{c:"#d8439a"},grot:{c:"#3b2f73"}};
-const NAAM={ol:"Oliebollenveld",kater:"Katerveld",vraag:"Vraagveld",duel:"Duel",geluk:"Pakje kiezen",kraam:"Vuurpijlkraam",winkel:"Dorpswinkel",meeuw:"Meeuw Gerrit",pot:"De grote pot",lift:"Skilift omhoog",glij:"Glijbaan omlaag",samen:"Samenveld",rad:"Rad van oudjaar",carbid:"Carbidbus",wak:"Dun ijs",iglo:"Iglo",lawine:"Losse sneeuwbal",wed:"Voorspelveld",grot:"De berggrot",top:"De top!",start:"De start"};
+ iglo:{c:"#3f6fd8"},lawine:{c:"#7a5fd0"},wed:{c:"#d8439a"},grot:{c:"#3b2f73"},leeg:{c:"#b9c4d9"}};
+const NAAM={ol:"Oliebollenveld",kater:"Katerveld",vraag:"Vraagveld",duel:"Duel",geluk:"Pakje kiezen",kraam:"Vuurpijlkraam",winkel:"Dorpswinkel",meeuw:"Meeuw Gerrit",pot:"De grote pot",lift:"Skilift omhoog",glij:"Glijbaan omlaag",samen:"Samenveld",rad:"Rad van oudjaar",carbid:"Carbidbus",wak:"Dun ijs",iglo:"Iglo",lawine:"Losse sneeuwbal",wed:"Voorspelveld",grot:"De berggrot",leeg:"Leeg vakje op de ladderbrug",top:"De top!",start:"De start"};
 
 // ---------- tekenhulp ----------
 function blob(c,f,...pts){c.fillStyle=f;c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))p.length===2?c.lineTo(...p):p.length===4?c.quadraticCurveTo(...p):c.bezierCurveTo(...p);c.closePath();c.fill()}
@@ -360,7 +360,7 @@ function draai(t,a,b,twee){const l=twee?[steen(0,t.gold,-1.3),steen(1,0,1.3)]:[s
 function kom(t,n){let i=N[t.at].t==="grot"?O.grot.van:t.at,k=n-(i!==t.at),zij=false;const l=[];for(;k>0&&i!==G.len;k--){const o=N[i].to.filter(e=>!dicht(e,t));if(o.length>1)zij=true;i=o[0].n;if(k>1&&veld(i)==="kraam")l.push("vuurpijlkraam");if(G.vallen[i]&&G.vallen[i]!==t.id){l.push("rotje!");break}}return {i,l,zij,y:veld(i)}}
 const stapTekst=(t,n,k)=>`${n} ${n===1?"stap":"stappen"}: ${NAAM[k.y]}${k.l.length?`, langs: ${[...new Set(k.l)].join(" en ")}`:""}${k.zij?". Onderweg kun je een zijpad op":""}`;
 // hoe aantrekkelijk is een plek? alleen voor een team dat zelf niet kiest
-const waarde=(t,k)=>({kater:-4,glij:-7,kraam:t.ol>=prijs()?12:2,geluk:5,vraag:3,lift:9,samen:7,rad:4,carbid:6,pot:G.pot,top:20,winkel:t.ol>4?5:2}[k.y]??3)+hoogte({at:k.i})*.5+(k.l.includes("vuurpijlkraam")&&t.ol>=prijs()?10:0)-(k.l.includes("rotje!")?8:0);
+const waarde=(t,k)=>({leeg:0,kater:-4,glij:-7,kraam:t.ol>=prijs()?12:2,geluk:5,vraag:3,lift:9,samen:7,rad:4,carbid:6,pot:G.pot,top:20,winkel:t.ol>4?5:2}[k.y]??3)+hoogte({at:k.i})*.5+(k.l.includes("vuurpijlkraam")&&t.ol>=prijs()?10:0)-(k.l.includes("rotje!")?8:0);
 const beste=a=>a.indexOf(Math.max(...a));
 // welke voorwerpen kan een team nu gebruiken?
 const doelen=t=>G.teams.filter(x=>x!==t&&x.at>0&&x.at<G.len),ruilers=t=>G.teams.filter(x=>x!==t&&!top(x)&&hoogte(x)>hoogte(t)&&hoogte(x)-hoogte(t)<=12);
@@ -539,6 +539,7 @@ async function land(t){
   const y=t.gerrit===t.at?"meeuw":veld(t.at),m=maal();O.hup(t.at);t.gerrit=null;
   if(y==="kraam"||y==="winkel"||y==="meeuw"){gain(t,2)}
   else if(y==="ol"||y==="start"){gain(t,3*m);say("Oliebollenveld",`${3*m} oliebollen voor ${t.name}.`)}
+  else if(y==="leeg")say("Halverwege de ladderbrug","Een leeg vakje: hier gebeurt niets.");
   else if(y==="kater"){t.stat.pech++;roep(t,"au");gain(t,-3*m);say("Katerveld",`${ww(t,"raakt","raken")} ${3*m} oliebollen kwijt.`)}
   else if(y==="pot"){const n=G.pot;G.pot=2;O.zetPot(2);gain(t,n);roep(t,"blij");geluid.winst();say("Het potje valt!",`${n} oliebollen voor ${t.name}.`)}
   else if(y==="vraag"){say("Vraagveld",`Alleen voor ${t.name}`);await wait(1100);say();await vraagveld(t)}
