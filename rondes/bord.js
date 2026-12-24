@@ -12,8 +12,8 @@ const VP=`<svg class="vp" viewBox="0 0 15 22"><path d="M7.5 9V22" stroke="#d9b98
 const TYPES={
  ol:{c:"#2f8cff"},kater:{c:"#e5344a"},vraag:{c:"#8a4bdb"},duel:{c:"#ff8a1f"},geluk:{c:"#1fa866"},kraam:{c:"#ffcf3f"},start:{c:"#ffffff"},top:{c:"#ffcf3f"},
  winkel:{c:"#0f8f8a"},meeuw:{c:"#5f6f94"},pot:{c:"#b5651d"},lift:{c:"#b3204d"},glij:{c:"#1c9fd6"},samen:{c:"#ff5fa8"},rad:{c:"#f0ac12"},carbid:{c:"#3d4358"},wak:{c:"#38b6e3"},
- iglo:{c:"#3f6fd8"},lawine:{c:"#7a5fd0"},wed:{c:"#d8439a"},grot:{c:"#3b2f73"},bak:{c:"#c9730a"}};
-const NAAM={ol:"Oliebollenveld",kater:"Katerveld",vraag:"Vraagveld",duel:"Duel",geluk:"Pakje kiezen",kraam:"Vuurpijlkraam",winkel:"Dorpswinkel",meeuw:"Meeuw Gerrit",pot:"De grote pot",lift:"Skilift omhoog",glij:"Glijbaan omlaag",samen:"Samenveld",rad:"Rad van oudjaar",carbid:"Carbidbus",wak:"Dun ijs",iglo:"Iglo",lawine:"Losse sneeuwbal",wed:"Voorspelveld",grot:"De berggrot",bak:"Een bak trekken",top:"De top!",start:"De start"};
+ iglo:{c:"#3f6fd8"},lawine:{c:"#7a5fd0"},wed:{c:"#d8439a"},grot:{c:"#3b2f73"}};
+const NAAM={ol:"Oliebollenveld",kater:"Katerveld",vraag:"Vraagveld",duel:"Duel",geluk:"Pakje kiezen",kraam:"Vuurpijlkraam",winkel:"Dorpswinkel",meeuw:"Meeuw Gerrit",pot:"De grote pot",lift:"Skilift omhoog",glij:"Glijbaan omlaag",samen:"Samenveld",rad:"Rad van oudjaar",carbid:"Carbidbus",wak:"Dun ijs",iglo:"Iglo",lawine:"Losse sneeuwbal",wed:"Voorspelveld",grot:"De berggrot",top:"De top!",start:"De start"};
 
 // ---------- tekenhulp ----------
 function blob(c,f,...pts){c.fillStyle=f;c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))p.length===2?c.lineTo(...p):p.length===4?c.quadraticCurveTo(...p):c.bezierCurveTo(...p);c.closePath();c.fill()}
@@ -47,7 +47,6 @@ function field(c,x,y,t,r=25){
   if(t==="lawine"){el(c,"#cdd8f6",2,1,12);el(c,"#fff",0,-1,12);c.strokeStyle="#fff";c.lineWidth=2.4;c.lineCap="round";c.beginPath();for(const y of [-9,-3,3]){c.moveTo(-19+Math.abs(y+3)*.4,y);c.lineTo(-15,y)}c.stroke();el(c,"#cdd8f6",3,3,4,2.4)}
   if(t==="wed"){rr(c,"#fff",-7,-13,14,14,5);c.fillRect(-1.800,0,3.600,7);rr(c,"#fff",-7,6,14,4,1);c.strokeStyle="#fff";c.lineWidth=2.4;c.beginPath();c.arc(-8,-7,4,1,5);c.moveTo(12,-7);c.arc(8,-7,4,-2,2);c.stroke();c.fillStyle="#d8439a";c.font='11px "Archivo Black",sans-serif';c.fillText("?",0,-5)}
   if(t==="grot"){blob(c,"#8f86c9",[-15,11],[-15,-13,0,-14],[15,-13,15,11]);blob(c,"#150f35",[-10,11],[-10,-8,0,-9],[10,-8,10,11]);for(const x of [-4,4]){el(c,"#ffcf3f",x,1,2.6,2);el(c,"#150f35",x,1,1)}}
-  if(t==="bak"){rr(c,"#fff",4,-5,11,12,5);rr(c,T.c,6.500,-2.500,5.500,7,2.500);rr(c,"#fff",-10,-9,16,22,3);rr(c,"#ffc23d",-7.500,-4,11,14.500,1.500);for(const [x,y,q] of [[-8,-10,4],[-2,-12,4.500],[4,-10,4]])el(c,"#fff",x,y,q)}
   if(t==="start"){c.fillStyle="#0b1630";c.font='13px "Archivo Black",sans-serif';c.fillText("START",0,1)}
   c.restore();
 }
@@ -102,13 +101,12 @@ const SPUL={
  dubbel:{n:"Derde dobbelsteen",p:4,u:"Gooi één keer met drie dobbelstenen in plaats van twee."},
  kies:{n:"Kiesdobbelsteen",p:5,u:"Niet gooien: kies zelf 2 tot en met 12 stappen."},
  rotje:{n:"Rotje",p:3,u:"Leg het neer. Het eerste andere team dat erop komt, schrikt: 5 oliebollen kwijt en meteen stilstaan."},
- bal:{n:"Sneeuwbal",p:3,u:"Gooi naar een ander team en pak 4 oliebollen."},
+ bal:{n:"Sneeuwbal",p:5,u:"Gooi naar een ander team en pak 4 oliebollen."},
  slee:{n:"Snelle slee",p:8,u:"Suis eerst omhoog tot vlak voor een vuurpijlkraam, en gooi dan pas."},
  paraplu:{n:"Paraplu",p:3,u:"Beschermt vanzelf één keer tegen een meeuw, rotje of sneeuwbal."},
  schoen:{n:"Spijkerschoenen",p:4,u:"Houden je vanzelf één keer overeind bij de grote sneeuwbal, een glijbaan of dun ijs."},
  reus:{n:"Reuzensneeuwbal",p:7,u:"Laat een grote sneeuwbal over het pad rollen, af op een team naar keuze. Wie in de weg staat, vliegt 6 plekken terug."},
- hoed:{n:"Wisselhoed",p:8,u:"Ruil van plek met een team dat hooguit 12 plekken hoger staat."},
- bak:{n:"Bak voor een ander",p:4,u:"Kies een ander team. Iemand uit dat team moet meteen een bak trekken."}};
+ hoed:{n:"Wisselhoed",p:8,u:"Ruil van plek met een team dat hooguit 12 plekken hoger staat."}};
 const TASMAX=3;
 function spul(c,id){ // getekend rond 0,0 in een vak van 40
   if(id==="dubbel")for(const [x,y,n] of [[-9,8,"3"],[9,8,"5"],[0,-9,"6"]]){rr(c,"#fff",x-10,y-10,20,20,5);c.fillStyle="#0b1630";c.font='13px "Archivo Black",sans-serif';c.textAlign="center";c.textBaseline="middle";c.fillText(n,x,y+1)}
@@ -119,7 +117,6 @@ function spul(c,id){ // getekend rond 0,0 in een vak van 40
   if(id==="schoen"){blob(c,"#8a4b2b",[-13,-14],[-2,-14],[0,-2,8,0],[16,2,16,8],[-14,8]);rr(c,"#fff",-15,-16,14,6,3);c.fillStyle="#cfd6e8";for(const x of [-11,-4,3,10])blob(c,"#cfd6e8",[x-2.5,9],[x+2.5,9],[x,16]);c.strokeStyle="#ffcf3f";c.lineWidth=2;c.beginPath();c.moveTo(-3,-6);c.lineTo(2,-8);c.moveTo(0,-1);c.lineTo(5,-4);c.stroke()}
   if(id==="reus"){el(c,"#a9bfee",2,3,17);el(c,"#fff",0,0,17);el(c,"#dfeaff",5,6,7,5);el(c,"#17203c",-6,-4,2);el(c,"#17203c",4,-4,2);blob(c,"#ff8a1f",[-1,0],[10,3],[-1,4])}
   if(id==="hoed"){rr(c,"#8a4bdb",-10,-16,20,24,3);c.fillStyle="#ffcf3f";c.fillRect(-10,1,20,5);rr(c,"#8a4bdb",-17,7,34,5,2.5);star(c,0,-7,6,"#fff")}
-  if(id==="bak"){rr(c,"#fff3cf",5,-7,14,15,6);rr(c,"#8a4b10",9,-3,6,7,3);rr(c,"#f0a51e",-12,-10,20,26,4);c.fillStyle="#ffd069";for(const x of [-8,-3,2])c.fillRect(x,-6,2.5,18);for(const [x,y,q] of [[-10,-11,5.5],[-2,-14,6.5],[6,-11,5.5]])el(c,"#fff",x,y,q)}
   if(id==="paraplu"){c.strokeStyle="#e8c27a";c.lineWidth=3;c.beginPath();c.moveTo(0,-4);c.lineTo(0,13);c.quadraticCurveTo(0,18,5,16);c.stroke();blob(c,"#8a4bdb",[-17,0],[-15,-16,0,-17],[15,-16,17,0]);blob(c,"#c792ff",[-6,0],[-6,-14,0,-17],[6,-14,6,0])}
 }
 const ic=(id,px=60)=>`<canvas class="ic" data-i="${id}" width="${px}" height="${px}" title="${esc(SPUL[id]?.n||"")}"></canvas>`; // "v:ol" is het teken van een veld
@@ -177,7 +174,7 @@ function klank(f,d=.12,o={}){if(G.stil)return;try{AC=AC||new (window.AudioContex
   else{const s=AC.createOscillator();s.type=o.w||"triangle";s.frequency.setValueAtTime(f,t);if(o.naar)s.frequency.exponentialRampToValueAtTime(o.naar,t+d);s.connect(g);s.start(t);s.stop(t+d+.02)}}catch{}}
 const reeks=(a,s=.09,o={})=>a.forEach((f,i)=>klank(f,s*2,{...o,na:i*s}));
 const geluid={hop:()=>klank(420+R()*80,.09,{naar:620,v:.06}),munt:()=>reeks([988,1319],.07),kwijt:()=>reeks([330,247,196],.1,{w:"sawtooth",v:.05}),winst:()=>reeks([523,659,784,1047],.1),knal:()=>klank(1800,.7,{ruis:1,v:.3}),worp:()=>reeks([300,340,380,420,460],.05,{v:.05}),bel:()=>reeks([1568,1319,1568,1319],.12,{w:"sine"}),nieuws:()=>reeks([392,523,659,523,784],.11),meeuw:()=>reeks([1100,900,1100,800],.12,{w:"sawtooth",v:.04}),tik:()=>klank(900,.04,{v:.05}),fuut:()=>klank(400,.6,{naar:1800,w:"sine",v:.06})};
-Object.assign(geluid,{bots:()=>{klank(170,.16,{w:"square",v:.09,naar:80});klank(900,.12,{ruis:1,v:.12})},plons:()=>klank(1100,.6,{ruis:1,v:.2}),kraak:()=>{for(let i=0;i<4;i++)klank(2600,.06,{ruis:1,v:.14,na:i*.09})},rommel:()=>klank(260,.9,{ruis:1,v:.26}),beer:()=>{klank(95,.9,{w:"sawtooth",v:.12,naar:60});klank(400,.8,{ruis:1,v:.14})},uil:()=>reeks([392,330],.16,{w:"sine",v:.12}),start:()=>reeks([784,1047],.12,{v:.16}),toeter:()=>{for(const f of [220,277,330])klank(f,.8,{w:"sawtooth",v:.06})},slok:()=>klank(210,.13,{w:"sine",v:.16,naar:330}),boer:()=>{klank(105,.45,{w:"sawtooth",v:.07,naar:62});klank(300,.4,{ruis:1,v:.08})},klaar:()=>reeks([523,659,784,659,784,1047],.11,{v:.13})});
+Object.assign(geluid,{bots:()=>{klank(170,.16,{w:"square",v:.09,naar:80});klank(900,.12,{ruis:1,v:.12})},plons:()=>klank(1100,.6,{ruis:1,v:.2}),kraak:()=>{for(let i=0;i<4;i++)klank(2600,.06,{ruis:1,v:.14,na:i*.09})},rommel:()=>klank(260,.9,{ruis:1,v:.26}),beer:()=>{klank(95,.9,{w:"sawtooth",v:.12,naar:60});klank(400,.8,{ruis:1,v:.14})},uil:()=>reeks([392,330],.16,{w:"sine",v:.12}),start:()=>reeks([784,1047],.12,{v:.16}),toeter:()=>{for(const f of [220,277,330])klank(f,.8,{w:"sawtooth",v:.06})},klaar:()=>reeks([523,659,784,659,784,1047],.11,{v:.13})});
 // muziek: vrije opnames van echte orkesten (zie muziek/bronnen.md)
 const HARD={bord:.32,spel:.3,eind:.5},band={};let speelt=null;
 function muziek(id){if(speelt===id)return;speelt=id;if(!id)return;const a=band[id]??=Object.assign(new Audio(`muziek/${id}.mp3?v=2`),{loop:true,volume:0});if(id==="spel"&&a.readyState)a.currentTime=0}
@@ -241,7 +238,7 @@ function volgTeams(){
   for(const v of vast){const t=T_(v.id);if(t)Object.assign(t,{name:v.name,members:v.members});
     else G.teams.push({...v,at:0,ol:5,vp:0,gold:false,tas:[],stat:{mini:0,stap:0,pech:0}})}
   for(const t of G.teams.filter(t=>!vast.some(v=>v.id===t.id)))if(t.a)O.w.scene.remove(t.a);
-  G.teams=G.teams.filter(t=>vast.some(v=>v.id===t.id));if(O)G.teams.forEach(t=>{if(!t.a)Object.assign(t,{a:O.actor(t.fig,t.c,t.name),h:0,ry:0,p:null})});
+  G.teams=G.teams.filter(t=>vast.some(v=>v.id===t.id));if(O)G.teams.forEach(t=>{t.tas=t.tas.filter(i=>SPUL[i]);if(!t.a)Object.assign(t,{a:O.actor(t.fig,t.c,t.name),h:0,ry:0,p:null})});
 }
 // wat leveren de rondes sinds het vorige bord op? gemiddelde per team, gelijk is gelijk
 const actief=()=>QUIZ.active(setup),gespeeld=()=>[...QUIZ.gespeeld(setup,S).filter(id=>id!==S.r),S.r],rest=()=>QUIZ.komend(setup,S).filter(id=>id!==S.r).length,isLaatste=()=>!!S.r&&S.slot===S.r; // de quizmaster zegt zelf welke ronde de laatste is
@@ -298,7 +295,7 @@ function koopVraag(t,k){
   const af=(k.w==="kraam"?persoon(t,()=>{m=Math.min(3,geld()/k.p|0);const w=n=>n===1?"1 vuurpijl":n+" vuurpijlen";
       return m?{q:"Vuurpijlen kopen?",sub:"De meeste vuurpijlen winnen om middernacht.",opts:[...Array.from({length:m},(_,i)=>`${w(i+1)} voor ${(i+1)*k.p} oliebollen`),"Niets kopen"],tip:m-1}:null},()=>m-1)
     .then(async v=>{if(v==null||v>=m)return;betaal((v+1)*k.p);await pijlErbij(t,v+1)})
-   :persoon(t,()=>{if(t.tas.length>=TASMAX)return null;const kan=Object.keys(SPUL).filter(i=>SPUL[i].p<=geld()),bk=kan.includes("bak");l=[...kan.filter(i=>i!=="bak").sort(()=>R()-.5).slice(0,bk?2:3),...(bk?["bak"]:[])].sort((a,b)=>SPUL[a].p-SPUL[b].p);
+   :persoon(t,()=>{if(t.tas.length>=TASMAX)return null;const kan=Object.keys(SPUL).filter(i=>SPUL[i].p<=geld());l=kan.sort(()=>R()-.5).slice(0,3).sort((a,b)=>SPUL[a].p-SPUL[b].p);
       return l.length?{q:"De dorpswinkel",sub:"Je mag één ding kopen. Je gebruikt het bij een volgende worp.",opts:[...l.map(i=>`${SPUL[i].n} (${SPUL[i].p}): ${SPUL[i].u}`),"Niets kopen"],ic:l}:null},()=>R()*l.length|0)
     .then(v=>{if(!l[v])return;betaal(SPUL[l[v]].p);geef(t,l[v]);geluid.winst();roep(t,SPUL[l[v]].n+"!")}))
    .finally(()=>{kas.delete(af);G.koop=G.koop.filter(x=>x!==k);
@@ -334,20 +331,9 @@ async function langs(t){ // dingen die je in het voorbijgaan tegenkomt; true = m
   if(G.vallen[i]&&G.vallen[i]!==t.id){const v=T_(G.vallen[i]);delete G.vallen[i];O.zetVal(i,0);geluid.knal();O.schok=.5;O.vonk.knal(t.p.x,t.p.y+.6,t.p.z,["#ff8a1f","#ffcf3f","#fff"],80,9,1);
     if(beschermd(t)){say("Knal!",`Een rotje van ${v?.name||"iemand"}, maar de paraplu ving hem op.`);await wait(1500);say()}
     else{roep(t,"au");gain(t,-5);t.stat.pech++;vliegOp(t);say("Knal! Een rotje!",`Neergelegd door ${v?.name||"iemand"}. ${ww(t,"blijft","blijven")} van schrik staan.`);await wait(2100);say();return true}}
-  const y=veld(i);if(y==="kraam")kraam(t);if(y==="winkel")winkel(t);if(y==="meeuw"){await meeuw(t);gerritWeg();t.gerrit=i}if(y==="bak")await bak(t);
+  const y=veld(i);if(y==="kraam")kraam(t);if(y==="winkel")winkel(t);if(y==="meeuw"){await meeuw(t);gerritWeg();t.gerrit=i}
   const baas=y==="iglo"&&T_(G.iglo[i]);if(baas&&baas!==t&&t.ol>0){const n=-gain(t,-2);gain(baas,n);roep(baas,"Tol!");await wait(500)}
   if(y==="pot"&&t.ol>0){const n=-gain(t,-2);G.pot+=n;O.zetPot(G.pot);O.hup(i)}
-}
-// een bak trekken: één speler van het team leegt zijn glas. Het spel wacht tot die klaar is.
-async function bak(t,waarom=""){
-  const l=leden(t),tel=t.stat.bak||(t.stat.bak={}),min=Math.min(...l.map(m=>tel[m]||0)),m=pick(l.filter(m=>(tel[m]||0)===min)),wie=m?players[m].name:t.name;if(m)tel[m]=min+1;
-  const g=new T3.Group(),v=new Bouw(),bier=new T3.Mesh(W3.cil(.62,.56,1.5,24),new T3.MeshStandardMaterial({color:"#f0a51e",roughness:.25,emissive:"#7a4300",emissiveIntensity:.5})),kraag=new Bouw(),glas=new T3.Mesh(W3.cil(.72,.66,1.75,24),new T3.MeshStandardMaterial({color:"#e8f6ff",roughness:.05,transparent:true,opacity:.28,depthWrite:false,envMapIntensity:1.5}));
-  v.add(W3.cil(.72,.72,.16,24),"#eaf4ff",0,.08,0);v.add(W3.ring(.42,.11),"#eaf4ff",.95,.95,0);BERG.schuim(kraag,0,0,0,1.35);const km=kraag.mesh(W3.MAT.stof,false);g.add(v.mesh(W3.MAT.glans),bier,km,glas);glas.position.y=.98;O.w.scene.add(g);
-  let vol=1,kantel=0;const f=(dt,n)=>{const h=.05+vol*.95;bier.scale.y=h;bier.position.y=.18+h*.75;bier.visible=vol>.03;km.position.y=.18+h*1.5;km.visible=vol>.03;g.position.set(t.p.x+(t.u?.x||0)+1.7,t.p.y+2.5+Math.sin(n/330)*.12,t.p.z+(t.u?.z||0)+.5);g.rotation.z=kantel+Math.sin(n/500)*.05};W3.elke.add(f);g.scale.setScalar(.01);
-  t.ry=0;O.ver=-.3;geluid.bel();say(`${wie} trekt een bak!`,waarom||"In één keer leeg. Bier, fris of water, alles telt.");tween(420,p=>g.scale.setScalar(1.2*Math.max(.01,p*(1+Math.sin(p*Math.PI)*.35))));roep(t,"Proost!");
-  await een(t,{kind:"kies",q:"Trek een bak!",sub:`${wie} is de klos: in één keer leeg. Bier, fris of water, alles telt.`,opts:["Het glas is leeg!"]},()=>0);
-  kijk("Lekker!","Kijk naar de tv.",t.id);t.doe="juich";await tween(1300,p=>{vol=1-p;kantel=Math.sin(Math.min(1,p*1.3)*Math.PI/2)*.75;if((p*9|0)!==((p-.02)*9|0))geluid.slok()});geluid.boer();const q=g.position;O.vonk.knal(q.x,q.y+1,q.z,["#ffffff","#ffcf3f"],50,6,.8);roep(t,"Burp!");await wait(900);O.ver=0;
-  W3.elke.delete(f);O.w.scene.remove(g);for(const x of [g.children[0],bier,km,glas]){if(x!==bier&&x!==glas)x.geometry.dispose();else x.material.dispose()}t.doe=null;say();
 }
 const vliegOp=async t=>{t.doe="val";await tween(900,p=>{t.h=Math.sin(p*Math.PI)*4});t.h=0;t.doe="sip";setTimeout(()=>t.doe=null,D(900))};
 async function loop(t,n){
@@ -369,14 +355,14 @@ const steenWeg=()=>DB?.v.forEach(s=>s&&O.w.scene.remove(s.g));
 function draai(t,a,b,twee){const l=twee?[steen(0,t.gold,-1.3),steen(1,0,1.3)]:[steen(0,t.gold)];let klaar=null;const f=(dt,n)=>l.forEach((s,k)=>{s.g.position.set(t.p.x+s.dx,t.p.y+4.7+Math.sin(n/300+k)*.12,t.p.z);if(klaar){s.g.rotation.y+=(0-s.g.rotation.y)*.25;s.g.rotation.x*=.75;return}s.g.rotation.y=(n/130+k)%TAU;s.g.rotation.x=Math.sin(n/170)*.25;s.toon(a+((n/70+k*3|0)%(b-a+1)))});W3.elke.add(f);
   return {l,async stop(v,blijf){t.doe="sprong";await tween(230,p=>{t.h=p*1.1});klaar=1;l.forEach((s,k)=>{s.g.rotation.y=((s.g.rotation.y+Math.PI)%TAU)-Math.PI;s.toon(v[k]);O.vonk.knal(s.g.position.x,s.g.position.y,s.g.position.z,["#ffffff","#ffcf3f"],34,6,.7)});geluid.worp();O.schok=.15;tween(260,p=>{l.forEach(s=>s.g.scale.setScalar(1+Math.sin(p*Math.PI)*.35))});await tween(230,p=>{t.h=(1-p)*1.1});t.doe=null;await wait(750);if(!blijf){W3.elke.delete(f);steenWeg()}},weg(){W3.elke.delete(f);steenWeg()}}}
 // waar kom je uit met n stappen over het gewone pad, en wat kom je onderweg tegen?
-function kom(t,n){let i=N[t.at].t==="grot"?O.grot.van:t.at,k=n-(i!==t.at),zij=false;const l=[];for(;k>0&&i!==G.len;k--){const o=N[i].to.filter(e=>!dicht(e,t));if(o.length>1)zij=true;i=o[0].n;if(k>1&&veld(i)==="kraam")l.push("vuurpijlkraam");if(k>1&&veld(i)==="bak")l.push("een bak trekken");if(G.vallen[i]&&G.vallen[i]!==t.id){l.push("rotje!");break}}return {i,l,zij,y:veld(i)}}
+function kom(t,n){let i=N[t.at].t==="grot"?O.grot.van:t.at,k=n-(i!==t.at),zij=false;const l=[];for(;k>0&&i!==G.len;k--){const o=N[i].to.filter(e=>!dicht(e,t));if(o.length>1)zij=true;i=o[0].n;if(k>1&&veld(i)==="kraam")l.push("vuurpijlkraam");if(G.vallen[i]&&G.vallen[i]!==t.id){l.push("rotje!");break}}return {i,l,zij,y:veld(i)}}
 const stapTekst=(t,n,k)=>`${n} ${n===1?"stap":"stappen"}: ${NAAM[k.y]}${k.l.length?`, langs: ${[...new Set(k.l)].join(" en ")}`:""}${k.zij?". Onderweg kun je een zijpad op":""}`;
 // hoe aantrekkelijk is een plek? alleen voor een team dat zelf niet kiest
 const waarde=(t,k)=>({kater:-4,glij:-7,kraam:t.ol>=prijs()?12:2,geluk:5,vraag:3,lift:9,samen:7,rad:4,carbid:6,pot:G.pot,top:20,winkel:t.ol>4?5:2}[k.y]??3)+hoogte({at:k.i})*.5+(k.l.includes("vuurpijlkraam")&&t.ol>=prijs()?10:0)-(k.l.includes("rotje!")?8:0);
 const beste=a=>a.indexOf(Math.max(...a));
 // welke voorwerpen kan een team nu gebruiken?
 const doelen=t=>G.teams.filter(x=>x!==t&&x.at>0&&x.at<G.len),ruilers=t=>G.teams.filter(x=>x!==t&&!top(x)&&hoogte(x)>hoogte(t)&&hoogte(x)-hoogte(t)<=12);
-const bruikbaar=t=>t.tas.filter(i=>!["paraplu","schoen"].includes(i)&&(i!=="reus"||doelen(t).length)&&(i!=="hoed"||ruilers(t).length)&&(!["bak","bal"].includes(i)||G.teams.length>1));
+const bruikbaar=t=>t.tas.filter(i=>!["paraplu","schoen"].includes(i)&&(i!=="reus"||doelen(t).length)&&(i!=="hoed"||ruilers(t).length)&&(i!=="bal"||G.teams.length>1));
 const gooiVraag=(t,l,q)=>({kind:"gooi",q,sub:`Je gooit twee dobbelstenen en loopt ze allebei.${t.gold?" Eén is van goud: die gooit 3 tot en met 8.":""} Dubbel is 3 oliebollen extra.`,opts:["Gooien",...l.map(i=>"Gebruik: "+SPUL[i].n)],ic:[null,...l]});
 // een worp: twee dobbelstenen, of drie; de eerste is van goud voor wie goed was in de quizronde
 const dob=()=>1+(R()*6|0),stenen=(t,n=2)=>Array.from({length:n},(_,i)=>dob()+(t.gold&&!i?2:0)),som=l=>l.reduce((a,b)=>a+b,0),glad=()=>ev("glad")?2:0,stap=n=>`${n} ${n===1?"stap":"stappen"}`;
@@ -387,7 +373,6 @@ async function gebruik(t,id){
   const o=G.teams.filter(x=>x!==t),dl=doelen(t),rl=ruilers(t);if((id==="reus"&&!dl.length)||(id==="hoed"&&!rl.length)){geef(t,id);say(SPUL[id].n,"Dat heeft nu geen zin meer. Hij gaat terug in de tas.");await wait(1700);say();return}
   if(id==="rotje"){G.vallen[t.at]=t.id;O.zetVal(t.at,1);O.hup(t.at);geluid.tik();say("Er ligt een rotje","Wie erop stapt, schrikt zich rot.");await wait(1700)}
   if(id==="bal"&&o.length){const w=o[await kies(t,"Naar wie gooi je?","Raak is 4 oliebollen.",o.map(x=>`${x.name} (${x.ol} oliebollen)`))];await worp(t,w);if(beschermd(w))say("Gepareerd!",`${ww(w,"had","hadden")} een paraplu.`);else{roep(w,"au");w.stat.pech++;const n=-gain(w,-4);gain(t,n);say("Raak!",`${n} oliebollen van ${w.name}.`)}await wait(1700)}
-  if(id==="bak"){const w=o[await kies(t,"Wie moet een bak trekken?","Iemand uit dat team drinkt zijn glas in één keer leeg.",o.map(x=>x.name))];O.doel=w.p;await wait(700);await bak(w,`Met de groeten van ${t.name}.`);O.doel=t.p;await wait(500)}
   if(id==="reus"){const w=dl[await kies(t,"Op wie rolt hij af?","Pas op: sta je zelf in de baan, dan moet je ook opzij.",dl.map(x=>`${x.name} (plek ${x.at})`))];await rolbal(w.at+3,12);O.doel=t.p}
   if(id==="hoed"){const w=rl[await kies(t,"Met wie ruil je van plek?","",rl.map(x=>`${x.name} (${hoogte(x)-hoogte(t)} hoger)`),()=>beste(rl.map(hoogte)))];await ruil(t,w,"Hocus pocus!");await wait(600)}
   if(id==="slee"){const k=O.kr.find(k=>k>t.at+3);say("Snelle slee!",k?`${ww(t,"suist","suizen")} naar de vuurpijlkraam.`:`${ww(t,"suist","suizen")} acht velden omhoog.`);geluid.fuut();await sleeRit(t,k?k-1:Math.min(G.len-1,t.at>G.len?G.len-1:t.at+8));await wait(300)}
@@ -497,7 +482,7 @@ async function rad(t){
 async function ruil(t,v,kop="Windvlaag!"){say(kop,`${t.name} en ${v.name} ruilen van plek.`);geluid.fuut();await wait(900);const a=t.at,b=v.at;await Promise.all([vlieg(t,b),vlieg(v,a)])}
 async function pakje(t){
   // drie pakjes, één keuze: goed, heel goed of flauw
-  const o=G.teams.filter(x=>x!==t),L=[["7 oliebollen",()=>gain(t,7)],["Een cadeautje",()=>{const s=geef(t);if(s)return SPUL[s].n;gain(t,4)}],["Trakteren: elk team geeft je 2 oliebollen",()=>{let n=0;for(const x of o)n-=gain(x,-2);gain(t,n)}],["Een lege doos",()=>roep(t,"au")],["Zelf een bak trekken",()=>bak(t)],["Dubbele portie: 12 oliebollen",()=>gain(t,12)],["Een windvlaag",()=>{const m=opWeg().filter(x=>x!==t);return m.length?ruil(t,pick(m)):gain(t,3)}]].sort(()=>R()-.5).slice(0,3);
+  const o=G.teams.filter(x=>x!==t),L=[["7 oliebollen",()=>gain(t,7)],["Een cadeautje",()=>{const s=geef(t);if(s)return SPUL[s].n;gain(t,4)}],["Trakteren: elk team geeft je 2 oliebollen",()=>{let n=0;for(const x of o)n-=gain(x,-2);gain(t,n)}],["Een lege doos",()=>roep(t,"au")],["Dubbele portie: 12 oliebollen",()=>gain(t,12)],["Een windvlaag",()=>{const m=opWeg().filter(x=>x!==t);return m.length?ruil(t,pick(m)):gain(t,3)}]].sort(()=>R()-.5).slice(0,3);
   const teken=k=>card(`<p class="k">${esc(t.name)}</p><h2>${k==null?"Kies een pakje":"Uitgepakt!"}</h2><div class="pakjes">${L.map((l,i)=>`<div class="${k==null?"":i===k?"dit":"niet"}"><b style="--k:${["#e5344a","#2f8cff","#1fa866"][i]}"></b><span>${k==null?["Rood","Blauw","Groen"][i]:l[0]}</span></div>`).join("")}</div>`);
   teken();const v=await kies(t,"Kies een pakje","",["Het rode","Het blauwe","Het groene"]);teken(v);geluid.winst();kijk("Uitgepakt!",L[v][0],t.id);await wait(2500);card();const x=await L[v][1]();say(L[v][0],typeof x==="string"?x:"");
 }
@@ -550,7 +535,7 @@ async function bereikt(t){
 async function land(t){
   if(top(t)){await bereikt(t);say();return}
   const y=t.gerrit===t.at?"meeuw":veld(t.at),m=maal();O.hup(t.at);t.gerrit=null;
-  if(y==="kraam"||y==="winkel"||y==="meeuw"||y==="bak"){gain(t,2)}
+  if(y==="kraam"||y==="winkel"||y==="meeuw"){gain(t,2)}
   else if(y==="ol"||y==="start"){gain(t,3*m);say("Oliebollenveld",`${3*m} oliebollen voor ${t.name}.`)}
   else if(y==="kater"){t.stat.pech++;roep(t,"au");gain(t,-3*m);say("Katerveld",`${ww(t,"raakt","raken")} ${3*m} oliebollen kwijt.`)}
   else if(y==="pot"){const n=G.pot;G.pot=2;O.zetPot(2);gain(t,n);roep(t,"blij");geluid.winst();say("Het potje valt!",`${n} oliebollen voor ${t.name}.`)}
@@ -732,8 +717,8 @@ async function tv(){
     card(`<h2 class="titel">De Oudejaarsberg</h2><p>Na elke quizronde klimt elk team een stuk omhoog. Goede rondes leveren oliebollen op en daar koop je vuurpijlen van. Wie om middernacht de meeste vuurpijlen heeft, wint.</p><div class="kies" style="--k:${G.teams.length===4?2:Math.min(3,G.teams.length)}">${G.teams.map(t=>`<div>${face(t.fig)}<b style="color:${t.c}">${esc(t.name)}</b><small>${t.members.length>1?esc(namen(t)):""}</small></div>`).join("")}</div>`,1);
     await poort({txt:"De tv toont de teams en de bedoeling",knoppen:[["1","Laat de berg zien"]]});card();
     // van de start naar de top
-    G.ph="tocht";kijk("Kijk naar de tv","Een rondje over de berg.");muziek("bord");const zie=(i,a,b,v=1)=>{const p=N[i].p,q=i&&i<G.len&&/kraam|winkel|bak/.test(N[i].t)?O.naast(i,2.4):p;O.vast=i===G.len?[vec(p.x,p.y+6.5,p.z+24),vec(p.x,p.y+6.2,p.z)]:[vec((p.x+q.x)/2*.97,p.y+5*v,p.z+12.5*v),vec((p.x+q.x)/2,p.y+2.4,(p.z+q.z)/2)];say(a,b)},eerste=t=>N.findIndex(n=>n.t===t);
-    for(const [i,a,b] of [[0,"De start","Hier begint iedereen, onder aan de Oudejaarsberg."],[O.kr[0],"De vuurpijlkraam","Hier koop je vuurpijlen, 10 oliebollen per stuk."],[eerste("wak"),"De steile ijstrap","Veel korter, maar niet zonder gevaar."],[O.grot.i,"De berggrot","De beer laat je door met 5 of hoger. Lukt het niet, dan wordt het voor iedereen makkelijker."],[eerste("winkel"),"De winkel","Voor dobbelstenen, rotjes en een reuzensneeuwbal."],[eerste("bak"),"Een bak trekken","Kom je hier langs, dan drinkt iemand uit je team zijn glas in één keer leeg."],[eerste("lawine"),"De losse sneeuwbal","Rolt over het pad en beukt teams omlaag."],[eerste("glij"),"De glijbaan","Kom je hierop, dan glij je een stuk terug."],[G.len,"De top!","Wie hier als eerste is, krijgt 3 vuurpijlen. De tweede krijgt er 2, de rest 1."]])if(i>=0){zie(i,a,b,i===G.len?1.35:1);await wait(4400+b.length*28)}O.vast=null;say();
+    G.ph="tocht";kijk("Kijk naar de tv","Een rondje over de berg.");muziek("bord");const zie=(i,a,b,v=1)=>{const p=N[i].p,q=i&&i<G.len&&/kraam|winkel/.test(N[i].t)?O.naast(i,2.4):p;O.vast=i===G.len?[vec(p.x,p.y+6.5,p.z+24),vec(p.x,p.y+6.2,p.z)]:[vec((p.x+q.x)/2*.97,p.y+5*v,p.z+12.5*v),vec((p.x+q.x)/2,p.y+2.4,(p.z+q.z)/2)];say(a,b)},eerste=t=>N.findIndex(n=>n.t===t);
+    for(const [i,a,b] of [[0,"De start","Hier begint iedereen, onder aan de Oudejaarsberg."],[O.kr[0],"De vuurpijlkraam","Hier koop je vuurpijlen, 10 oliebollen per stuk."],[eerste("wak"),"De steile ijstrap","Veel korter, maar niet zonder gevaar."],[O.grot.i,"De berggrot","De beer laat je door met 5 of hoger. Lukt het niet, dan wordt het voor iedereen makkelijker."],[eerste("winkel"),"De winkel","Voor dobbelstenen, rotjes en een reuzensneeuwbal."],[eerste("lawine"),"De losse sneeuwbal","Rolt over het pad en beukt teams omlaag."],[eerste("glij"),"De glijbaan","Kom je hierop, dan glij je een stuk terug."],[G.len,"De top!","Wie hier als eerste is, krijgt 3 vuurpijlen. De tweede krijgt er 2, de rest 1."]])if(i>=0){zie(i,a,b,i===G.len?1.35:1);await wait(4400+b.length*28)}O.vast=null;say();
   }
   muziek("bord");let al=G.done[S.r]&&G.cur?.r!==S.r;if(!al)await beurt();
   nacht();G.ph="over";hud();const rn=QUIZ.ROUNDS[S.r]?.name||"deze ronde";
