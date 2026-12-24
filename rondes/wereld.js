@@ -17,7 +17,8 @@ class Bouw{
     const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(p,3));g.setAttribute("normal",new T.BufferAttribute(m,3));g.setAttribute("color",new T.BufferAttribute(c,3));this.d=[];return g}
   mesh(mat=MAT.stof,schaduw=true){const m=new T.Mesh(this.geo(),mat);m.castShadow=schaduw;m.receiveShadow=true;return m}
 }
-const memo=f=>{const c={};return (...a)=>c[a.join()]??=f(...a)};
+// vormen die meer werelden delen, blijven altijd in het videogeheugen staan (bewaar): opruimen slaat ze over
+const bewaar=g=>{for(const q of g.isBufferGeometry?[g]:Object.values(g))q.bewaar=true;return g},memo=f=>{const c={};return (...a)=>c[a.join()]??=bewaar(f(...a))};
 const bol=memo((r=1,a=18,b=12)=>new T.SphereGeometry(r,a,b)),halve=memo((r=1)=>new T.SphereGeometry(r,20,8,0,TAU,0,Math.PI/2)),cil=memo((a,b,h,s=16)=>new T.CylinderGeometry(a,b,h,s)),kegel=memo((r,h,s=16)=>new T.ConeGeometry(r,h,s)),ring=memo((r,d,a=TAU)=>new T.TorusGeometry(r,d,10,26,a)),pil=memo((r,h)=>new T.CapsuleGeometry(r,h,5,12)),doos=memo((a,b,c)=>new T.BoxGeometry(a,b,c));
 const blok=memo((w,h,d,r=.12,s=5)=>{const g=new T.BoxGeometry(1,1,1,s,s,s).toNonIndexed(),p=g.attributes.position,n=g.attributes.normal,v=new T.Vector3(),b=[w/2-r,h/2-r,d/2-r];for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const q=[Math.sign(v.x),Math.sign(v.y),Math.sign(v.z)];v.normalize();p.setXYZ(i,b[0]*q[0]+v.x*r,b[1]*q[1]+v.y*r,b[2]*q[2]+v.z*r);n.setXYZ(i,v.x,v.y,v.z)}return g});
 const ster=memo((r,d=.2)=>{const s=new T.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,q=i%2?r*.48:r;s[i?"lineTo":"moveTo"](Math.cos(a)*q,Math.sin(a)*q)}s.closePath();const g=new T.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelSize:r*.09,bevelThickness:r*.09,bevelSegments:2});g.translate(0,0,-d/2);return g});
@@ -147,13 +148,26 @@ function begin(canvas){
     if(ruw<.25&&!pauze){som+=ruw;if(++aantal>=30){const g=som/aantal;som=aantal=0;if(g>1/48){if(++traag>1){traag=0;if(dpr>.65&&!(vorig&&g>vorig*.93)){vorig=g;dpr=Math.max(.65,dpr*.78);maat()}else if(!zuinig)zuinig=true}}else traag=0}}
     // blijft het traag, dan de schaduwen maar om de drie beelden bijwerken
     if(zuinig){rd.shadowMap.autoUpdate=false;if(++tel%2===0)rd.shadowMap.needsUpdate=true}
-    for(const f of elke)f(dt,n);if(nu){nu.stap?.(dt,n/1000);rd.render(nu.scene,nu.cam)}};requestAnimationFrame(lus);return true}
+    for(const f of elke)f(dt,n);if(nu){nu.stap?.(dt,n/1000);if(pauze||!nu.figuren)rd.render(nu.scene,nu.cam);else waak(nu)}};requestAnimationFrame(lus);return true}
+// waakhond: vraagt de videokaart steeds van één speler of zijn poppetje echt getekend is. Zijn er vijf achter elkaar
+// niets, dan krijgen alle poppetjes van dit spel verse vormen en kleuren, en helpt dat niet, dan een eenvoudiger soort.
+let vraag=null,beeldje=0;
+function waak(w){const gl=rd.getContext(),teken=()=>rd.render(w.scene,w.cam);if(!gl.createQuery||(w.hersteld||0)>1)return teken();
+  if(vraag){if(vraag.w!==w){gl.deleteQuery(vraag.q);vraag=null}else if(gl.getQueryParameter(vraag.q,gl.QUERY_RESULT_AVAILABLE)){oordeel(w,gl.getQueryParameter(vraag.q,gl.QUERY_RESULT)>0);gl.deleteQuery(vraag.q);vraag=null}}
+  if(vraag||++beeldje%6)return teken();
+  const l=w.figuren().filter(f=>{f.getWorldPosition(V1);V1.y+=1;V1.project(w.cam);return Math.abs(V1.x)<.9&&Math.abs(V1.y)<.9&&V1.z<1});if(!l.length)return teken();
+  const m=l[(w.beurt=(w.beurt||0)+1)%l.length].delen.lijf,q=gl.createQuery();let aan=false;m.onBeforeRender=()=>{if(!aan){aan=true;gl.beginQuery(gl.ANY_SAMPLES_PASSED,q)}};m.onAfterRender=()=>{if(aan&&!vraag){gl.endQuery(gl.ANY_SAMPLES_PASSED);vraag={q,w}}};
+  teken();delete m.onBeforeRender;delete m.onAfterRender;if(!aan){gl.deleteQuery(q);oordeel(w,false)}}
+function oordeel(w,goed){w.mis=goed?0:(w.mis||0)+1;if(w.mis<5)return;w.mis=0;w.hersteld=(w.hersteld||0)+1;console.warn("poppetjes niet getekend, herstel "+w.hersteld);const g=new Map(),m=new Map(),weer=(k,o,f)=>{if(!k.has(o))k.set(o,f(o));return k.get(o)};
+  for(const f of w.figuren(true))f.traverse(o=>{if(!o.isMesh)return;o.geometry=weer(g,o.geometry,x=>x.clone());o.material=weer(m,o.material,x=>w.hersteld>1?new T.MeshLambertMaterial({vertexColors:true}):x.clone())});for(const o of g.keys())o.dispose()}
 // materialen vooraf klaarmaken zonder de pagina vast te zetten (op Windows kan dat even duren)
 const warm=async w=>{pauze=true;try{await Promise.race([rd.compileAsync(w.scene,w.cam),new Promise(ok=>setTimeout(ok,25000))])}catch{}
   pauze=false};
 const wereld=(fov=40)=>{const scene=new T.Scene(),cam=new T.PerspectiveCamera(fov,vw/vh,.5,900);scene.environment=env;return {scene,cam}};
 const toon=w=>{nu=w;if(w){w.cam.aspect=vw/vh;w.cam.updateProjectionMatrix()}};
-const opruimen=w=>{w.scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry&&!o.geometry.bewaar&&!Object.values(MAT).includes(o.geometry))o.geometry.dispose();for(const m of [o.material].flat())if(m&&!Object.values(MAT).includes(m)&&m!==RAAM){if(m.map&&m.map!==vlok&&m.map!==gloed)m.map.dispose();m.dispose()}})};
+// Pas opruimen als de wereld uit beeld is. Eerder ging dat mis: het oefenspel werd opgeruimd terwijl het nog getekend werd,
+// waardoor niets vrijkwam en de poppetjes, die beide spellen delen, op sommige computers uit het echte spel verdwenen.
+const opruimen=w=>{if(w===nu||pauze)return void setTimeout(()=>opruimen(w),300);w.scene.traverse(o=>{if(o.isInstancedMesh||o.isLight)o.dispose?.();if(o.geometry&&!o.isSprite&&!o.geometry.bewaar)o.geometry.dispose();for(const m of [o.material].flat())if(m&&!Object.values(MAT).includes(m)&&m!==RAAM){if(m.map&&m.map!==vlok&&m.map!==gloed&&!m.map.bewaar)m.map.dispose();m.dispose()}})};
 const scherm=(v,cam)=>{const p=v.clone().project(cam);return [(p.x*.5+.5)*vw,(-p.y*.5+.5)*vh,p.z<1]};
 return {T,TAU,R,clamp,mix,zacht,sr,herzaad,Bouw,bol,halve,cil,kegel,ring,pil,doos,blok,ster,MAT,P,figuur,beweeg,ramen,lampjes,boog,doek,bordje,lucht,licht,sneeuw,deeltjes,vlok,gloed,RAAM,begin,warm,wereld,toon,opruimen,scherm,elke,get actief(){return nu},get rd(){return rd}};
 })();
