@@ -7,7 +7,7 @@ const ST=[[26,1.1,-29,29],[17,6.6,27,-26],[8.5,12.2,-24,23],[.5,17.8,20,-19],[-7
 const punten=[];ST.forEach(([z,y,a,b],k)=>{for(let i=0;i<5;i++){const t=i/4;punten.push(V(mix(a,b,t),y+t*2.1,z+Math.sin(t*Math.PI*2+k)*1.1-(k===5?t*2.5:0)))}});punten.push(TOP);
 const lijn=new T.CatmullRomCurve3(punten,false,"centripetal"),NS=520,S=lijn.getSpacedPoints(NS),LEN=lijn.getLength();
 const opStuk=(k,x)=>{let b=0,d=1e9;S.forEach((p,i)=>{const q=Math.abs(p.x-x)+Math.abs(p.z-ST[k][0])*1.5;if(q<d){d=q;b=i}});return b/NS};
-const KORT=[{van:opStuk(0,13),naar:opStuk(1,12),s:"ijs",l:"Steil omhoog over het dunne ijs"},{van:opStuk(3,-7),naar:opStuk(4,-6),s:"brug",l:"De ladderbrug, tol 3 oliebollen"},{van:opStuk(2,-14),naar:opStuk(3,-14.5),s:"grot",l:"De berggrot: gooi 6, dan ben je in één keer boven"}];
+const KORT=[{van:opStuk(0,13),naar:opStuk(1,12),s:"ijs",l:"Steil omhoog over het dunne ijs"},{van:opStuk(3,-7),naar:opStuk(4,-6),s:"brug",l:"De ladderbrug"},{van:opStuk(2,-14),naar:opStuk(3,-14.5),s:"grot",l:"De berggrot"}];
 
 // ---------- landschap ----------
 const ruis=(x,z)=>Math.sin(x*.31+z*.17)*.55+Math.sin(x*.13-z*.29+2)*.8+Math.sin(x*.71+z*.53)*.22;
