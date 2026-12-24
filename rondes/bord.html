@@ -28,6 +28,7 @@ button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hud{position:absolute;left:1.2cqw;right:1.2cqw;bottom:1.1cqw;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:.9cqw}
 .tm{display:flex;align-items:center;gap:.6cqw;background:rgba(8,17,38,.9);border-radius:1.2cqw;padding:.45cqw .9cqw .45cqw .4cqw;border:.25cqw solid transparent;font-weight:800;font-size:1.5cqw;transition:transform .25s}
+.tm{position:relative}.wrp{position:absolute;right:1cqw;top:-1.5cqw;padding:.15cqw .9cqw;border-radius:99px;background:var(--gold);color:#14204a;font:400 1.35cqw/1.5 "Archivo Black",sans-serif;white-space:nowrap}.wrp[hidden]{display:none}
 .tm.on{border-color:var(--gold);transform:translateY(-.7cqw)}
 .tm canvas{width:4.6cqw;height:4.6cqw;flex:none}
 .tm div{flex:1;line-height:1.2}
@@ -183,7 +184,7 @@ body:has(#card.zij:not([hidden])) :is(#hud,#rail,#turn){display:none}#card.zij .
 <script>
 // laadt de onderdelen na elkaar; op de tv ook de 3D. Lukt iets niet, dan staat er op de tv wat er mis is.
 {
-const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=4","berg.js?v=6"]:[]),"spelen.js?v=8",...(tv?["samen.js?v=4"]:[]),"bord.js?v=18"];
+const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=4","berg.js?v=8"]:[]),"spelen.js?v=8",...(tv?["samen.js?v=4"]:[]),"bord.js?v=19"];
 el.hidden=!tv;let mis=false;
 const meld=(kop,uitleg,klein="")=>{if(!tv)return;mis=true;el.hidden=false;el.className="mis";el.replaceChildren(...[["h2",kop],["p",uitleg],["small",klein]].map(([t,x])=>Object.assign(document.createElement(t),{textContent:x})))};
 window.LAAD={meld,stap(t){if(!mis)el.querySelector("p").textContent=t},klaar(){if(!mis)el.hidden=true}};

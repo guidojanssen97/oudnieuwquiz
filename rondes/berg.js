@@ -7,7 +7,7 @@ const ST=[[26,1.1,-29,29],[17,6.6,27,-26],[8.5,12.2,-24,23],[.5,17.8,20,-19],[-7
 const punten=[];ST.forEach(([z,y,a,b],k)=>{for(let i=0;i<5;i++){const t=i/4;punten.push(V(mix(a,b,t),y+t*2.1,z+Math.sin(t*Math.PI*2+k)*1.1-(k===5?t*2.5:0)))}});punten.push(TOP);
 const lijn=new T.CatmullRomCurve3(punten,false,"centripetal"),NS=520,S=lijn.getSpacedPoints(NS),LEN=lijn.getLength();
 const opStuk=(k,x)=>{let b=0,d=1e9;S.forEach((p,i)=>{const q=Math.abs(p.x-x)+Math.abs(p.z-ST[k][0])*1.5;if(q<d){d=q;b=i}});return b/NS};
-const KORT=[{van:opStuk(0,13),naar:opStuk(1,12),s:"ijs",l:"Steil omhoog over het dunne ijs"},{van:opStuk(3,-7),naar:opStuk(4,-6),s:"brug",l:"De ladderbrug, tol 3 oliebollen"},{van:opStuk(2,-14),naar:opStuk(3,-14.5),s:"grot",l:"De berggrot: gooi 6, dan ben je in één keer boven"}];
+const KORT=[{van:opStuk(0,13),naar:opStuk(1,12),s:"ijs",l:"Steil omhoog over het dunne ijs"},{van:opStuk(3,-7),naar:opStuk(4,-6),s:"brug",l:"De ladderbrug"},{van:opStuk(2,-14),naar:opStuk(3,-14.5),s:"grot",l:"De berggrot"}];
 
 // ---------- landschap ----------
 const ruis=(x,z)=>Math.sin(x*.31+z*.17)*.55+Math.sin(x*.13-z*.29+2)*.8+Math.sin(x*.71+z*.53)*.22;
@@ -15,6 +15,30 @@ function kaal(x,z){const t=(26-z)/44.5,w=mix(35,15,clamp(t,0,1)),ax=Math.abs(x);
 const kortP=KORT.map(k=>{const a=lijn.getPointAt(k.van),b=lijn.getPointAt(k.naar);return Array.from({length:30},(_,i)=>{const t=i/29;return V(mix(a.x,b.x,t)+Math.sin(t*Math.PI)*1.4,mix(a.y,b.y,t),mix(a.z,b.z,t))})});
 const PS=[...S.filter((_,i)=>i%2===0).map(p=>[p,3,7.2]),...kortP[0].slice(4,-4).map(p=>[p,1.7,3.6])];
 const grond=(x,z)=>{let d=1e9,q=null;for(const s of PS){const e=(s[0].x-x)**2+(s[0].z-z)**2;if(e<d){d=e;q=s}}d=Math.sqrt(d);const b=kaal(x,z);return mix(q[0].y-.06,b,glad(q[1],q[2],d))};
+// steile wanden krijgen gestapelde rotsblokken; maat = hoe klein de blokken zijn
+function steenwand(mt,maat=.62,extra=""){mt.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 wp;varying vec3 wn;").replace("#include <begin_vertex>","#include <begin_vertex>\nwp=position;wn=normal;");
+    s.fragmentShader=s.fragmentShader.replace("#include <common>",`#include <common>
+varying vec3 wp;varying vec3 wn;vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}`).replace("#include <color_fragment>",`#include <color_fragment>
+{vec3 q=normalize(wn);float st=smoothstep(.86,.62,q.y);if(st>.01){vec2 u=vec2(abs(q.z)>abs(q.x)?wp.x:wp.z,wp.y*1.35)*${maat.toFixed(3)},g=floor(u),f=fract(u);float a=9.,b=9.;vec2 id=g;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=vec2(float(i),float(j)),r=o+h2(g+o)*.8+.1-f;float d=dot(r,r);if(d<a){b=a;a=d;id=g+o;}else if(d<b)b=d;}
+ float kier=smoothstep(.02,.16,sqrt(b)-sqrt(a)),k=h2(id+7.).x;diffuseColor.rgb*=mix(1.,mix(.62,.88+k*.34,kier),st);diffuseColor.rgb+=st*kier*smoothstep(.55,.95,k)*vec3(.05,.03,.06);}
+ else{float s2=h2(floor(wp.xz*5.)).x;diffuseColor.rgb*=.965+.05*step(.93,s2)+.02*sin(wp.x*.7+wp.z*1.3);}}`);if(extra)s.fragmentShader=s.fragmentShader.replace("#include <fog_fragment>",extra)}}
+// de verre bergen: dezelfde paarse rots en besneeuwde richels als de speelberg, met nevel aan de voet
+function verreBergen(){
+  const v=[],c=[],ix=[],A=44,Q=22,wit=new T.Color("#f4f7ff"),blauw=new T.Color("#b9c8f6"),k=new T.Color(),RK=["#6f78ab","#8577ad","#7c86bd","#9a86b6"].map(x=>new T.Color(x));
+  const top=(x,z,h,b,rots)=>{const s0=v.length/3,f=sr()*9,n1=3+(sr()*3|0),n2=7+(sr()*4|0),tr=4+(sr()*2|0),sx=(sr()-.5)*.35;
+    const hoog=(q,a)=>{const rug=Math.sin(a*n1+f)*.5+Math.sin(a*n2+f*2)*.3+Math.sin(a*17+f+q*9)*.12,y=Math.max(0,1-q*(1+rug*.26*Math.min(1,q*3)))**1.25,t=y*tr+rug*.35*Math.min(1,q*4),m=Math.floor(t),e=t-m;return h*clamp(mix(y,(m+glad(.3,.78,e)-rug*.35*Math.min(1,q*4))/tr,.62*Math.min(1,q*5)),0,1)};
+    for(let i=0;i<=Q;i++)for(let j=0;j<=A;j++){const q=(i/Q)**.9,a=j/A*TAU,y=hoog(q,a);v.push(x+Math.cos(a)*q*b+sx*y,y-3,z+Math.sin(a)*q*b);
+      const e=.02,dy=(hoog(q+e,a)-hoog(Math.max(0,q-e),a))/(2*e*b),steil=Math.min(1,Math.abs(dy)/1.9),kap=y/h+Math.sin(a*11+f)*.05;k.copy(rots).lerp(wit,Math.max(glad(.52,.26,steil),glad(.66,.78,kap)));if(steil<.5)k.lerp(blauw,.35*glad(.1,.5,steil));c.push(k.r,k.g,k.b);
+      if(i&&j){const p=s0+i*(A+1)+j,o=p-A-1;ix.push(o-1,o,p-1,o,p,p-1)}}};
+  // achteraan een rij hoge toppen, ervoor lagere heuvels
+  for(let i=0;i<13;i++){const a=Math.PI*(1.02+i/12*.96)+(sr()-.5)*.09,d=250+sr()*45,h=i%3===1?62+sr()*14:36+sr()*16;top(Math.cos(a)*d*1.15,Math.sin(a)*d,h,h*(.78+sr()*.2),RK[i%4])}
+  for(let i=0;i<12;i++){const a=Math.PI*(1+i/11)+(sr()-.5)*.12,d=188+sr()*20,h=11+sr()*11;top(Math.cos(a)*d*1.15,Math.sin(a)*d,h,h*(1.5+sr()*.6),RK[(i+1)%4])}
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(v,3));g.setAttribute("color",new T.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();
+  const mt=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,envMapIntensity:.35,side:T.DoubleSide});
+  steenwand(mt,.24,`#ifdef USE_FOG
+ float nevel=smoothstep(fogNear,fogFar,vFogDepth)*mix(1.35,.62,smoothstep(-2.,34.,wp.y));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,clamp(nevel,0.,1.));
+#endif`);
+  return new T.Mesh(g,mt)}
 function terrein(){
   const nx=172,nz=150,g=new T.PlaneGeometry(150,120,nx,nz);g.rotateX(-Math.PI/2);g.translate(0,0,2);const p=g.attributes.position,c=new Float32Array(p.count*3);
   for(let i=0;i<p.count;i++)p.setY(i,grond(p.getX(i),p.getZ(i)));g.computeVertexNormals();
@@ -22,12 +46,7 @@ function terrein(){
   for(let i=0;i<p.count;i++){const h=n.getY(i),y=p.getY(i),q=ruis(p.getX(i)*1.7,p.getZ(i)*1.7);k.copy(wit).lerp(blauw,glad(.95,.78,h+q*.03)).lerp(k.r>2?k:rots.clone().lerp(warm,clamp(y/34,0,1)),glad(.74,.56,h+q*.05));c[i*3]=k.r;c[i*3+1]=k.g;c[i*3+2]=k.b}
   g.setAttribute("color",new T.BufferAttribute(c,3));const mt=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,envMapIntensity:.3});
   // steile wanden krijgen gestapelde rotsblokken met donkere kieren, vlakke stukken een beetje glinstering
-  mt.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 wp;varying vec3 wn;").replace("#include <begin_vertex>","#include <begin_vertex>\nwp=position;wn=normal;");
-    s.fragmentShader=s.fragmentShader.replace("#include <common>",`#include <common>
-varying vec3 wp;varying vec3 wn;vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}`).replace("#include <color_fragment>",`#include <color_fragment>
-{vec3 q=normalize(wn);float st=smoothstep(.86,.62,q.y);if(st>.01){vec2 u=vec2(abs(q.z)>abs(q.x)?wp.x:wp.z,wp.y*1.35)*.62,g=floor(u),f=fract(u);float a=9.,b=9.;vec2 id=g;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=vec2(float(i),float(j)),r=o+h2(g+o)*.8+.1-f;float d=dot(r,r);if(d<a){b=a;a=d;id=g+o;}else if(d<b)b=d;}
- float kier=smoothstep(.02,.16,sqrt(b)-sqrt(a)),k=h2(id+7.).x;diffuseColor.rgb*=mix(1.,mix(.62,.88+k*.34,kier),st);diffuseColor.rgb+=st*kier*smoothstep(.55,.95,k)*vec3(.05,.03,.06);}
- else{float s2=h2(floor(wp.xz*5.)).x;diffuseColor.rgb*=.965+.05*step(.93,s2)+.02*sin(wp.x*.7+wp.z*1.3);}}`)};
+  steenwand(mt);
   const m=new T.Mesh(g,mt);m.receiveShadow=true;m.castShadow=true;return m}
 // in een scherpe bocht mag de binnenkant van het lint niet over zichzelf heen vallen: [breedte links, breedte rechts]
 function bocht(p,i,b){const w=6,a=p[Math.max(0,i-w)],m=p[i],c=p[Math.min(p.length-1,i+w)],x1=m.x-a.x,z1=m.z-a.z,x2=c.x-m.x,z2=c.z-m.z,l1=Math.hypot(x1,z1),l2=Math.hypot(x2,z2);if(p.length<60||l1<.01||l2<.01)return [b,b];const h=Math.atan2(x1*z2-z1*x2,x1*x2+z1*z2),r=(l1+l2)/2/Math.max(.001,Math.abs(h));const n=Math.min(b,r*b/2.6);return h>0?[n,b]:[b,n]}
@@ -39,9 +58,6 @@ function sleeBouw(s=1){const b=new Bouw();b.add(blok(1.5,.55,2.6,.2),"#d42c3f",0
 function kerstslee(){const g=new T.Group(),b=sleeBouw(1.3);b.add(bol(),"#d42c3f",0,1.9,-.2,{sx:.7,sy:.75,sz:.62});b.add(bol(),"#ffd9bd",0,2.75,-.1,{sx:.42,sy:.42,sz:.4});b.add(bol(),"#ffffff",0,2.5,.14,{sx:.42,sy:.42,sz:.3});b.add(bol(.09),"#ff9d8a",0,2.75,.32);for(const k of [-1,1])b.add(bol(.05),"#141a33",k*.15,2.86,.28);b.add(kegel(.42,.75,16),"#d42c3f",0,3.3,-.2,{rx:-.35});b.add(ring(.38,.1),"#ffffff",0,3,-.12,{rx:Math.PI/2});b.add(bol(.13),"#ffffff",0,3.62,-.36);for(const k of [-1,1])b.add(pil(.15,.7),"#d42c3f",k*.62,2,.35,{rx:-1.1});b.add(bol(),"#8d5631",0,1.9,-1.35,{sx:.85,sy:1,sz:.65});P.pakje(b,.35,2.6,-1.4,.55,"#2f8cff");P.pakje(b,-.35,2.5,-1.3,.5,"#1fa866");g.add(b.mesh());
   g.dieren=[0,1,2].map(i=>{const f=figuur("ren");f.position.set(i?0:0,0,4.6+i*2.5);f.doe="ren";g.add(f);return f});const t=new Bouw();for(const k of [-1,1])t.add(pil(.03,8),"#8b2f3c",k*.35,1.25,5.6,{rx:Math.PI/2});g.add(t.mesh());return g}
 
-// een pul bier met een dikke schuimkraag
-function pul(b,x,y,z,s=1){b.add(cil(.5,.46,1.15,20),"#f0a51e",x,y+.6*s,z,{s});b.add(cil(.54,.54,.12,20),"#fff3cf",x,y+.06*s,z,{s});for(let i=0;i<8;i++)b.add(blok(.09,1,.07,.03),"#ffd069",x+Math.cos(i*TAU/8)*.49*s,y+.62*s,z+Math.sin(i*TAU/8)*.49*s,{s,ry:-i*TAU/8+Math.PI/2});b.add(ring(.32,.09),"#fff3cf",x+.62*s,y+.62*s,z,{s});schuim(b,x,y+1.2*s,z,s)}
-const schuim=(b,x,y,z,s=1)=>{for(let i=0;i<7;i++)b.add(bol(.24,10,8),"#ffffff",x+Math.cos(i*TAU/7)*.33*s,y+(i%2)*.07*s,z+Math.sin(i*TAU/7)*.33*s,{s});b.add(bol(.36,12,8),"#ffffff",x,y+.12*s,z,{s})};
 function mensje(k){const b=new Bouw();b.add(pil(.2,.35),k,0,.72,0);b.add(bol(.2),"#ffd3b0",0,1.22,0);b.add(halve(.22),["#e5344a","#ffcf3f","#2f8cff","#1fa866"][R()*4|0],0,1.27,0);for(const q of [-1,1]){b.add(pil(.07,.3),"#28345a",q*.1,.26,0);b.add(pil(.06,.28),k,q*.25,.75,0,{rz:q*.5})}return b.mesh()}
 
 // ---------- het hele bord ----------
@@ -65,11 +81,11 @@ function maak({len=36,icoon,kort=true}){
     if(k.s==="grot"){if(e-a<3||N[a].vast||N[a].to.length>1)return;const p=N[a].p,z=(i,d)=>{const q=N[i].p,l=N[Math.min(len,i+1)].p,o=N[Math.max(0,i-1)].p,x=l.x-o.x,y=l.z-o.z,h=Math.hypot(x,y)||1,s=x>0?1:-1;return V(q.x+y/h*s*d,q.y,q.z-Math.abs(x)/h*d)};
       const mond=i=>{let d=3.6;for(;d<5.4;d+=.1){const p=z(i,d);if(grond(p.x,p.z)-p.y>1.3)break}return z(i,clamp(d-.35,4,5.4))}; // de ingang komt waar de rotswand begint
       Object.assign(grot,{i:N.length,van:a,naar:e,in:mond(a),uit:mond(e)});const v=z(a,2.35);v.y+=.16;N.push({p:v,to:[{n:e,l:""}],t:"grot",s:"grot",van:a,vast:1});N[a].to.push({n:grot.i,l:k.l,s:"grot"});N[a].to[0].l="Het gewone pad om de berg heen";N[a].vast=N[e].vast=1;return}
-    const m=clamp(Math.round((e-a)*.42)-1,1,4);if(e-a<m+2)return;let v=a;for(let j=1;j<=m;j++){const t=j/(m+1),x=kortP[q][Math.round(t*29)];N.push({p:V(x.x,x.y+(q?.6:.14),x.z),to:[],t:q?"ol":"wak",s:k.s,van:a});N[v].to.push({n:N.length-1,l:k.l,s:j===1?k.s:0});v=N.length-1}N[v].to.push({n:e,l:""});N[a].to[0].l=q?"Het gewone pad, een stuk langer":"Het gewone pad, langer maar veilig";N[a].vast=N[e].vast=1});
+    const m=clamp(Math.round((e-a)*.42)-1,1,4);if(e-a<m+2)return;let v=a;for(let j=1;j<=m;j++){const t=j/(m+1),x=kortP[q][Math.round(t*29)];N.push({p:V(x.x,x.y+(q?.6:.14),x.z),to:[],t:q?"leeg":"wak",s:k.s,van:a});N[v].to.push({n:N.length-1,l:k.l,s:j===1?k.s:0});v=N.length-1}N[v].to.push({n:e,l:""});N[a].to[0].l=q?"Het gewone pad, een stuk langer":"Het gewone pad, langer maar veilig";N[a].vast=N[e].vast=1});
   // iets naast het pad zetten, aan de bergkant
   const naast=(i,d)=>{const a=N[Math.max(0,i-1)].p,c=N[Math.min(len,i+1)].p,x=c.x-a.x,z=c.z-a.z,l=Math.hypot(x,z)||1;let nx=-z/l,nz=x/l;if(nz>0){nx=-nx;nz=-nz}const p=N[i].p;return V(p.x+nx*d,p.y,p.z+nz*d)};
   // staat iets op deze plek vrij van bochten in het pad, de zijpaden, de grot en de glijbanen?
-  const dichtbij=(p,l,m,dy=4)=>l.some(q=>Math.abs(q.y-p.y)<dy&&Math.hypot(q.x-p.x,q.z-p.z)<m),banen=[],GROOT={kraam:3.1,winkel:3.1,iglo:3,lawine:2.9,pot:2.7,bak:2.8,rad:2.9,carbid:2.6,meeuw:2.3,lift:2.6};
+  const dichtbij=(p,l,m,dy=4)=>l.some(q=>Math.abs(q.y-p.y)<dy&&Math.hypot(q.x-p.x,q.z-p.z)<m),banen=[],GROOT={kraam:3.1,winkel:3.1,iglo:3,lawine:2.9,pot:2.7,rad:2.9,carbid:2.6,meeuw:2.3,lift:2.6};
   const goed=(i,t)=>{const d=GROOT[t];if(!d)return true;const p=naast(i,d),br=t==="kraam"||t==="winkel"?1:.4;return !dichtbij(p,S,d*.9)&&!(d>2.8&&S.some(q=>q.y<p.y-.75&&q.y>p.y-3.5&&Math.hypot(q.x-p.x,q.z-p.z)<4.7))&&!kortP.some((k,q)=>KORT[q].s!=="grot"&&dichtbij(p,k,2.3+br,5))&&!banen.some(l=>dichtbij(p,l,2.1+br,5))&&!(grot.i>=0&&(dichtbij(p,[grot.in,grot.uit],3.6+br)||dichtbij(p,[grot.in,grot.uit].map(q=>V(q.x-3.5,q.y,q.z+1)),2.9+br)))&&!N.some((n,j)=>j<=len&&j!==i&&GROOT[n.t]&&dichtbij(p,[naast(j,GROOT[n.t])],2+br))};
   const vrij=i=>i>0&&i<len&&!N[i].vast,zet=(f,t,o={})=>{const i=Math.round(f*len);for(const streng of [1,0])for(const d of [0,1,-1,2,-2,3,-3,4,...(streng?[-4,5,-5]:[])])if(vrij(i+d)&&(!streng||goed(i+d,t))){Object.assign(N[i+d],{t,vast:1},o);return i+d}return -1};
   // een glijbaan mag niet door een kraam, een zijpad of de grot heen lopen: zoek de vrijste plek
@@ -77,9 +93,9 @@ function maak({len=36,icoon,kort=true}){
   const zetGlij=(f,lang)=>{let b=null;const m=Math.round(f*len);for(let i=Math.max(4,m-Math.ceil(len*.1));i<=Math.min(len-2,m+Math.ceil(len*.07));i++)for(let d=-3;d<=6;d++){const e=i-Math.max(3,lang+d);if(!vrij(i)||e<1||N[e].t==="glij")continue;const p=glijPad(i,e),mid=p.slice(4,-4);const dz=Math.abs(N[i].p.z-N[e].p.z),dx=Math.abs(N[i].p.x-N[e].p.x);let s=Math.abs(i-m)*.4+Math.abs(d)*.3+(dz<6||dz>11?40:0)+Math.max(0,dx-11)+Math.max(0,3-dx);
       for(const q of mid){if(N.some((n,j)=>j<=len&&GROOT[n.t]&&dichtbij(q,[naast(j,GROOT[n.t])],2.7)))s+=3;if(kortP.some((k,z)=>KORT[z].s!=="grot"&&dichtbij(q,k,2.9)))s+=4;if(grot.i>=0&&dichtbij(q,[grot.in,grot.uit],3.6))s+=4;if(banen.some(l=>dichtbij(q,l,2.6)))s+=4;if(dichtbij(q,S,2.3,1.5))s+=2}
       if(!b||s<b.s)b={s,i,e,p}}if(!b)return -1;Object.assign(N[b.i],{t:"glij",vast:1,doel:b.e});N[b.e].vast=1;banen.push(b.p);return b.i};
-  N[0].t="start";N[len].t="top";const kr=[.19,.5,.8].map(f=>zet(f,"kraam")).filter(i=>i>0);
+  N[0].t="start";N[len].t="top";const kr=[.13,.33,.52,.71,.88].map(f=>zet(f,"kraam")).filter(i=>i>0);
   const lift=zet(.24,"lift"),glij=zetGlij(.63,Math.round(len*.12)),glij2=len>30?zetGlij(.82,Math.round(len*.1)):-1;if(lift>0){const d=N[lift].doel=Math.min(len-1,lift+Math.max(3,Math.round(len*.13)));N[d].vast=1}
-  zet(.21,"bak");if(len>28)zet(.69,"bak");zet(.35,"winkel");if(len>34)zet(.64,"winkel");if(len>16)zet(.68,"lawine");if(len>20){zet(.1,"iglo");zet(.55,"iglo")}if(len>18){zet(.16,"wed");zet(.65,"wed")}zet(.47,"pot");if(len>22)for(const f of [.18,.57,.85])zet(f,"rad");if(len>26)for(const f of [.38,.67])zet(f,"carbid");if(len>18)for(const f of [.2,.74])zet(f,"samen");
+  zet(.07,"winkel");zet(.42,"winkel");zet(.77,"winkel");if(len>16)zet(.68,"lawine");if(len>20){zet(.1,"iglo");zet(.55,"iglo")}if(len>26){zet(.31,"iglo");zet(.73,"iglo")}if(len>18){zet(.16,"wed");zet(.65,"wed")}zet(.47,"pot");if(len>22)for(const f of [.18,.57,.85])zet(f,"rad");if(len>26)for(const f of [.38,.67])zet(f,"carbid");if(len>18)for(const f of [.2,.74])zet(f,"samen");
   const CYC=["ol","vraag","geluk","ol","kater","duel","ol","geluk","vraag","kater"];let ci=0;N.forEach((n,i)=>{if(!n.vast&&i&&i<len&&n.t==="ol")n.t=CYC[ci++%CYC.length]});
   // plekken waar meeuw Gerrit kan neerstrijken: gewone velden met ruimte voor zijn paal
   const gerritPlek=[];for(let i=4;i<len-1;i++)if(!N[i].vast&&goed(i,"meeuw")&&!(i-gerritPlek.at(-1)<3))gerritPlek.push(i);
@@ -88,8 +104,6 @@ function maak({len=36,icoon,kort=true}){
   const vlak=(p,r=0)=>{b.add(cil(1.9,2.3,1.6,18),"#dfe9ff",p.x,p.y-.85,p.z)};
   for(const i of kr){const p=naast(i,3.1);vlak(p);P.kraam(b,p.x,p.y,p.z,0);for(let k=0;k<5;k++)P.vuurpijl(b,p.x-1.1+k*.55,p.y+1.05,p.z-.1,.5,["#e5344a","#2f8cff","#1fa866","#8a4bdb","#ff8a1f"][k]);lamp.push([p.x,p.y+2.95,p.z+1.35])}
   N.forEach((n,i)=>{if(n.t==="winkel"){const p=naast(i,3.1);vlak(p);P.kraam(b,p.x,p.y,p.z,0,"#0f9f98");b.add(blok(.5,.5,.5,.09),"#ffffff",p.x-.9,p.y+1.4,p.z);b.add(bol(.32),"#eaf4ff",p.x,p.y+1.4,p.z);b.add(blok(.45,.45,.45,.09),"#ffcf3f",p.x+.8,p.y+1.38,p.z,{ry:.5});lamp.push([p.x,p.y+2.95,p.z+1.35])}
-    // de stamtafel: een vat met een kraantje en een pul die bijna overloopt
-    if(n.t==="bak"){const p=naast(i,2.8);vlak(p);for(const s of [-1,1])b.add(blok(.22,.5,1.1,.05),"#6d4527",p.x-.75+s*.45,p.y+.25,p.z-.1,{rz:s*.25});b.add(cil(.82,.82,1.7,22),"#a9713f",p.x-.75,p.y+1.2,p.z-.1,{rx:Math.PI/2});for(const z of [-.7,0,.7])b.add(cil(.86,.86,.13,22),"#ffcf3f",p.x-.75,p.y+1.2,p.z-.1+z,{rx:Math.PI/2});b.add(cil(.68,.68,.06,22),"#d9a066",p.x-.75,p.y+1.2,p.z+.77,{rx:Math.PI/2});b.add(cil(.07,.07,.4,10),"#ffcf3f",p.x-.75,p.y+.95,p.z+.95,{rx:Math.PI/2});b.add(cil(.05,.05,.3,8),"#ffcf3f",p.x-.75,p.y+1.12,p.z+1.05);pul(b,p.x+.72,p.y,p.z+.45,1.15);b.add(bol(1,14,8),"#f4f8ff",p.x-.75,p.y+2,p.z-.15,{sx:.6,sy:.16,sz:.75})}
     if(n.t==="iglo"){const p=naast(i,3);vlak(p);b.add(halve(1.35),"#f7fbff",p.x,p.y,p.z);for(let k=0;k<3;k++)b.add(ring([1.34,1.17,.8][k],.035),"#a9c6f2",p.x,p.y+[.25,.66,1.07][k],p.z,{rx:Math.PI/2});b.add(cil(.55,.55,1,18),"#f7fbff",p.x,p.y+.12,p.z+1.25,{rx:Math.PI/2});b.add(cil(.4,.4,1.06,18),"#22305f",p.x,p.y+.08,p.z+1.27,{rx:Math.PI/2});b.add(cil(.05,.05,1.5,6),"#7a4a26",p.x,p.y+1.9,p.z)}
     if(n.t==="lawine"){const p=naast(i,2.9);vlak(p);b.add(bol(1.25,20,14),"#f4f9ff",p.x,p.y+1.1,p.z);for(let k=0;k<7;k++)b.add(bol(.42,10,8),k%2?"#dce9ff":"#ffffff",p.x+Math.cos(k*2.4)*.95,p.y+1.1+Math.sin(k*1.7)*.8,p.z+.55);b.add(blok(.3,1.1,.3,.06),"#a9713f",p.x+1.1,p.y+.45,p.z+.75,{rz:.5})}
     if(n.t==="carbid"){const p=naast(i,2.6);b.add(cil(.5,.5,1.5,16),"#aab6cf",p.x,p.y+.75,p.z,{rx:-.7});b.add(cil(.36,.5,.4,16),"#8f9cba",p.x,p.y+1.32,p.z-.48,{rx:-.7})}});
@@ -114,7 +128,7 @@ function maak({len=36,icoon,kort=true}){
   for(const [x,z] of [[-36,32],[36,32],[-31,37.5],[31,37.5]])P.lantaarn(b,lamp,x,grond(x,z),z,1.1);
   for(const [x,z,s] of [[-34,28.5,1.2],[33.5,28,1.2]])P.stok(b,x,grond(x,z),z,s);
   // rotswand: kantige zuilen met sneeuw, ijspegels, kristallen en verlichte holletjes
-  {const RK=["#7d86b4","#8d93c0","#6e78a8","#9a8fb5","#a597b8"],buis=[...kortP[0],...kortP[1]],plek=N.flatMap((n,i)=>i<=len&&"kraam,winkel,pot,bak,rad,carbid,lift,iglo,lawine".split(",").includes(n.t)||gerritPlek.includes(i)?[naast(i,2.9)]:[]),deur=grot.i<0?[]:[grot.in,grot.uit];
+  {const RK=["#7d86b4","#8d93c0","#6e78a8","#9a8fb5","#a597b8"],buis=[...kortP[0],...kortP[1]],plek=N.flatMap((n,i)=>i<=len&&"kraam,winkel,pot,rad,carbid,lift,iglo,lawine".split(",").includes(n.t)||gerritPlek.includes(i)?[naast(i,2.9)]:[]),deur=grot.i<0?[]:[grot.in,grot.uit];
   for(let k=1;k<6;k++){const [z,,a,e]=ST[k],x0=Math.min(a,e)-(k===5?1:3),x1=Math.max(a,e)+3,ond=ST[k-1][1];for(let x=x0;x<x1;){const br=.95+sr()*.75;x+=br*.85;let bi=0,bd=1e9;for(const q of S)if(Math.abs(q.z-z)<4.5){const d=Math.abs(q.x-x);if(d<bd){bd=d;bi=q}}if(!bi||bd>1.5){x+=br*.6;continue}
     if(deur.some(q=>Math.abs(q.x-x)<br+2&&q.z>z&&q.z<z+9)){x+=br*.85;continue}
     if(buis.some(q=>Math.abs(q.x-x)<2.5&&Math.abs(q.y-(ond+bi.y)/2)<2.4)){x+=br*.85;continue}
@@ -125,7 +139,7 @@ function maak({len=36,icoon,kort=true}){
     const g=sr();if(g<.34)for(let j=0;j<3;j++){const l=.5+sr()*.9;b.add(kegel(.13,l,6),"#c9f1ff",x+(j-1)*.42,bi.y-.72-l/2,zz+br*.86,{rx:Math.PI})}else if(g<.44&&h>4)for(let j=0;j<4;j++)b.add(kegel(.2+sr()*.14,.9+sr()*.9,5),["#7fe6ff","#b89bff","#6fc6ff"][j%3],x+(j-1.5)*.35,ond+1+sr()*.3,zz+br*1.25,{rz:(1.5-j)*.3,rx:.25});else if(g<.6&&h>4){const hy=ond+h*.56;b.add(cil(.62,.62,.2,18),"#5b3a22",x,hy,zz+br*.93,{rx:Math.PI/2-.06});b.add(cil(.46,.46,.1,18),"#ffe08a",x,hy,zz+br*.93+.08,{rx:Math.PI/2-.06});lamp.push([x,hy,zz+br*.93])}
     x+=br*.85}}}
   // de berggrot: een echte gang de berg in, met een ronde steen ervoor die opzij rolt, en een slaperige beer
-  let beer=null;const deuren=[];if(grot.i>=0){const RK=["#6a73a3","#7d86b4","#5d6696"],r=1.55,GL=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false});
+  let beer=null;const deuren=[],eisT=W3.doek(256,256,()=>{});if(grot.i>=0){const RK=["#6a73a3","#7d86b4","#5d6696"],r=1.55,GL=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false});
     for(const q of [grot.in,grot.uit]){
       // het landschap op de plek van de gang weghalen
       {const g=land.geometry,A=["position","normal","color"].map(k=>Array.from(g.attributes[k].array)),P=A[0],ix=g.index.array,uit=[],Y=q.y+3.05,snij=(a,c)=>{const t=(Y-P[a*3+1])/(P[c*3+1]-P[a*3+1]);for(const l of A)for(let n=0;n<3;n++)l.push(mix(l[a*3+n],l[c*3+n],t));return P.length/3-1};
@@ -144,9 +158,9 @@ function maak({len=36,icoon,kort=true}){
       for(const s of [-1,1]){b.add(new T.DodecahedronGeometry(1.35),RK[1],q.x+s*3,q.y+.7,q.z-1,{ry:s,rx:.5});b.add(bol(1,16,10),"#f4f8ff",q.x+s*2.95,q.y+1.75,q.z-1.05,{sx:1.15,sy:.45,sz:1.1})}
       b.add(bol(1,20,12),"#f4f8ff",q.x,q.y+3.85,q.z-1.1,{sx:2.35,sy:.62,sz:1.75});for(let k=0;k<5;k++)b.add(kegel(.12,.5+k%2*.32,6),"#c9f1ff",q.x-.9+k*.45,q.y+2.55-(k%2)*.12+Math.abs(k-2)*-.12,q.z+.72,{rx:Math.PI});
       for(const s of [-1,1])for(let k=0;k<3;k++)b.add(kegel(.18,.75+k*.25,5),["#7fe6ff","#b89bff","#ff9be0"][k],q.x+s*(1.95+k*.3),q.y+3.05-k*.35,q.z+.6,{rz:-s*(.45+k*.3)});
-      // de steen: zes ogen, want met een zes gaat hij open
-      const st=new Bouw();st.add(cil(1.72,1.72,.5,28),"#8b93bd",0,0,0,{rx:Math.PI/2});st.add(cil(1.52,1.58,.12,28),"#a7aed3",0,0,.28,{rx:Math.PI/2});for(const x of [-.5,.5])for(const y of [-.68,0,.68])st.add(cil(.2,.2,.1,16),"#ffcf3f",x,y,.33,{rx:Math.PI/2});for(let k=0;k<7;k++)st.add(bol(.2,8,6),"#f4f8ff",Math.cos(.5+k*.36)*1.66,Math.sin(.5+k*.36)*1.66,.05,{sx:1.3,sz:1.5});
-      const steen=st.mesh();steen.position.set(q.x,q.y+1.66,q.z+1.02);sc.add(steen);
+      // de steen, met daarop wat een team moet gooien (o.zetEis)
+      const st=new Bouw();st.add(cil(1.72,1.72,.5,28),"#8b93bd",0,0,0,{rx:Math.PI/2});st.add(cil(1.52,1.58,.12,28),"#a7aed3",0,0,.28,{rx:Math.PI/2});for(let k=0;k<7;k++)st.add(bol(.2,8,6),"#f4f8ff",Math.cos(.5+k*.36)*1.66,Math.sin(.5+k*.36)*1.66,.05,{sx:1.3,sz:1.5});
+      const steen=st.mesh();steen.position.set(q.x,q.y+1.66,q.z+1.02);sc.add(steen);const bordje=new T.Mesh(new T.CircleGeometry(1.5,40),new T.MeshBasicMaterial({map:eisT,transparent:true,toneMapped:false}));bordje.position.z=.36;steen.add(bordje);
       const schijn=new T.Mesh(new T.PlaneGeometry(4.4,4.6),new T.MeshBasicMaterial({map:W3.gloed,color:"#ffcf7a",transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,fog:false}));schijn.rotation.x=-Math.PI/2;schijn.position.set(q.x,q.y+.42,q.z+1.7);sc.add(schijn);
       const diep=new T.Sprite(new T.SpriteMaterial({map:W3.gloed,color:"#ffb45e",transparent:true,opacity:.0,depthWrite:false,blending:T.AdditiveBlending,fog:false}));diep.scale.setScalar(4.4);diep.position.set(q.x+.9,q.y+1.3,q.z-4.2);sc.add(diep);
       deuren.push({q,steen,schijn,diep,doel:0,open:0,x0:q.x});for(const s of [-1,1])lamp.push([q.x+s*1.75,q.y+2.75,q.z+1.15])}
@@ -159,7 +173,7 @@ function maak({len=36,icoon,kort=true}){
   // molen
   const mo=V(-52,grond(-52,12),12);b.add(cil(1.7,2.7,7,14),"#f3e6cf",mo.x,mo.y+3.4,mo.z);b.add(halve(1.9),"#7c4a2c",mo.x,mo.y+6.8,mo.z);b.add(halve(1.6),"#ffffff",mo.x,mo.y+7.4,mo.z,{sy:.8});const wiek=new T.Group(),wb=new Bouw();for(let i=0;i<4;i++){const a=i*TAU/4;wb.add(blok(.2,5.4,.16,.05),"#5b3a22",Math.sin(a)*2.7,Math.cos(a)*2.7,0,{rz:-a});wb.add(blok(1,3.9,.08,.03),"#fffaf0",Math.sin(a)*3.3+Math.cos(a)*.55,Math.cos(a)*3.3-Math.sin(a)*.55,0,{rz:-a})}wiek.add(wb.mesh());wiek.position.set(mo.x+1.2,mo.y+6.6,mo.z+2);wiek.rotation.y=.5;sc.add(wiek);
   // verre bergen, maan en luchtballon
-  const vb=new Bouw();for(let i=0;i<17;i++){const a=Math.PI*1.02+i/16*Math.PI*.96,d=215+sr()*70,h=34+sr()*44,x=Math.cos(a)*d*1.15,z=Math.sin(a)*d;vb.add(kegel(h*.95,h,7),"#7b78b8",x,h/2-9,z,{ry:sr()*3,top:"#f2f2ff"})}const vlakte=new T.Mesh(new T.CircleGeometry(330,48),new T.MeshStandardMaterial({color:"#dfe8ff",roughness:1,envMapIntensity:.3}));vlakte.rotation.x=-Math.PI/2;vlakte.position.y=-.55;sc.add(vlakte);for(let i=0;i<150;i++){const a=sr()*Math.PI*2,d=80+sr()*95,z=Math.sin(a)*d;if(z<50)P.den(vb,Math.cos(a)*d,-.6,z,1+sr()*.9,i)}const vm=vb.mesh(MAT.stof,false);vm.receiveShadow=false;sc.add(vm);
+  const vb=new Bouw();sc.add(verreBergen());const vlakte=new T.Mesh(new T.CircleGeometry(330,48),new T.MeshStandardMaterial({color:"#dfe8ff",roughness:1,envMapIntensity:.3}));vlakte.rotation.x=-Math.PI/2;vlakte.position.y=-.55;sc.add(vlakte);for(let i=0;i<150;i++){const a=sr()*Math.PI*2,d=80+sr()*95,z=Math.sin(a)*d;if(z<50)P.den(vb,Math.cos(a)*d,-.6,z,1+sr()*.9,i)}const vm=vb.mesh(MAT.stof,false);vm.receiveShadow=false;sc.add(vm);
   const maan=new T.Mesh(bol(9,28,20),new T.MeshBasicMaterial({color:"#fff6d8",fog:false}));maan.position.set(88,104,-190);sc.add(maan);const mg=new T.Sprite(new T.SpriteMaterial({map:W3.gloed,color:"#ffe9b0",transparent:true,opacity:.5,fog:false,depthWrite:false,blending:T.AdditiveBlending}));mg.scale.setScalar(64);mg.position.copy(maan.position);sc.add(mg);
   const ballon=new T.Group();{const q=new Bouw();for(let i=0;i<8;i++)q.add(new T.SphereGeometry(3,5,14,i*TAU/8,TAU/8,0,Math.PI*.82),i%2?"#ffffff":"#e5344a",0,3.4,0,{sy:1.12});q.add(cil(.55,.55,.3,12),"#ffcf3f",0,.45,0);q.add(blok(1.1,.8,1.1,.1),"#8d5631",0,-1.3,0);for(const x of [-.45,.45])for(const z of [-.45,.45])q.add(cil(.03,.03,1.6,5),"#5b3a22",x,-.3,z);ballon.add(q.mesh());sc.add(ballon)}
   // potje met oliebollen
@@ -185,6 +199,8 @@ function maak({len=36,icoon,kort=true}){
   o.hup=i=>{N[i].hup=1};
   o.zetLos=(i,aan)=>{if(aan&&!los.has(i)){const q=new Bouw();q.add(bol(),"#8d5631",0,.5,0,{sx:.62,sy:.62,sz:.55});q.add(ring(.34,.09),"#ffcf3f",0,.98,0,{rx:Math.PI/2});for(const [x,z] of [[-.2,0],[.2,.05],[0,-.18],[0,.2]])P.oliebol(q,x,1.12,z,.5);const m=q.mesh();m.val=14;m.position.copy(N[i].p);m.y0=N[i].p.y;sc.add(m);los.set(i,m)}if(!aan&&los.has(i)){const m=los.get(i);sc.remove(m);m.geometry.dispose();los.delete(i)}};
   o.zetVal=(i,aan)=>{if(aan&&!val.has(i)){const q=new Bouw();q.add(cil(.2,.2,.75,12),"#e5344a",0,.42,0,{rz:.25});q.add(cil(.21,.21,.14,12),"#ffcf3f",0,.42,0,{rz:.25});q.add(cil(.03,.03,.3,5),"#efe2c4",-.13,.9,0,{rz:.25});const m=q.mesh();m.position.copy(N[i].p).add(V(1,.2,.7));sc.add(m);val.set(i,m)}if(!aan&&val.has(i)){sc.remove(val.get(i));val.delete(i)}};
+  // het getal op de steen voor de berggrot; geeft true als het veranderd is
+  let eis=0;o.zetEis=n=>{if(n===eis)return false;eis=n;eisT.teken((c,w,h)=>{c.clearRect(0,0,w,h);c.textAlign="center";c.lineJoin="round";for(const [t,px,y] of [[n,176,152],["of hoger",44,212]]){c.font=`400 ${px}px "Archivo Black",sans-serif`;c.lineWidth=px/9;c.strokeStyle="#2a2f57";c.strokeText(t,w/2,y);c.fillStyle="#ffcf3f";c.fillText(t,w/2,y)}});return true};
   o.zetPot=n=>{n=Math.min(26,n);while(inPot.length<n){const i=inPot.length,m=new T.Mesh(kg,MAT.stof),r=i%6===5?0:.55,a=i*1.26+(i/6|0);m.position.set(Math.cos(a)*r,.38+(i/6|0)*.38,Math.sin(a)*r);m.rotation.y=i;potG.add(m);inPot.push(m)}while(inPot.length>n)potG.remove(inPot.pop())};
   // vlag op een iglo in de kleur van de eigenaar
   const vlag=new Map();o.zetIglo=(i,kl)=>{const oud=vlag.get(i);if(oud){sc.remove(oud);oud.geometry.dispose();vlag.delete(i)}if(!kl)return;const p=naast(i,3),q=new Bouw();q.add(blok(1.15,.7,.08,.03),kl,.6,2.35,0);q.add(bol(.12),"#ffcf3f",0,2.72,0);const m=q.mesh(MAT.glans);m.position.copy(p);sc.add(m);vlag.set(i,m)};
@@ -219,7 +235,8 @@ function maak({len=36,icoon,kort=true}){
     if(beer){beer.wakker=mix(beer.wakker,beer.boos?1:0,zacht(6,dt));beer.dicht.visible=!beer.boos;beer.open.visible=!!beer.boos;beer.kop.rotation.set(mix(.35,-.05,beer.wakker)+Math.sin(t*1.6)*.04,0,mix(.16,Math.sin(t*9)*.05,beer.wakker));beer.position.x=mix(beer.position.x,beer.thuis.x+beer.opzij*2.3,zacht(4,dt));beer.position.y=beer.thuis.y+(beer.brul?Math.abs(Math.sin(t*16))*.25:0);beer.scale.y=.88+Math.sin(t*1.6)*.02}
     // de steen voor de grot rolt opzij en laat warm licht naar buiten
     for(const d of deuren){if(d.open===d.doel)continue;d.open=d.doel>d.open?Math.min(1,d.open+dt/1.5):Math.max(0,d.open-dt/1.1);const e=d.open*d.open*(3-2*d.open);d.steen.position.x=d.x0-e*3.55;d.steen.rotation.z=e*3.55/1.72;d.schijn.material.opacity=e*.42;d.diep.material.opacity=e*.8}
-    ballon.position.set(-52+((t*1.6)%130),35+Math.sin(t*.4)*1.6,-42);ballon.rotation.y=t*.15;
+    {// de ballon vaart van buiten beeld naar buiten beeld, wacht daar even en komt dan van die kant terug
+      const L=115,q=(t*2.3)%(4*L+80),h=q<2*L?q-L:q<2*L+40?L:q<4*L+40?3*L+40-q:-L;ballon.position.set(h,35+Math.sin(t*.4)*1.6,-42)}ballon.rotation.y=t*.15;
     if(o.kerst)for(const f of o.kerst.dieren)beweeg(f,dt,t,1.2);
     // camera: overzicht, of achter wie loopt
     const a=o.doel,wijd=clamp(1.9/w.cam.aspect,1,1.7);let cp,ck;if(o.vast)[cp,ck]=o.vast;else if(a){const z=1+o.ver;cp=V(a.x*.93,a.y+7.4*z,a.z+14.5*z);ck=V(a.x,a.y+2.5,a.z-1)}else{const zj=o.zij?-19*wijd:0;cp=V(Math.sin(t*.09)*5+zj,34,91*wijd);ck=V(zj,11.6,2)}
@@ -228,5 +245,5 @@ function maak({len=36,icoon,kort=true}){
     const f=a||V(0,12,4);li.d.target.position.copy(f);li.d.position.copy(f).add(li.van);const c=li.d.shadow.camera,br=a?22:46;if(c.right!==br){c.left=c.bottom=-br;c.right=c.top=br;c.updateProjectionMatrix()}
     o.stap?.(dt,t)};
   o.spring=(p,k)=>{cam.p.copy(p);cam.k.copy(k)};return o}
-return {maak,pul,schuim,sleeBouw,kerstslee,mensje};
+return {maak,sleeBouw,kerstslee,mensje};
 })();

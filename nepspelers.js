@@ -71,6 +71,17 @@ function start({ db, frame, stand }){
       slaap(1800 + R() * 2200).then(() => { if (prompt?.id === p.id) return db.doc("bord/ans/" + id).set({ p:p.id, v:kies(p, id) }); }).catch(e => console.warn("nepspeler", e.message));
     }
   });
+  // vragen aan één team: gooien en kopen, terwijl de tv iets anders laat zien
+  let los = null; const gehad = new Set();
+  db.doc("bord/game/eigen").onSnapshot(s => {
+    los = s.exists ? s.data() : null;
+    if (!los || los.r !== stand().S.r) return;
+    for (const [id, p] of Object.entries(los.v || {})){
+      if (gehad.has(p.id) || !alleenNep(stand().vast.find(t => t.id === id))) continue;
+      gehad.add(p.id);
+      slaap(1800 + R() * 2200).then(() => { if (los?.v?.[id]?.id === p.id) return db.doc("bord/ans/" + id).set({ p:p.id, v:kies(p, id) }); }).catch(e => console.warn("nepspeler", e.message));
+    }
+  });
 }
 const luisteraars = [];
 window.NEPSPELERS = { erbij, start, gewijzigd: () => luisteraars.forEach(f => f()) };
