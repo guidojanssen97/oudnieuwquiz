@@ -539,7 +539,7 @@ let rij=Promise.resolve();const even=ms=>new Promise(ok=>setTimeout(ok,ms));
 const beelden=n=>Promise.race([even(1500),new Promise(ok=>{const f=()=>n--?requestAnimationFrame(f):ok();f()})]);
 const wissel=maak=>rij=rij.then(async()=>{const e=$("wis");e.className="dicht";await even(430);try{const w=await maak();if(w!==O.w)await W3.warm(w);W3.toon(w);await beelden(4)}finally{e.className="open";setTimeout(()=>{if(e.className==="open")e.className=""},450)}});
 // samenspelen: kanten() geeft per team 0 of 1. Bij "één tegen de rest" is 1 het team dat het minst vaak alleen stond.
-const kanten=(id,teams)=>{const w=teams.map(t=>(t.stat.alleen||0)+R()*.5);return SPELEN.verdeel(META[id].soort,teams.map(t=>Math.max(1,leden(t).length)),w.indexOf(Math.min(...w)))};
+const kanten=(id,teams,al)=>{const w=teams.map(t=>t.id===al?-1:(t.stat.alleen||0)+R()*.5);return SPELEN.verdeel(META[id].soort,teams.map(t=>Math.max(1,leden(t).length)),w.indexOf(Math.min(...w)))};
 const tegen=zij=>{if(!zij)return "Ieder team voor zich";const b=zij.filter(x=>x).length,a=zij.length-b,n=k=>k===1?"1 team":k+" teams";return n(Math.max(a,b))+" tegen "+n(Math.min(a,b))};
 const loonMini=(id,x)=>META[id].soort==="een"?x.kant?(x.pl?2:8):(x.pl?2:5):META[id].soort?(x.pl?2:5):MINI[x.pl];
 const toonStand=l=>$("stnd").innerHTML=l.map(([x,k])=>`<b style="color:${k}">${esc(x)}</b>`).join("");
@@ -561,7 +561,7 @@ async function mini(id,teams,kop,zij){
 async function terug(){grootRoep("");await wissel(()=>{card();toonStand([]);document.body.classList.remove("spel");muziek("bord");return O.w});const w=mini.w;mini.w=null;if(w)setTimeout(()=>W3.opruimen(w),300)}
 const uitslag=async(r,kop,prijs)=>{toonStand([]);card(`<h2>${kop}</h2><div class="rk ${r.length>4?"veel":""}">${r.map((x,i)=>`<div>${face(x.t.fig)}<span>${esc(x.t.name)}</span><small>${esc(x.txt||"")}</small>${prijs?`<b>+${prijs(x)} ${OB}</b>`:""}</div>`).join("")}</div>`);await wait(4200)};
 const kanSpel=n=>Object.keys(META).filter(k=>n>1?META[k].soort!=="een"||n>2:["regen","kurk"].includes(k));
-// een losse minigame, wanneer de quizmaster maar wil: G.wil = {id: spel of "" voor het lot, lol: zonder oliebollen}
+// een losse minigame, wanneer de quizmaster maar wil: G.wil = {id: spel of "" voor het lot, lol: zonder oliebollen, alleen: het team dat alleen staat (testpagina)}
 async function losMini(){const w=G.wil;G.wil=null;bewaar();O.doel=null;await alleMini(null,w);bewaar()}
 async function alleMini(dub,los){
   // de mand: elk spel één keer, daarna opnieuw
@@ -569,7 +569,7 @@ async function alleMini(dub,los){
   G.gehad=(G.gehad||[]).filter(k=>kan.includes(k));if(G.gehad.length>=kan.length)G.gehad=[];
   // de drie soorten wisselen elkaar af: ieder voor zich, twee ploegen, één team tegen de rest
   const soort=k=>META[k].soort||"",over=kan.filter(k=>!G.gehad.includes(k)),sn=[...new Set(kan.map(soort))],net=sn.length>1?G.gehad.slice(1-sn.length).map(soort):[],fris=over.filter(k=>!net.includes(soort(k)));
-  const keus=pick([...new Set((fris.length?fris:over).map(soort))]),bak=kan.filter(k=>soort(k)===keus);let id=pick(over.filter(k=>soort(k)===keus)),zelf=kan.includes(los?.id);if(zelf)id=los.id;const zij=kanten(id,G.teams),zijVan=id;
+  const keus=pick([...new Set((fris.length?fris:over).map(soort))]),bak=kan.filter(k=>soort(k)===keus);let id=pick(over.filter(k=>soort(k)===keus)),zelf=kan.includes(los?.id);if(zelf)id=los.id;const zij=kanten(id,G.teams,los?.alleen),zijVan=id;
   // draaiende keuze op de tv, behalve als de quizmaster het spel al koos
   const naam=k=>META[k].n+(META[k].soort==="een"?" (één team tegen de rest)":META[k].soort?" (twee ploegen)":"");
   if(!zelf){card(`<p class="k">Minigame: ${tegen(zij).toLowerCase()}</p><div class="loterij n${bak.length}">${bak.map(k=>`<div data-m="${k}"><img src="fig/mg-${k}.webp" alt=""><span>${META[k].n}</span></div>`).join("")}</div>`);kijk("Tijd voor een minigame",tegen(zij)+". Pak je telefoon erbij.");
