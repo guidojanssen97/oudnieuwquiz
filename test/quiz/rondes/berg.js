@@ -15,6 +15,30 @@ function kaal(x,z){const t=(26-z)/44.5,w=mix(35,15,clamp(t,0,1)),ax=Math.abs(x);
 const kortP=KORT.map(k=>{const a=lijn.getPointAt(k.van),b=lijn.getPointAt(k.naar);return Array.from({length:30},(_,i)=>{const t=i/29;return V(mix(a.x,b.x,t)+Math.sin(t*Math.PI)*1.4,mix(a.y,b.y,t),mix(a.z,b.z,t))})});
 const PS=[...S.filter((_,i)=>i%2===0).map(p=>[p,3,7.2]),...kortP[0].slice(4,-4).map(p=>[p,1.7,3.6])];
 const grond=(x,z)=>{let d=1e9,q=null;for(const s of PS){const e=(s[0].x-x)**2+(s[0].z-z)**2;if(e<d){d=e;q=s}}d=Math.sqrt(d);const b=kaal(x,z);return mix(q[0].y-.06,b,glad(q[1],q[2],d))};
+// steile wanden krijgen gestapelde rotsblokken; maat = hoe klein de blokken zijn
+function steenwand(mt,maat=.62,extra=""){mt.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 wp;varying vec3 wn;").replace("#include <begin_vertex>","#include <begin_vertex>\nwp=position;wn=normal;");
+    s.fragmentShader=s.fragmentShader.replace("#include <common>",`#include <common>
+varying vec3 wp;varying vec3 wn;vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}`).replace("#include <color_fragment>",`#include <color_fragment>
+{vec3 q=normalize(wn);float st=smoothstep(.86,.62,q.y);if(st>.01){vec2 u=vec2(abs(q.z)>abs(q.x)?wp.x:wp.z,wp.y*1.35)*${maat.toFixed(3)},g=floor(u),f=fract(u);float a=9.,b=9.;vec2 id=g;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=vec2(float(i),float(j)),r=o+h2(g+o)*.8+.1-f;float d=dot(r,r);if(d<a){b=a;a=d;id=g+o;}else if(d<b)b=d;}
+ float kier=smoothstep(.02,.16,sqrt(b)-sqrt(a)),k=h2(id+7.).x;diffuseColor.rgb*=mix(1.,mix(.62,.88+k*.34,kier),st);diffuseColor.rgb+=st*kier*smoothstep(.55,.95,k)*vec3(.05,.03,.06);}
+ else{float s2=h2(floor(wp.xz*5.)).x;diffuseColor.rgb*=.965+.05*step(.93,s2)+.02*sin(wp.x*.7+wp.z*1.3);}}`);if(extra)s.fragmentShader=s.fragmentShader.replace("#include <fog_fragment>",extra)}}
+// de verre bergen: dezelfde paarse rots en besneeuwde richels als de speelberg, met nevel aan de voet
+function verreBergen(){
+  const v=[],c=[],ix=[],A=44,Q=22,wit=new T.Color("#f4f7ff"),blauw=new T.Color("#b9c8f6"),k=new T.Color(),RK=["#6f78ab","#8577ad","#7c86bd","#9a86b6"].map(x=>new T.Color(x));
+  const top=(x,z,h,b,rots)=>{const s0=v.length/3,f=sr()*9,n1=3+(sr()*3|0),n2=7+(sr()*4|0),tr=4+(sr()*2|0),sx=(sr()-.5)*.35;
+    const hoog=(q,a)=>{const rug=Math.sin(a*n1+f)*.5+Math.sin(a*n2+f*2)*.3+Math.sin(a*17+f+q*9)*.12,y=Math.max(0,1-q*(1+rug*.26*Math.min(1,q*3)))**1.25,t=y*tr+rug*.35*Math.min(1,q*4),m=Math.floor(t),e=t-m;return h*clamp(mix(y,(m+glad(.3,.78,e)-rug*.35*Math.min(1,q*4))/tr,.62*Math.min(1,q*5)),0,1)};
+    for(let i=0;i<=Q;i++)for(let j=0;j<=A;j++){const q=(i/Q)**.9,a=j/A*TAU,y=hoog(q,a);v.push(x+Math.cos(a)*q*b+sx*y,y-3,z+Math.sin(a)*q*b);
+      const e=.02,dy=(hoog(q+e,a)-hoog(Math.max(0,q-e),a))/(2*e*b),steil=Math.min(1,Math.abs(dy)/1.9),kap=y/h+Math.sin(a*11+f)*.05;k.copy(rots).lerp(wit,Math.max(glad(.52,.26,steil),glad(.66,.78,kap)));if(steil<.5)k.lerp(blauw,.35*glad(.1,.5,steil));c.push(k.r,k.g,k.b);
+      if(i&&j){const p=s0+i*(A+1)+j,o=p-A-1;ix.push(o-1,o,p-1,o,p,p-1)}}};
+  // achteraan een rij hoge toppen, ervoor lagere heuvels
+  for(let i=0;i<13;i++){const a=Math.PI*(1.02+i/12*.96)+(sr()-.5)*.09,d=250+sr()*45,h=i%3===1?62+sr()*14:36+sr()*16;top(Math.cos(a)*d*1.15,Math.sin(a)*d,h,h*(.78+sr()*.2),RK[i%4])}
+  for(let i=0;i<12;i++){const a=Math.PI*(1+i/11)+(sr()-.5)*.12,d=188+sr()*20,h=11+sr()*11;top(Math.cos(a)*d*1.15,Math.sin(a)*d,h,h*(1.5+sr()*.6),RK[(i+1)%4])}
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(v,3));g.setAttribute("color",new T.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();
+  const mt=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,envMapIntensity:.35,side:T.DoubleSide});
+  steenwand(mt,.24,`#ifdef USE_FOG
+ float nevel=smoothstep(fogNear,fogFar,vFogDepth)*mix(1.35,.62,smoothstep(-2.,34.,wp.y));gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,clamp(nevel,0.,1.));
+#endif`);
+  return new T.Mesh(g,mt)}
 function terrein(){
   const nx=172,nz=150,g=new T.PlaneGeometry(150,120,nx,nz);g.rotateX(-Math.PI/2);g.translate(0,0,2);const p=g.attributes.position,c=new Float32Array(p.count*3);
   for(let i=0;i<p.count;i++)p.setY(i,grond(p.getX(i),p.getZ(i)));g.computeVertexNormals();
@@ -22,12 +46,7 @@ function terrein(){
   for(let i=0;i<p.count;i++){const h=n.getY(i),y=p.getY(i),q=ruis(p.getX(i)*1.7,p.getZ(i)*1.7);k.copy(wit).lerp(blauw,glad(.95,.78,h+q*.03)).lerp(k.r>2?k:rots.clone().lerp(warm,clamp(y/34,0,1)),glad(.74,.56,h+q*.05));c[i*3]=k.r;c[i*3+1]=k.g;c[i*3+2]=k.b}
   g.setAttribute("color",new T.BufferAttribute(c,3));const mt=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,envMapIntensity:.3});
   // steile wanden krijgen gestapelde rotsblokken met donkere kieren, vlakke stukken een beetje glinstering
-  mt.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 wp;varying vec3 wn;").replace("#include <begin_vertex>","#include <begin_vertex>\nwp=position;wn=normal;");
-    s.fragmentShader=s.fragmentShader.replace("#include <common>",`#include <common>
-varying vec3 wp;varying vec3 wn;vec2 h2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5);}`).replace("#include <color_fragment>",`#include <color_fragment>
-{vec3 q=normalize(wn);float st=smoothstep(.86,.62,q.y);if(st>.01){vec2 u=vec2(abs(q.z)>abs(q.x)?wp.x:wp.z,wp.y*1.35)*.62,g=floor(u),f=fract(u);float a=9.,b=9.;vec2 id=g;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=vec2(float(i),float(j)),r=o+h2(g+o)*.8+.1-f;float d=dot(r,r);if(d<a){b=a;a=d;id=g+o;}else if(d<b)b=d;}
- float kier=smoothstep(.02,.16,sqrt(b)-sqrt(a)),k=h2(id+7.).x;diffuseColor.rgb*=mix(1.,mix(.62,.88+k*.34,kier),st);diffuseColor.rgb+=st*kier*smoothstep(.55,.95,k)*vec3(.05,.03,.06);}
- else{float s2=h2(floor(wp.xz*5.)).x;diffuseColor.rgb*=.965+.05*step(.93,s2)+.02*sin(wp.x*.7+wp.z*1.3);}}`)};
+  steenwand(mt);
   const m=new T.Mesh(g,mt);m.receiveShadow=true;m.castShadow=true;return m}
 // in een scherpe bocht mag de binnenkant van het lint niet over zichzelf heen vallen: [breedte links, breedte rechts]
 function bocht(p,i,b){const w=6,a=p[Math.max(0,i-w)],m=p[i],c=p[Math.min(p.length-1,i+w)],x1=m.x-a.x,z1=m.z-a.z,x2=c.x-m.x,z2=c.z-m.z,l1=Math.hypot(x1,z1),l2=Math.hypot(x2,z2);if(p.length<60||l1<.01||l2<.01)return [b,b];const h=Math.atan2(x1*z2-z1*x2,x1*x2+z1*z2),r=(l1+l2)/2/Math.max(.001,Math.abs(h));const n=Math.min(b,r*b/2.6);return h>0?[n,b]:[b,n]}
@@ -154,7 +173,7 @@ function maak({len=36,icoon,kort=true}){
   // molen
   const mo=V(-52,grond(-52,12),12);b.add(cil(1.7,2.7,7,14),"#f3e6cf",mo.x,mo.y+3.4,mo.z);b.add(halve(1.9),"#7c4a2c",mo.x,mo.y+6.8,mo.z);b.add(halve(1.6),"#ffffff",mo.x,mo.y+7.4,mo.z,{sy:.8});const wiek=new T.Group(),wb=new Bouw();for(let i=0;i<4;i++){const a=i*TAU/4;wb.add(blok(.2,5.4,.16,.05),"#5b3a22",Math.sin(a)*2.7,Math.cos(a)*2.7,0,{rz:-a});wb.add(blok(1,3.9,.08,.03),"#fffaf0",Math.sin(a)*3.3+Math.cos(a)*.55,Math.cos(a)*3.3-Math.sin(a)*.55,0,{rz:-a})}wiek.add(wb.mesh());wiek.position.set(mo.x+1.2,mo.y+6.6,mo.z+2);wiek.rotation.y=.5;sc.add(wiek);
   // verre bergen, maan en luchtballon
-  const vb=new Bouw();for(let i=0;i<17;i++){const a=Math.PI*1.02+i/16*Math.PI*.96,d=215+sr()*70,h=34+sr()*44,x=Math.cos(a)*d*1.15,z=Math.sin(a)*d;vb.add(kegel(h*.95,h,7),"#7b78b8",x,h/2-9,z,{ry:sr()*3,top:"#f2f2ff"})}const vlakte=new T.Mesh(new T.CircleGeometry(330,48),new T.MeshStandardMaterial({color:"#dfe8ff",roughness:1,envMapIntensity:.3}));vlakte.rotation.x=-Math.PI/2;vlakte.position.y=-.55;sc.add(vlakte);for(let i=0;i<150;i++){const a=sr()*Math.PI*2,d=80+sr()*95,z=Math.sin(a)*d;if(z<50)P.den(vb,Math.cos(a)*d,-.6,z,1+sr()*.9,i)}const vm=vb.mesh(MAT.stof,false);vm.receiveShadow=false;sc.add(vm);
+  const vb=new Bouw();sc.add(verreBergen());const vlakte=new T.Mesh(new T.CircleGeometry(330,48),new T.MeshStandardMaterial({color:"#dfe8ff",roughness:1,envMapIntensity:.3}));vlakte.rotation.x=-Math.PI/2;vlakte.position.y=-.55;sc.add(vlakte);for(let i=0;i<150;i++){const a=sr()*Math.PI*2,d=80+sr()*95,z=Math.sin(a)*d;if(z<50)P.den(vb,Math.cos(a)*d,-.6,z,1+sr()*.9,i)}const vm=vb.mesh(MAT.stof,false);vm.receiveShadow=false;sc.add(vm);
   const maan=new T.Mesh(bol(9,28,20),new T.MeshBasicMaterial({color:"#fff6d8",fog:false}));maan.position.set(88,104,-190);sc.add(maan);const mg=new T.Sprite(new T.SpriteMaterial({map:W3.gloed,color:"#ffe9b0",transparent:true,opacity:.5,fog:false,depthWrite:false,blending:T.AdditiveBlending}));mg.scale.setScalar(64);mg.position.copy(maan.position);sc.add(mg);
   const ballon=new T.Group();{const q=new Bouw();for(let i=0;i<8;i++)q.add(new T.SphereGeometry(3,5,14,i*TAU/8,TAU/8,0,Math.PI*.82),i%2?"#ffffff":"#e5344a",0,3.4,0,{sy:1.12});q.add(cil(.55,.55,.3,12),"#ffcf3f",0,.45,0);q.add(blok(1.1,.8,1.1,.1),"#8d5631",0,-1.3,0);for(const x of [-.45,.45])for(const z of [-.45,.45])q.add(cil(.03,.03,1.6,5),"#5b3a22",x,-.3,z);ballon.add(q.mesh());sc.add(ballon)}
   // potje met oliebollen
@@ -216,7 +235,8 @@ function maak({len=36,icoon,kort=true}){
     if(beer){beer.wakker=mix(beer.wakker,beer.boos?1:0,zacht(6,dt));beer.dicht.visible=!beer.boos;beer.open.visible=!!beer.boos;beer.kop.rotation.set(mix(.35,-.05,beer.wakker)+Math.sin(t*1.6)*.04,0,mix(.16,Math.sin(t*9)*.05,beer.wakker));beer.position.x=mix(beer.position.x,beer.thuis.x+beer.opzij*2.3,zacht(4,dt));beer.position.y=beer.thuis.y+(beer.brul?Math.abs(Math.sin(t*16))*.25:0);beer.scale.y=.88+Math.sin(t*1.6)*.02}
     // de steen voor de grot rolt opzij en laat warm licht naar buiten
     for(const d of deuren){if(d.open===d.doel)continue;d.open=d.doel>d.open?Math.min(1,d.open+dt/1.5):Math.max(0,d.open-dt/1.1);const e=d.open*d.open*(3-2*d.open);d.steen.position.x=d.x0-e*3.55;d.steen.rotation.z=e*3.55/1.72;d.schijn.material.opacity=e*.42;d.diep.material.opacity=e*.8}
-    ballon.position.set(-52+((t*1.6)%130),35+Math.sin(t*.4)*1.6,-42);ballon.rotation.y=t*.15;
+    {// de ballon vaart van buiten beeld naar buiten beeld, wacht daar even en komt dan van die kant terug
+      const L=115,q=(t*2.3)%(4*L+80),h=q<2*L?q-L:q<2*L+40?L:q<4*L+40?3*L+40-q:-L;ballon.position.set(h,35+Math.sin(t*.4)*1.6,-42)}ballon.rotation.y=t*.15;
     if(o.kerst)for(const f of o.kerst.dieren)beweeg(f,dt,t,1.2);
     // camera: overzicht, of achter wie loopt
     const a=o.doel,wijd=clamp(1.9/w.cam.aspect,1,1.7);let cp,ck;if(o.vast)[cp,ck]=o.vast;else if(a){const z=1+o.ver;cp=V(a.x*.93,a.y+7.4*z,a.z+14.5*z);ck=V(a.x,a.y+2.5,a.z-1)}else{const zj=o.zij?-19*wijd:0;cp=V(Math.sin(t*.09)*5+zj,34,91*wijd);ck=V(zj,11.6,2)}
