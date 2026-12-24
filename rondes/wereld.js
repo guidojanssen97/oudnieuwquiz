@@ -70,6 +70,8 @@ function beweeg(f,dt,t,tempo=1){
   if(f.doe==="val"){lz=-2+s*.6;rz=2-s*.6;ry=1;kz=s*.4}
   if(f.doe==="zit"){bx=by=-1.45;lx=rx=-.75;h=-.12;kz=s*.02}
   if(f.doe==="draag"){lz=-2.95;rz=2.95;bx=-s*.7;by=s*.7;h=Math.abs(c)*.1}
+  // een worp met de rechterarm, bovenop de gewone houding: f.gooi telt af van 1 naar 0
+  if(f.gooi>0){const q=1-(f.gooi=Math.max(0,f.gooi-dt*1.9));if(q<.45){rx=-3.5;rz=.5;kx=-.24;sy=.94}else if(q<.8){rx=-.9;rz=.05;kx=.3;sy=1.05}}
   const na=(o,a,v)=>{o.rotation[a]+=(v-o.rotation[a])*k};na(aL,"x",lx);na(aL,"z",lz);na(aR,"x",rx);na(aR,"z",rz);na(bL,"x",bx);na(bR,"x",by);na(alles,"x",kx);na(alles,"z",kz);if(ry)alles.rotation.y+=dt*9;else alles.rotation.y+=(0-(((alles.rotation.y+Math.PI)%TAU+TAU)%TAU-Math.PI))*k;
   alles.position.y+=(h-alles.position.y)*(f.doe==="ren"||f.doe==="juich"?1:k);const p=sy*f.plat;alles.scale.y+=(p-alles.scale.y)*zacht(20,dt);alles.scale.x=alles.scale.z=1/Math.sqrt(Math.max(.3,alles.scale.y));f.na?.(dt)}
 

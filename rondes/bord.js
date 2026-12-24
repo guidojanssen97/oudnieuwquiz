@@ -174,7 +174,7 @@ function klank(f,d=.12,o={}){if(G.stil)return;try{AC=AC||new (window.AudioContex
   else{const s=AC.createOscillator();s.type=o.w||"triangle";s.frequency.setValueAtTime(f,t);if(o.naar)s.frequency.exponentialRampToValueAtTime(o.naar,t+d);s.connect(g);s.start(t);s.stop(t+d+.02)}}catch{}}
 const reeks=(a,s=.09,o={})=>a.forEach((f,i)=>klank(f,s*2,{...o,na:i*s}));
 const geluid={hop:()=>klank(420+R()*80,.09,{naar:620,v:.06}),munt:()=>reeks([988,1319],.07),kwijt:()=>reeks([330,247,196],.1,{w:"sawtooth",v:.05}),winst:()=>reeks([523,659,784,1047],.1),knal:()=>klank(1800,.7,{ruis:1,v:.3}),worp:()=>reeks([300,340,380,420,460],.05,{v:.05}),bel:()=>reeks([1568,1319,1568,1319],.12,{w:"sine"}),nieuws:()=>reeks([392,523,659,523,784],.11),meeuw:()=>reeks([1100,900,1100,800],.12,{w:"sawtooth",v:.04}),tik:()=>klank(900,.04,{v:.05}),fuut:()=>klank(400,.6,{naar:1800,w:"sine",v:.06})};
-Object.assign(geluid,{bots:()=>{klank(170,.16,{w:"square",v:.09,naar:80});klank(900,.12,{ruis:1,v:.12})},plons:()=>klank(1100,.6,{ruis:1,v:.2}),kraak:()=>{for(let i=0;i<4;i++)klank(2600,.06,{ruis:1,v:.14,na:i*.09})},rommel:()=>klank(260,.9,{ruis:1,v:.26}),beer:()=>{klank(95,.9,{w:"sawtooth",v:.12,naar:60});klank(400,.8,{ruis:1,v:.14})},uil:()=>reeks([392,330],.16,{w:"sine",v:.12}),start:()=>reeks([784,1047],.12,{v:.16}),toeter:()=>{for(const f of [220,277,330])klank(f,.8,{w:"sawtooth",v:.06})},klaar:()=>reeks([523,659,784,659,784,1047],.11,{v:.13})});
+Object.assign(geluid,{bots:()=>{klank(170,.16,{w:"square",v:.09,naar:80});klank(900,.12,{ruis:1,v:.12})},plons:()=>klank(1100,.6,{ruis:1,v:.2}),kraak:()=>{for(let i=0;i<4;i++)klank(2600,.06,{ruis:1,v:.14,na:i*.09})},rommel:()=>klank(260,.9,{ruis:1,v:.26}),beer:()=>{klank(95,.9,{w:"sawtooth",v:.12,naar:60});klank(400,.8,{ruis:1,v:.14})},gooi:()=>klank(700,.16,{ruis:1,v:.05,naar:1500}),plof:()=>{klank(520,.16,{ruis:1,v:.2});klank(150,.09,{v:.06,naar:90})},uil:()=>reeks([392,330],.16,{w:"sine",v:.12}),start:()=>reeks([784,1047],.12,{v:.16}),toeter:()=>{for(const f of [220,277,330])klank(f,.8,{w:"sawtooth",v:.06})},klaar:()=>reeks([523,659,784,659,784,1047],.11,{v:.13})});
 // muziek: vrije opnames van echte orkesten (zie muziek/bronnen.md)
 const HARD={bord:.32,spel:.3,eind:.5},band={};let speelt=null;
 function muziek(id){if(speelt===id)return;speelt=id;if(!id)return;const a=band[id]??=Object.assign(new Audio(`muziek/${id}.mp3?v=2`),{loop:true,volume:0});if(id==="spel"&&a.readyState)a.currentTime=0}
@@ -374,7 +374,7 @@ function kiesKeuze(t){const op=Array.from({length:11},(_,i)=>2+i),ks=op.map(x=>k
 async function gebruik(t,id){
   const o=G.teams.filter(x=>x!==t),dl=doelen(t),rl=ruilers(t);if((id==="reus"&&!dl.length)||(id==="hoed"&&!rl.length)){geef(t,id);say(SPUL[id].n,"Dat heeft nu geen zin meer. Hij gaat terug in de tas.");await wait(1700);say();return}
   if(id==="rotje"){G.vallen[t.at]=t.id;O.zetVal(t.at,1);O.hup(t.at);geluid.tik();say("Er ligt een rotje","Wie erop stapt, schrikt zich rot.");await wait(1700)}
-  if(id==="bal"&&o.length){const w=o[await kies(t,"Naar wie gooi je?","Raak is 4 oliebollen.",o.map(x=>`${x.name} (${x.ol} oliebollen)`))];await worp(t,w);if(beschermd(w))say("Gepareerd!",`${ww(w,"had","hadden")} een paraplu.`);else{roep(w,"au");w.stat.pech++;const n=-gain(w,-4);gain(t,n);say("Raak!",`${n} oliebollen van ${w.name}.`)}await wait(1700)}
+  if(id==="bal"&&o.length){const w=o[await kies(t,"Naar wie gooi je?","Raak is 4 oliebollen.",o.map(x=>`${x.name} (${x.ol} oliebollen)`))];await worp(t,w,{hard:!w.tas.includes("paraplu")});if(beschermd(w))say("Gepareerd!",`${ww(w,"had","hadden")} een paraplu.`);else{roep(w,"au");w.stat.pech++;const n=-gain(w,-4);gain(t,n);say("Raak!",`${n} oliebollen van ${w.name}.`)}await wait(1700)}
   if(id==="reus"){const w=dl[await kies(t,"Op wie rolt hij af?","Pas op: sta je zelf in de baan, dan moet je ook opzij.",dl.map(x=>`${x.name} (plek ${x.at})`))];await rolbal(w.at+3,12);O.doel=t.p}
   if(id==="hoed"){const w=rl[await kies(t,"Met wie ruil je van plek?","",rl.map(x=>`${x.name} (${hoogte(x)-hoogte(t)} hoger)`),()=>beste(rl.map(hoogte)))];await ruil(t,w,"Hocus pocus!");await wait(600)}
   if(id==="slee"){const k=O.kr.find(k=>k>t.at+3);say("Snelle slee!",k?`${ww(t,"suist","suizen")} naar de vuurpijlkraam.`:`${ww(t,"suist","suizen")} acht velden omhoog.`);geluid.fuut();await sleeRit(t,k?k-1:Math.min(G.len-1,t.at>G.len?G.len-1:t.at+8));await wait(300)}
@@ -450,7 +450,46 @@ async function rolbal(van,lang,diep){
 }
 // met een slee over de route
 async function sleeRit(t,to){const s=BERG.sleeBouw(1).mesh();O.w.scene.add(s);t.doe="zit";const a=N[Math.min(t.at,G.len)].p,f0=t.at<=G.len?t.at/G.len:null,l=[];for(let k=0;k<=24;k++)l.push(f0==null?a.clone().lerp(N[to].p,k/24):O.op(mix(f0,to/G.len,k/24)));vertrek(t,to);O.ver=.4;await tween(2300,p=>{const e=p*p*(3-2*p),x=e*24,i=Math.min(23,x|0),q=l[i].clone().lerp(l[i+1],x-i);q.y+=.35;t.ry=Math.atan2(l[i+1].x-l[i].x,l[i+1].z-l[i].z);t.p.copy(q);t.h=.35;s.position.copy(q);s.rotation.y=t.ry;O.pluis.een(q.x,q.y,q.z,(R()-.5)*3,2,(R()-.5)*3,"#ffffff",.6,4)});O.ver=0;t.h=0;t.doe=null;t.ry=0;erIs(t);place();O.hup(to);O.w.scene.remove(s);s.geometry.dispose()}
-const worp=(t,w)=>new Promise(ok=>{const m=new T3.Mesh(W3.bol(.42),new T3.MeshStandardMaterial({color:"#ffffff"}));O.w.scene.add(m);const a=t.p.clone(),b=w.p.clone();a.y+=1.6;b.y+=1.4;const ver=a.distanceTo(b);tween(clamp(ver*28,500,1300),p=>{m.position.lerpVectors(a,b,p);m.position.y+=Math.sin(p*Math.PI)*(2+ver*.14);if(t===G.active)O.doel=m.position}).then(()=>{O.w.scene.remove(m);O.pluis.knal(b.x,b.y,b.z,"#ffffff",30,5,.7,5);if(t===G.active)setTimeout(()=>{if(G.active)O.doel=G.active.p},D(1200));ok()})});
+// ---------- sneeuwballen ----------
+// De bal vertrekt uit de hand, volgt het poppetje ook als dat beweegt, en spat uiteen op de buitenkant van het lijf.
+// Wie geraakt is, wankelt en houdt een poosje sneeuw op zich; na een paar ballen kort na elkaar valt een wachtend poppetje om.
+const SB={lucht:0,vrij:[],straal:null},midden=(t,h)=>{const q=t.a?.position||t.p;return vec(q.x,q.y+(t.h||0)+h,q.z)};
+const sneeuwMat=()=>SB.mat??=new T3.MeshStandardMaterial({color:"#ffffff",roughness:.9,emissive:"#9fb4e0",emissiveIntensity:.18});
+function balMesh(){let m=SB.vrij.pop();if(!m){if(!SB.geo){const b=new Bouw();b.add(W3.bol(.36,14,10),"#ffffff");for(let i=0;i<7;i++){const a=i*2.4,y=1-(i+.5)/3.5,q=Math.sqrt(1-y*y);b.add(W3.bol(.15,8,6),i%2?"#e6eeff":"#ffffff",Math.cos(a)*q*.27,y*.27,Math.sin(a)*q*.27)}SB.geo=b.geo();SB.geo.bewaar=1}m=new T3.Mesh(SB.geo,W3.MAT.stof);m.castShadow=true}O.w.scene.add(m);return m}
+// waar raakt een bal die uit richting `v` (plat) komt het lijf, op hoogte h? Geeft de afstand tot het midden
+function buik(w,v,h){const l=w.a?.f.delen;if(!l)return .7;SB.straal??=new T3.Raycaster();w.a.updateMatrixWorld(true);const m=midden(w,h);SB.straal.set(m.clone().addScaledVector(v,-3),v);SB.straal.far=3;const q=SB.straal.intersectObject(l.lijf,false)[0];return q?clamp(3-q.distance,.2,1.3):.5}
+// sneeuw blijft plakken op de plek waar de bal het lijf echt raakt, met een paar spetters eromheen
+function plak(w,punt,v,r=.3){const l=w.a?.f.delen;if(!l)return;const k=w.sneeuw??=[];SB.vlek??=Object.assign(new T3.SphereGeometry(1,10,7),{bewaar:1});w.a.updateMatrixWorld(true);
+  for(let i=0;i<4;i++){const z=i?(R()-.5)*.62:0,q=punt.clone().add(vec(-v.z*z,i?(R()-.5)*.6:0,v.x*z)).addScaledVector(v,-2);SB.straal.set(q,v);SB.straal.far=4;const h=SB.straal.intersectObject(l.lijf,false)[0];if(!h||h.face.normal.clone().transformDirection(l.lijf.matrixWorld).dot(v)>-.35)continue;
+    const m=new T3.Mesh(SB.vlek,sneeuwMat()),s=i?r*(.3+R()*.25):r;m.schaal=vec(s,s*.85,s*.36);m.scale.copy(m.schaal);m.quaternion.setFromUnitVectors(vec(0,0,1),h.face.normal);m.position.copy(l.lijf.worldToLocal(h.point));m.over=5+R()*3;l.lijf.add(m);k.push(m)}
+  while(k.length>12)k.shift().removeFromParent()}
+// elk beeld: het wankelen of omvallen bovenop de gewone houding, en de sneeuw die langzaam smelt
+function sneeuwBeeld(m,dt){const f=m.a.f;
+  if(m.sneeuw?.length)for(const q of [...m.sneeuw]){q.over-=dt;if(q.over<1.2){q.position.y-=dt*.12;q.scale.copy(q.schaal).multiplyScalar(clamp(q.over/1.2,0,1))}if(q.over<=0){q.removeFromParent();m.sneeuw.splice(m.sneeuw.indexOf(q),1)}}
+  const w=m.stoot;f.rotation.order="ZXY";if(!w){f.rotation.x=f.rotation.z=f.position.x=f.position.z=0;return}
+  w.a+=dt;let k;if(w.om&&m.doe&&m.doe!=="val")w.om=0; // het spel gaat voor: wie aan de slag moet, staat meteen weer
+  if(w.om){const q=w.a;k=q<.3?(q/.3)**2*1.42:q<1.25?1.42+Math.sin((q-.3)*22)*.1*Math.exp(-(q-.3)*6):q<1.75?1.42*(1-clamp((q-1.25)/.5,0,1)**2*(3-2*clamp((q-1.25)/.5,0,1))):0;if(q>1.8)m.stoot=null}
+  else{k=w.k*Math.exp(-w.a*4.2)*Math.cos(w.a*13);if(w.a>1.3)m.stoot=null}
+  f.rotation.x=w.v.z*k;f.rotation.z=-w.v.x*k;const d=w.om?0:Math.max(0,k)*.35;f.position.x=w.v.x*d;f.position.z=w.v.z*d;f.position.y+=Math.sin(clamp(Math.abs(k),0,1.5))*(w.om?.5:.06)}
+const worp=(t,w,{hard=0}={})=>new Promise(ok=>{
+  SB.lucht++;const speelt=t===G.active,van=midden(t,1.9),hh=1.05+R()*1.15,v=midden(w,hh).sub(van).setY(0);if(v.length()<.05)v.set(1,0,0);v.normalize();
+  // de gooier draait zich om en haalt uit, tenzij die net aan het lopen is
+  const f=t.a?.f;if(!t.doe&&!t.weg){const ry=t.ry=Math.atan2(v.x,v.z);setTimeout(()=>{if(t.ry===ry&&!t.doe)t.ry=0},D(1300))}if(f)f.gooi=1;
+  setTimeout(()=>{if(!O||!G.teams.includes(w)||!w.a){SB.lucht--;return ok()}
+    geluid.gooi();const m=balMesh(),a=midden(t,2.15).add(vec(v.x*.7,0,v.z*.7)),r=buik(w,v,hh)+.12,doel=()=>midden(w,hh).addScaledVector(v,-r),ver=a.distanceTo(doel()),top=1+ver*.16,dr=R()*9;let vorig=0;
+    tween(clamp(260+ver*30,380,1200),p=>{const b=doel();m.position.lerpVectors(a,b,p);m.position.y+=4*p*(1-p)*top;m.rotation.set(dr+p*9,p*5,0);if(p-vorig>.07){vorig=p;O.pluis.een(m.position.x,m.position.y,m.position.z,(R()-.5)*.6,.3,(R()-.5)*.6,"#ffffff",.45,2)}if(speelt)O.doel=m.position}).then(()=>{
+      const b=m.position.clone();O.w.scene.remove(m);SB.vrij.push(m);SB.lucht--;geluid.plof();
+      // de sneeuw spat terug, naar de kant waar de bal vandaan kwam
+      for(let i=0;i<(SB.lucht>6?14:26);i++){const h=R()*TAU,q=1.5+R()*3;O.pluis.een(b.x,b.y,b.z,-v.x*q*.8+Math.cos(h)*q*.75,1+R()*3.2,-v.z*q*.8+Math.sin(h)*q*.75,i%3?"#ffffff":"#dce9ff",.45+R()*.4,9)}
+      if(!w.weg){plak(w,b,v,hard?.38:.3);const nu=performance.now();w.raak=(w.raak||[]).filter(x=>nu-x<4500);w.raak.push(nu);
+        const om=w!==G.active&&!w.doe&&!w.stoot?.om&&(hard||w.raak.length>=3);if(om)w.raak=[];
+        if(!w.stoot?.om)w.stoot={a:0,v,om:om?1:0,k:w===G.active?.2:.42};
+        if(w!==G.active&&!w.bel&&(om||R()<.4))roep(w,om?pick(["Oei!","Uit het veld geslagen!","Hela!"]):pick(["Brrr!","Hé!","Koud!","Wie was dat?","Bibber!"]))}
+      if(speelt)setTimeout(()=>{if(G.active)O.doel=G.active.p},D(1200));ok()})},D(250));
+});
+// wie krijgt de bal van een wachtende speler? Het liefst een ander wachtend team dat nu in beeld is, soms het team aan de beurt
+function mikpunt(t){const zicht=w=>{const [x,y,v]=W3.scherm(midden(w,1.5),O.w.cam),k=$("cv").getBoundingClientRect();return v&&x>20&&y>20&&x<k.width-20&&y<k.height-20},l=G.teams.filter(w=>w!==t&&!w.weg&&w.a&&zicht(w)),wacht=l.filter(w=>w!==G.active&&!w.doe);
+  if(wacht.length&&(R()<.75||!l.includes(G.active)))return pick(wacht);return l.includes(G.active)?G.active:pick(l.length?l:G.teams.filter(w=>w!==t&&!w.weg&&w.a))}
 
 // ---------- velden ----------
 async function vraagveld(t){
@@ -684,7 +723,7 @@ function opdracht(c){
 const roepTijd={};
 function kreet(id,v){
   if(!v||roepTijd[id]===v.n)return;const eerst=!(id in roepTijd);roepTijd[id]=v.n;const t=G.teams.find(t=>t.members.includes(id));if(!(eerst&&Date.now()-v.n>4000)&&spel?.juich?.(id))return;if(eerst&&Date.now()-v.n>4000||!t||!$("card").hidden||document.body.classList.contains("spel"))return;
-  if(v.w==="bal"){const d=G.active&&G.active!==t?G.active:pick(G.teams.filter(x=>x!==t));if(d)worp(t,d).then(()=>{if(d!==G.active)sprong(d,.5,240)})}
+  if(v.w==="bal"){const d=!t.weg&&SB.lucht<12&&mikpunt(t);if(d)worp(t,d)}
   else if(t!==G.active){roep(t,{juich:"Hup hup!",boe:"Boeoe!"}[v.w]||"Hoi!");sprong(t,v.w==="juich"?1.2:.4,360)}else roep(t,{juich:"Hup hup!",boe:"Boeoe!"}[v.w]||"Hoi!");
 }
 
@@ -740,7 +779,7 @@ async function tv(){
 const klok=()=>{const n=performance.now();for(const w of [...tw]){const p=clamp((n-w.t0)/w.ms,0,1);w.f(p);if(p>=1){tw.splice(tw.indexOf(w),1);w.ok()}}};
 function beeld(dt,t){
   ruimte(dt);
-  for(const m of G.teams){if(!m.a||!m.p)continue;m.a.position.set(m.p.x+(m.u?.x||0),m.p.y,m.p.z+(m.u?.z||0));m.a.f.position.y=m.h||0;let d=((m.ry-m.a.f.rotation.y+Math.PI)%TAU+TAU)%TAU-Math.PI;m.a.f.rotation.y+=d*W3.zacht(13,dt);m.a.f.doe=m.doe||"rust";W3.beweeg(m.a.f,dt,t,1);m.a.kring.scale.setScalar(m===G.active?1.12+Math.sin(t*5)*.1:1);m.a.naam.position.y=3.15+(m.h||0);m.a.naam.visible=m!==G.active&&G.ph!=="eind"&&!G.teams.some(q=>q!==m&&q.p&&Math.abs(q.p.x-m.p.x)+Math.abs(q.p.z-m.p.z)<2.6)}
+  for(const m of G.teams){if(!m.a||!m.p)continue;m.a.position.set(m.p.x+(m.u?.x||0),m.p.y,m.p.z+(m.u?.z||0));m.a.f.position.y=m.h||0;let d=((m.ry-m.a.f.rotation.y+Math.PI)%TAU+TAU)%TAU-Math.PI;m.a.f.rotation.y+=d*W3.zacht(13,dt);m.a.f.doe=m.doe||"rust";W3.beweeg(m.a.f,dt,t,1);sneeuwBeeld(m,dt);m.a.kring.scale.setScalar(m===G.active?1.12+Math.sin(t*5)*.1:1);m.a.naam.position.y=3.15+(m.h||0);m.a.naam.visible=m!==G.active&&G.ph!=="eind"&&!G.teams.some(q=>q!==m&&q.p&&Math.abs(q.p.x-m.p.x)+Math.abs(q.p.z-m.p.z)<2.6)}
   O.vw?.stap(dt);
   for(const o of [...losse]){o.a+=dt;o.v.y-=16*dt;o.m.position.addScaledVector(o.v,dt);o.m.rotation.x+=dt*5;o.m.scale.setScalar(clamp((o.ms-o.a)*4,0,1));if(o.a>o.ms){O.w.scene.remove(o.m);losse.splice(losse.indexOf(o),1)}}
   const bz=W3.actief===O.w&&$("card").hidden;$("zw").hidden=!bz;if(bz)for(const z of zwevers){const [x,y,v]=W3.scherm(z.p(),O.w.cam);z.e.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;z.e.style.visibility=v?"":"hidden"}
