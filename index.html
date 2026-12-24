@@ -218,7 +218,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <div id="toast" class="hide"></div>
 
 <script src="lib/mqtt.min.js"></script>
-<script src="qdb.js?v=3"></script>
+<script src="qdb.js?v=6"></script>
 <script src="lib/qrcode.min.js"></script>
 <script src="rounds.js?v=17"></script>
 <script src="nepspelers.js?v=2"></script>
@@ -631,6 +631,7 @@ function boot(){
   async function wipe(){
     const keep = p => p === "quiz/setup" || p === "grafiek/game/custom";
     await Promise.all(QDB.paths().filter(p => !keep(p)).map(p => db.doc(p).delete().catch(() => {})));
+    await db.doc("quiz/gewist").set({ n:Date.now() }); // zo weet het spelbord dat zijn eigen kopie niet meer telt
     toast("Alles gewist");
   }
   function panelChange(e){
