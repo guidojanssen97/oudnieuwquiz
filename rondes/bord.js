@@ -412,7 +412,7 @@ async function voerUit(t,k){
 // na elke mislukte worp gaat het 1 omlaag, tot en met 2
 // het getal op de steen voor de grot is altijd wat een team nu moet gooien; met vonken als het verandert
 let gevoerd=0; // 1 zolang het team bij de grot de beer gevoerd heeft
-const steenEis=()=>{if(O?.zetEis(nodig()-gevoerd)&&G.ph)for(const d of O.deuren)burst(d.steen.position,"#ffcf3f",40,3)};
+const steenEis=()=>{if(O?.zetEis(nodig()-gevoerd)&&G.ph)burst(O.deuren[0].steen.position,"#ffcf3f",40,3)};
 const nodig=()=>Math.max(2,(G.eis??5)-(ev("beer")?1:0));
 // geeft true als de beurt klaar is, en false als het team omdraait en gewoon gaat lopen
 async function grot(t,net){
@@ -432,7 +432,7 @@ async function grot(t,net){
   O.vast=[bij(g.in,.1,2.2,6.4),bij(g.in,.15,1.3,-3)];richt(t,g.in);t.doe="ren";await stap(t.p.clone(),bij(g.in,0,.12,.4),700);t.ry=Math.PI*.96;await stap(t.p.clone(),bij(g.in,.35,.08,-4.4),1500);geluid.uil();
   const scherm=async f=>{const e=$("wis");e.className="dicht";await even(430);f();await even(120);e.className="open";setTimeout(()=>{if(e.className==="open")e.className=""},450)};
   await scherm(()=>{d0.doel=0;bb.opzij=0;t.at=g.naar;t.p=bij(g.uit,.35,.08,-4.2);t.ry=0;t.a.f.rotation.y=0;O.doel=t.p;O.vast=[bij(g.uit,.4,3,10.2),bij(g.uit,0,1.7,0)];O.spring(...O.vast);place()});
-  await wait(650);rol(d1);await wait(1300);await stap(t.p.clone(),bij(g.uit,0,.12,1.5),1500);O.vast=null;O.ver=0;t.weg=0;t.doe=null;await vlieg(t,g.naar,700,2,"sprong");d1.doel=0;burst(t.p,t.c,60);say("Een verdieping hoger!",`Dat scheelt ${g.naar-g.van} vakjes lopen.`);await wait(2200);say();place();return true;
+  d1.doel=1;await wait(1200);await stap(t.p.clone(),bij(g.uit,0,.12,1.5),1500);O.vast=null;O.ver=0;t.weg=0;t.doe=null;await vlieg(t,g.naar,700,2,"sprong");d1.doel=0;burst(t.p,t.c,60);say("Een verdieping hoger!",`Dat scheelt ${g.naar-g.van} vakjes lopen.`);await wait(2200);say();place();return true;
 }
 // ---------- de grote sneeuwbal: rolt vanaf veld `van` een stuk omlaag en neemt mee wat in de weg staat ----------
 async function rolbal(van,lang,diep){
