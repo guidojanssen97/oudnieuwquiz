@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Minigames testen</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#fff7ea;--mute:#c9d4ea;--red:#ff4d5e;--gold:#ffcf3f;--groen:#6ee7a8;--diep:#0b1630;--veld:#16284d;--knop:#29447c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--diep);color:var(--ink);font:16px/1.4 Archivo,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr)}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding:10px 14px}
+header p{margin:0;font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+button{font:800 15px/1.2 Archivo,sans-serif;min-height:44px;border:0;border-radius:12px;padding:8px 14px;background:var(--knop);color:var(--ink);cursor:pointer}
+header button{background:var(--veld)}
+button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--red);color:#1a0610;font-size:17px;min-height:52px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(350px,30vw,480px);gap:12px;padding:0 14px 14px}
+#links{display:grid;place-items:center;container-type:size}
+#beeld{position:relative;width:min(100cqw,177.77cqh);aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+#beeld:fullscreen{border-radius:0;width:100vw;height:100vh;aspect-ratio:auto}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#rechts{display:grid;grid-template-rows:auto auto minmax(0,1fr);border-radius:12px;overflow:hidden;background:var(--veld)}
+h1,h2{font:400 24px/1.1 "Archivo Black",sans-serif;margin:0}
+#nu{padding:16px;display:grid;gap:10px;border-bottom:2px solid var(--diep)}
+#nu p{margin:0}#nu .k{color:var(--gold);font-weight:800;font-size:14px}
+#nu .rij{display:flex;flex-wrap:wrap;gap:8px}#nu .rij button{flex:1 1 auto}
+#kop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;font-weight:800}
+#kop button{min-height:36px;font-size:14px}
+#lijst{list-style:none;margin:0;padding:0 10px 14px;overflow:auto;display:grid;gap:6px;align-content:start}
+#lijst li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 8px;border-radius:12px;background:#1d3363}
+#lijst li.nu{outline:3px solid var(--gold);outline-offset:-3px}
+#lijst img{width:64px;height:44px;object-fit:cover;border-radius:8px;display:block}
+#lijst b{display:block;line-height:1.15}#lijst small{color:var(--mute);font-size:13px}
+#lijst .getest small{color:var(--groen);font-weight:800}
+#lijst .over img{opacity:.4}#lijst .over b{color:var(--mute)}
+#lijst .kn{display:flex;gap:6px}#lijst button{min-height:40px;padding:6px 10px;font-size:13px}
+#klein{padding:28px;display:none;gap:14px;align-content:center}#klein p{margin:0}
+@media(max-width:820px){header,main{display:none}body{grid-template-rows:1fr}#klein{display:grid}}
+</style>
+</head>
+<body>
+<header><p>Links is de tv, rechts kies je de minigames. Je telefoon is de controller.</p><nav><button id="groot">Tv op volledig scherm</button><button id="nieuw">Telefoon opnieuw koppelen</button></nav></header>
+<main>
+  <div id="links"><div id="beeld"><iframe id="tv" title="De tv" allow="autoplay; fullscreen"></iframe></div></div>
+  <div id="rechts"><section id="nu" aria-live="polite"></section><div id="kop"><span id="tel"></span><button id="leeg">Lijst opnieuw beginnen</button></div><ul id="lijst"></ul></div>
+</main>
+<div id="klein"><h1>Open deze pagina op je computer</h1><p>Hier komen de tv en de lijst met minigames naast elkaar te staan. Je telefoon doet daarna mee via de QR-code op dat scherm.</p></div>
+<script>
+// eigen kamer, los van de gewone test en van de echte quiz; qdb.js leest de kamer uit het adres
+{
+  const code = () => { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; return "M" + [...crypto.getRandomValues(new Uint8Array(7))].map(x => A[x % A.length]).join(""); };
+  let k = null; try { k = localStorage.getItem("quiz-minigames-kamer"); } catch {}
+  const qs = new URLSearchParams(location.search);
+  k = k || code(); try { localStorage.setItem("quiz-minigames-kamer", k); } catch {}
+  qs.set("room", k); history.replaceState(null, "", "?" + qs);
+  window.nieuweKamer = () => { try { localStorage.setItem("quiz-minigames-kamer", code()); } catch {} qs.delete("room"); location.search = qs; };
+}
+</script>
+<script src="../quiz/lib/mqtt.min.js"></script>
+<script src="../quiz/qdb.js?v=5"></script>
+<script src="../quiz/rounds.js?v=17"></script>
+<script src="../quiz/rondes/spelen.js?v=8"></script>
+<script>
+{
+const $ = id => document.getElementById(id), esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt() + ";");
+const META = SPELEN.META, IDS = Object.keys(META), db = QDB.db(""), B = p => db.doc("bord/" + p);
+// wat je al getest of overgeslagen hebt, blijft in deze browser staan
+const KEY = "quiz-minigames-lijst"; let af = {}; try { af = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+const merk = (id, v) => { if (v) af[id] = v; else delete af[id]; try { localStorage.setItem(KEY, JSON.stringify(af)); } catch {} teken(); };
+const naam = id => META[id].n, SOORT = { ploeg:"twee ploegen", een:"één team tegen de rest" };
+
+let S = {}, prompt = null, spelers = {}, vast = [], begonnen = false;
+let wil = null;      // { id, alleen } dat straks begint
+let bezig = null;    // { id, alleen } dat nu op de tv staat
+let laatst = null;   // het laatst gespeelde spel
+let weg = false;     // tijdens het oefenen terug naar de lijst
+let gespeeld = false, overslaan = false;
+const mens = () => Object.keys(spelers).find(id => !spelers[id].nep);
+// het eerstvolgende spel dat nog open staat, geteld vanaf het laatst gespeelde
+const volgende = () => { const i = laatst ? IDS.indexOf(laatst.id) + 1 : 0; return [...IDS.slice(i), ...IDS.slice(0, i)].find(id => !af[id]); };
+const fase = () => {
+  if (!mens()) return "koppel";
+  const mg = bezig && prompt?.mg === bezig.id;
+  if (mg && prompt.oefen && !weg) return "oefen";
+  if (mg && prompt.kind === "mini") return "spel";
+  if (bezig && gespeeld) return "uitslag";
+  if (bezig || wil) return "laden";
+  return "kies";
+};
+
+const fout = e => { melding = "Lukt niet: " + e.message; teken(); }; let melding = "";
+const antwoord = v => B("ans/regie").set({ p:prompt.id, v }).catch(fout), opdracht = c => B("game/cmd").set({ ...c, id:Math.random().toString(36).slice(2) }).catch(fout);
+
+function speel(id, alleen = false){
+  if (!["kies", "oefen"].includes(fase())) return;
+  melding = ""; wil = { id, alleen };
+  if (fase() === "oefen") terug();
+  else if (S.screen !== "bord" || !S.los) db.doc("quiz/state").set({ ...S, screen:"bord", r:QUIZ.DEFAULT_ORDER[0], los:{ s:"welkom", r:null }, n:(S.n | 0) + 1 }).catch(fout);
+  kijk(); teken();
+}
+function terug(){ weg = true; antwoord("terug"); }
+// volgt wat de tv vraagt en stuurt het gekozen spel zodra de tv klaarstaat
+function kijk(){
+  const p = prompt; if (!p) return;
+  if (bezig && p.kind === "mini" && p.mg === bezig.id) gespeeld = true;
+  if (bezig && gespeeld && p.kind !== "mini" && !bezig.klaar){ bezig.klaar = true; laatst = bezig; merk(bezig.id, overslaan ? "over" : "getest"); }
+  if (weg && p.kind === "gate" && p.spellen) antwoord("nee");
+  if (p.kind !== "los") return;
+  if (bezig && (weg || gespeeld)){ bezig = null; weg = gespeeld = overslaan = false; }
+  if (wil && !bezig){
+    bezig = wil; wil = null;
+    const v = { id:bezig.id, lol:true }, ik = vast.find(t => t.members.includes(mens())), ander = vast.find(t => t !== ik);
+    // bij één tegen de rest kies je zelf aan welke kant je staat
+    if (META[bezig.id].soort === "een") v.alleen = (bezig.alleen ? ik : ander)?.id;
+    opdracht({ t:"mini", v });
+  }
+}
+
+const knop = (a, t, pri, id = "") => `<button class="${pri ? "pri" : ""}" data-a="${a}" data-id="${id}">${esc(t)}</button>`;
+const rolNaam = alleen => alleen ? "alleen tegen de rest" : "met de groep";
+function teken(){
+  const f = fase(), nx = volgende(), id = (bezig || wil)?.id, M = META[id]; let h;
+  if (f === "koppel") h = `<h2>Pak je telefoon</h2><p>Scan de QR-code op de tv, vul je naam in en meld je aan. Drie computerspelers doen al mee. Je kunt hieronder alvast aangeven welke minigames je wilt overslaan.</p>`;
+  else if (f === "oefen") h = `<p class="k">Je kunt nu oefenen op je telefoon</p><h2>${naam(id)}</h2>${M.soort === "een" ? `<p>Je speelt ${rolNaam(bezig.alleen)}.</p>` : ""}${knop("start", "Start het echte spel", 1)}<div class="rij">${M.soort === "een" ? knop("speel" + (bezig.alleen ? "" : "alleen"), bezig.alleen ? "Speel met de groep" : "Speel alleen tegen de rest", 0, id) : ""}${knop("slaover", "Sla deze over", 0, id)}</div>`;
+  else if (f === "spel") h = `<p class="k">Bezig op de tv</p><h2>${naam(id)}</h2><p>Het spel stopt vanzelf als het is afgelopen.</p><div class="rij">${knop("stop", "Stop en toon de uitslag")}${knop("slaover", "Stop en sla over", 0, id)}</div>`;
+  else if (f === "uitslag") h = `<p class="k">De uitslag staat op de tv</p><h2>${naam(id)}</h2><p>Zo kun je verder met de volgende.</p>`;
+  else if (f === "laden") h = `<p class="k">Even geduld</p><h2>${wil ? naam(wil.id) : weg ? "Terug naar de lijst" : naam(id)}</h2><p>De tv maakt zich klaar.</p>`;
+  else {
+    const L = laatst && laatst.id, dan = nx ? `<p class="k">${Object.keys(af).length ? "Volgende minigame" : "Eerste minigame"}${META[nx].soort ? ": " + SOORT[META[nx].soort] : ""}</p><h2>${naam(nx)}</h2><p>${esc(META[nx].u)}</p>${knop("speel", "Speel " + naam(nx), 1, nx)}` : `<h2>Je hebt alle minigames gehad</h2><p>Kies hieronder een spel om het nog eens te doen.</p>`;
+    h = dan + `<div class="rij">${nx ? knop("over", "Sla deze over", 0, nx) : ""}${L ? knop("speel" + (laatst.alleen ? "alleen" : ""), "Nog een keer " + naam(L), 0, L) : ""}${L && META[L].soort === "een" ? knop("speel" + (laatst.alleen ? "" : "alleen"), `${naam(L)}, nu ${rolNaam(!laatst.alleen)}`, 0, L) : ""}</div>`;
+  }
+  if (melding) h += `<p role="alert">${esc(melding)}</p>`;
+  zet($("nu"), h);
+  const n = IDS.filter(x => af[x] === "getest").length, o = IDS.filter(x => af[x] === "over").length;
+  $("tel").textContent = `${n} van ${IDS.length} getest` + (o ? `, ${o} overgeslagen` : "");
+  const mag = ["kies", "oefen"].includes(f);
+  zet($("lijst"), IDS.map(x => { const v = af[x], nu = x === id;
+    return `<li class="${v || ""}${nu ? " nu" : ""}"><img src="../quiz/rondes/fig/mg-${x}.webp" alt=""><span><b>${naam(x)}</b><small>${nu ? "Nu op de tv" : v === "getest" ? "✓ Getest" : v === "over" ? "Overgeslagen" : SOORT[META[x].soort] || "ieder voor zich"}</small></span><span class="kn"><button data-a="speel" data-id="${x}" ${mag && !nu ? "" : "disabled"}>${v === "getest" ? "Nog eens" : "Speel"}</button>${nu ? "" : v ? `<button data-a="open" data-id="${x}" aria-label="${naam(x)} weer openzetten">Zet terug</button>` : `<button data-a="over" data-id="${x}" aria-label="${naam(x)} overslaan">Overslaan</button>`}</span></li>`; }).join(""));
+}
+// alleen hertekenen bij verandering, en de toetsenbordfocus houden
+function zet(el, h){ if (el.h === h) return; el.h = h; const d = el.contains(document.activeElement) && document.activeElement.dataset; el.innerHTML = h; if (d?.id) (el.querySelector(`[data-a="${d.a}"][data-id="${d.id}"]`) || el.querySelector(`[data-id="${d.id}"]`))?.focus(); }
+
+$("rechts").onclick = e => {
+  const b = e.target.closest("[data-a]"); if (!b) return; const { a, id } = b.dataset;
+  if (a === "speel") speel(id);
+  else if (a === "speelalleen") speel(id, true);
+  else if (a === "over") merk(id, "over");
+  else if (a === "open") merk(id);
+  else if (a === "start"){ b.disabled = true; antwoord("start"); }
+  else if (a === "stop"){ b.disabled = true; opdracht({ t:"stop" }); }
+  else if (a === "slaover"){ if (fase() === "spel"){ overslaan = true; opdracht({ t:"stop" }); } else { laatst = bezig; merk(id, "over"); terug(); teken(); } }
+};
+const zeker = (b, doe) => { const t = b.textContent; let aan = 0; b.onclick = () => { if (aan){ b.textContent = t; aan = 0; return doe(); } aan = 1; b.textContent = "Zeker? Klik nog eens"; setTimeout(() => { aan = 0; b.textContent = t; }, 4000); }; };
+zeker($("leeg"), () => { af = {}; laatst = null; merk(IDS[0]); });
+zeker($("nieuw"), () => nieuweKamer());
+$("groot").onclick = () => $("beeld").requestFullscreen?.();
+
+async function begin(){
+  if (begonnen) return; begonnen = true;
+  await QDB.ready();
+  // een vraag of opdracht van voor het verversen telt niet meer
+  await Promise.all([B("game/prompt").delete(), B("game/cmd").delete()]);
+  db.doc("quiz/state").onSnapshot(s => { S = s.data() || {}; });
+  db.doc("quiz/vast").onSnapshot(s => { vast = s.data()?.list || []; });
+  db.collection("players").onSnapshot(s => { spelers = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); teken(); });
+  B("game/prompt").onSnapshot(s => { prompt = s.data() || null; kijk(); teken(); });
+  $("tv").src = "../quiz/index.html" + QDB.qsFor() + "&nep=3";
+}
+teken();
+const start = () => { if (innerWidth > 820) begin().catch(fout); }; start(); addEventListener("resize", start);
+}
+</script>
+</body>
+</html>
