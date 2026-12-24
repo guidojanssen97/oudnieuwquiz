@@ -232,9 +232,9 @@ function volgTeams(){
   G.teams=G.teams.filter(t=>vast.some(v=>v.id===t.id));if(O)G.teams.forEach(t=>{if(!t.a)Object.assign(t,{a:O.actor(t.fig,t.c,t.name),h:0,ry:0,p:null})});
 }
 // wat leveren de rondes sinds het vorige bord op? gemiddelde per team, gelijk is gelijk
-const actief=()=>QUIZ.active(setup),rest=()=>actief().length-1-actief().indexOf(S.r),isLaatste=()=>rest()===0;
+const actief=()=>QUIZ.active(setup),gespeeld=()=>[...QUIZ.gespeeld(setup,S).filter(id=>id!==S.r),S.r],rest=()=>QUIZ.komend(setup,S).filter(id=>id!==S.r).length,isLaatste=()=>!!S.r&&S.slot===S.r; // de quizmaster zegt zelf welke ronde de laatste is
 // een overgeslagen ronde telt pas mee als hij punten heeft opgeleverd; nog is de ronde van een extra beurt
-let nog=null;const sinds=()=>nog?[nog]:actief().slice(0,actief().indexOf(S.r)+1).filter(id=>!G.done[id]&&(id===S.r||Object.values(punten([id])).some(v=>v)));
+let nog=null;const sinds=()=>nog?[nog]:gespeeld().filter(id=>!G.done[id]&&(id===S.r||Object.values(punten([id])).some(v=>v)));
 const punten=ids=>Object.fromEntries(QUIZ.standings(players,setup,scores,manual,rteams).map(p=>[p.id,p.parts.filter(([id])=>ids.includes(id)).reduce((s,[,v])=>s+v,0)]));
 const gem=(t,per)=>{const l=leden(t);return l.length?l.reduce((s,m)=>s+(per[m]||0),0)/l.length:0};
 function loon(){
@@ -266,9 +266,9 @@ async function nieuws(){
   // eerst de Kerstman, in de derde beurt de grote sneeuwbal, daarna steeds iets anders dan de vorige keer
   const id=G.beurt===1?"kerstman":G.beurt===3&&balMag()&&opWeg().some(t=>t.at>1)?"bal":pick(Object.keys(NIEUWS).filter(k=>k!==G.vorig&&(k!=="beer"||O.beer)&&(k!=="bal"||opWeg().length&&balMag())));G.vorig=id;G.cur.ev=id;hud();const n=NIEUWS[id];O.doel=null;
   geluid.nieuws();card(`<div class="krant"><p>Het Oudejaarsblad</p><h2>${n.n}</h2><p>${n.u}</p></div>`);kijk("Dorpsnieuws",n.n);await wait(3300);card();await n.f();
-  if(rest()<2&&G.beurt>2){say("De laatste loodjes!","Oliebollenvelden en katervelden tellen nu dubbel.");await wait(2000);say()}
+  if(isLaatste()&&G.beurt>2){say("De laatste loodjes!","Oliebollenvelden en katervelden tellen nu dubbel.");await wait(2000);say()}
 }
-const ev=id=>G.cur?.ev===id,prijs=()=>ev("korting")?5:PRICE,maal=()=>(ev("dubbel")||(rest()<2&&G.beurt>2))?2:1;
+const ev=id=>G.cur?.ev===id,prijs=()=>ev("korting")?5:PRICE,maal=()=>(ev("dubbel")||(isLaatste()&&G.beurt>2))?2:1;
 const dicht=(e,t)=>(ev("dooi")&&e.s==="ijs")||(ev("brug")&&e.s==="brug")||(e.s==="brug"&&t.ol<3);
 
 // ---------- lopen ----------
@@ -499,8 +499,8 @@ async function wed(t){
   (G.cur.wed||=[]).push({t:t.id,op:w.id});say(`${ww(t,"zet","zetten")} in op ${w.name}`,"Goed voorspeld is straks 5 oliebollen.");
 }
 // ---------- de top ----------
-// is er nog genoeg avond over, dan gaat een team dat boven is halverwege opnieuw beginnen
-const opnieuw=()=>rest()>=3;
+// zolang de laatste ronde niet is aangekondigd, gaat een team dat boven is halverwege opnieuw beginnen
+const opnieuw=()=>!isLaatste();
 async function omlaag(t){say("Met de slee naar beneden!",`${ww(t,"begint","beginnen")} halverwege opnieuw. Weer boven is weer een vuurpijl.`);geluid.fuut();roep(t,"Joehoe!");await sleeRit(t,Math.round(G.len/2));say()}
 async function bereikt(t){
   const weer=G.aan.includes(t.id);if(!weer)G.aan.push(t.id);const k=weer?9:G.aan.length,n=k===1?3:k===2?2:1;O.ver=.5;geluid.winst();say(k===1?`${ww(t,"is","zijn")} als eerste op de top!`:`${ww(t,"is","zijn")} ${weer?"weer":"ook"} op de top!`,`Dat levert ${n} ${n===1?"vuurpijl":"vuurpijlen"} op.`);kijk("De top gehaald!","Kijk naar de tv.",t.id);
@@ -584,7 +584,7 @@ async function alleMini(dub,los){
 }
 
 // ---------- een beurt ----------
-const nacht=()=>{O.nacht=clamp(Object.keys(G.done).length/Math.max(1,actief().length),0,.95)};
+const nacht=()=>{O.nacht=isLaatste()?.95:clamp(Object.keys(G.done).length/Math.max(1,gespeeld().length+rest()),0,.8)};
 // extra: de quizmaster vraagt nog een beurt na dezelfde ronde, "met" of "zonder" de oliebollen van die ronde
 async function beurt(extra){
   const start=ids=>{G.beurt++;G.cur={r:S.r,ids,ord:[...G.teams].sort((a,b)=>(top(a)?1:0)-(top(b)?1:0)||a.p.y-b.p.y).map(t=>t.id),i:0};const g=G.gerrit==null&&pick(O.gerrit.plek.filter(i=>!G.teams.some(t=>t.at===i)));if(g)gerritZet(g);hud()};
@@ -670,7 +670,7 @@ async function tv(){
   const s=await B("game/state").get(),d=s.exists?s.data():null;
   Object.assign(G,{done:{},cur:null,qi:R()*Q.length|0,beurt:0,gehad:[],bonus:false},d?.len?d:{});
   // hoe langer de avond, hoe langer de route naar de top
-  if(!G.len){const a=actief(),n=Math.max(1,Math.ceil((a.length-Math.max(0,a.indexOf(S.r)))/(+setup.bordElke||1)));G.len=clamp(Math.round(n*4.9),18,64)}
+  if(!G.len){const n=Math.max(1,Math.ceil((rest()+1)/(+setup.bordElke||1)));G.len=clamp(Math.round(n*4.9),18,64)}
   O=BERG.maak({len:G.len,icoon:(c,t)=>field(c,128,128,t,122)});N=O.N;for(const [i,t] of Object.entries(G.velden))O.zetVeld(+i,t);
   // Gerrit begint op een kwart van de route; een oude stand kan iglo's hebben op velden die nu iets anders zijn
   if(!O.gerrit.plek.includes(G.gerrit))G.gerrit=O.gerrit.plek.find(i=>i>G.len*.25)??O.gerrit.plek[0]??null;if(G.gerrit!=null)gerritZet(G.gerrit);for(const i in G.iglo)if(N[i]?.t!=="iglo")delete G.iglo[i];
@@ -695,9 +695,11 @@ async function tv(){
   nacht();G.ph="over";hud();const rn=QUIZ.ROUNDS[S.r]?.name||"deze ronde";
   for(;;){
     if(G.wil){al=false;await losMini();continue}
-    if(G.ph!=="eind")say(al?`Na ${rn} is al gelopen`:isLaatste()?"Het is bijna twaalf uur":"Einde van deze beurt",al?"De quizmaster kan nog een beurt starten.":"");
-    const v=await poort({kind:"klaar",laatste:isLaatste(),na:G.ph==="eind",ronde:rn,txt:G.ph==="eind"?"De uitslag van de avond staat op de tv":al?`Na ${rn} hebben de teams al gelopen`:"Alle teams zijn klaar op het bord"});
-    say();if(v==="finale")await finale();else if(v==="met"||v==="zonder"){al=false;await beurt(v);nacht();G.ph="over";hud()}
+    const kop=()=>G.ph!=="eind"&&say(isLaatste()?"Het is bijna twaalf uur":al?`Na ${rn} is al gelopen`:"Einde van deze beurt",al&&!isLaatste()?"De quizmaster kan nog een beurt starten.":"");
+    // de quizmaster kan ook nu nog zeggen dat dit de laatste ronde was
+    let was=isLaatste();const kijkBij=()=>{if(was!==isLaatste()){was=!was;nacht();kop()}};kop();veranderd.add(kijkBij);
+    const v=await poort({kind:"klaar",na:G.ph==="eind",ronde:rn,txt:G.ph==="eind"?"De uitslag van de avond staat op de tv":al?`Na ${rn} hebben de teams al gelopen`:"Alle teams zijn klaar op het bord"});
+    veranderd.delete(kijkBij);say();if(v==="finale")await finale();else if(v==="met"||v==="zonder"){al=false;await beurt(v);nacht();G.ph="over";hud()}
   }
 }
 
@@ -744,7 +746,7 @@ function tel(){
   veranderd.add(teken);volgBord();
 }
 // een vraag die nog van de vorige ronde is, telt niet meer
-function volgBord(){let ruw=null;const kies=()=>{prompt=ruw&&ruw.r===S.r?ruw:null;sein()};db.doc("quiz/state").onSnapshot(s=>{S=s.exists?s.data():{};kies()});B("game/state").onSnapshot(s=>{st=s.exists?s.data():null;sein()});B("game/prompt").onSnapshot(s=>{ruw=s.exists?s.data():null;kies()})}
+function volgBord(){let ruw=null;const kies=()=>{prompt=ruw&&ruw.r===S.r?ruw:null;sein()};db.doc("quiz/state").onSnapshot(s=>{S=s.exists?s.data():{};kies()});db.doc("quiz/setup").onSnapshot(s=>{setup=s.exists?s.data():{};sein()});B("game/state").onSnapshot(s=>{st=s.exists?s.data():null;sein()});B("game/prompt").onSnapshot(s=>{ruw=s.exists?s.data():null;kies()})}
 
 // ---------- regie ----------
 function regie(){
@@ -752,11 +754,11 @@ function regie(){
   const ans=(w,v)=>B("ans/"+w).set({p:prompt.id,v}),cmd=c=>B("game/cmd").set({...c,id:R().toString(36).slice(2)});
   function teken(){
     const p=prompt;
-    const s=JSON.stringify([p,st,Object.keys(players)]);if(s===sig)return;sig=s;const el=$("regie"),T=st?.teams||[],nm=w=>T.find(t=>t.id===w)?.name||w;
+    const s=JSON.stringify([p,st,Object.keys(players),isLaatste(),rest()]);if(s===sig)return;sig=s;const el=$("regie"),T=st?.teams||[],nm=w=>T.find(t=>t.id===w)?.name||w;
     if(!p||!st){el.innerHTML=`<p class="mute">Het bord start zodra de tv het laat zien.</p>`;return}
     let h="";
     if(p.kind==="gate")h=`<p>${esc(p.txt)}${/[.!?]$/.test(p.txt)?"":"."}</p><div class="rij">${p.knoppen.map(([v,l],i)=>`<button class="${i?"":"pri"}" data-g="${esc(v)}">${esc(l)}</button>`).join("")}</div>${p.spellen?`<label>Of kies een andere: <select id="mgk">${p.spellen.map(([k,n])=>`<option value="${k}"${k===p.nu?" selected":""}>${esc(n)}</option>`).join("")}</select></label>`:""}`;
-    else if(p.kind==="klaar")h=`<p>${esc(p.txt)}. ${p.laatste&&!p.na?"Dit was de laatste ronde: tijd voor de vuurpijlen.":"Klik links op de rode knop om verder te gaan."}</p><button class="${p.laatste&&!p.na?"pri":""}" data-g="finale">${p.na?"Vuurpijlen nog een keer":"Middernacht: bonusvuurpijlen en winnaar"}</button>${p.na?"":`<h3>Nog een beurt lopen</h3><p class="mute">Dit kan zo vaak als je wilt. De knoppen komen na elke beurt terug.</p><div class="rij"><button data-g="zonder">Nog een beurt</button><button data-g="met">Nog een beurt, en eerst weer oliebollen voor ${esc(p.ronde||"deze ronde")}</button></div>`}`;
+    else if(p.kind==="klaar")h=`<p>${esc(p.txt)}. ${isLaatste()&&!p.na?"Dit was de laatste ronde: tijd voor de vuurpijlen.":p.na||rest()?"Klik links op de rode knop om verder te gaan.":"Er staan geen rondes meer klaar. Zet er links nog een aan, of sluit de avond hier af."}</p><button class="${isLaatste()&&!p.na?"pri":""}" data-g="finale">${p.na?"Vuurpijlen nog een keer":"Middernacht: bonusvuurpijlen en winnaar"}</button>${p.na?"":`<h3>Nog een beurt lopen</h3><p class="mute">Dit kan zo vaak als je wilt. De knoppen komen na elke beurt terug.</p><div class="rij"><button data-g="zonder">Nog een beurt</button><button data-g="met">Nog een beurt, en eerst weer oliebollen voor ${esc(p.ronde||"deze ronde")}</button></div>`}`;
     else if(p.kind==="los")h=`<p>${esc(p.txt)}. Klik links op de rode knop om terug te gaan.</p>`;
     else if(p.kind==="mini")h=p.oefen?`<p><b>${esc(META[p.mg].n)}</b>: de teams oefenen, het duel begint zo.</p>`:`<p><b>${esc(META[p.mg].n)}</b> is bezig op de tv.</p><button data-stop>Stop en tel de uitslag</button><p class="mute">Alleen nodig als het spel vastzit. Het stopt anders vanzelf.</p>`;
     else if(p.teams)h=p.teams.map(w=>`<div class="wacht"><p>Wacht op <b>${esc(nm(w))}</b>${p.q?`: ${esc(p.q)}`:""}</p>${p.goed!=null?`<p class="mute">Goed antwoord: ${esc(p.opts[p.goed])}</p>`:""}<div class="rij">${(p.opts||[]).map((o,i)=>`<button data-w="${w}" data-v="${i}">${esc(o)}</button>`).join("")}${p.kind==="getal"?`<button data-w="${w}" data-v="auto">Laat de computer bieden</button>`:""}</div></div>`).join("")+`<p class="mute">Doet een telefoon het niet? Dan kies je hier voor dat team.</p>`;
@@ -770,7 +772,7 @@ function regie(){
   }
   $("regie").onchange=e=>{if(e.target.id==="mlk")mgLos=e.target.value};
   $("regie").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
-    if(d.g){b.disabled=true;ans("regie",d.g==="ja"&&$("mgk")?$("mgk").value:d.g)}else if(d.w){b.disabled=true;ans(d.w,d.v==="auto"?"auto":+d.v)}else if(d.k)cmd({t:"tel",team:d.t,wat:d.k,n:+d.n});
+    if(d.g){b.disabled=true;if(d.g==="finale"&&!isLaatste())db.doc("quiz/state").set({...S,slot:S.r}).catch(()=>{});ans("regie",d.g==="ja"&&$("mgk")?$("mgk").value:d.g)}else if(d.w){b.disabled=true;ans(d.w,d.v==="auto"?"auto":+d.v)}else if(d.k)cmd({t:"tel",team:d.t,wat:d.k,n:+d.n});
     else if(d.los){b.disabled=true;cmd({t:"mini",v:d.los==="uit"?null:{id:mgLos,lol:d.los==="lol"}})}
     else if("stop" in d)cmd({t:"stop"});
     else if(d.zet)cmd({t:d.zet,v:!st[d.zet==="tempo"?"fast":d.zet]});

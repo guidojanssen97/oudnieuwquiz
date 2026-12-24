@@ -179,11 +179,11 @@ body:has(#card.zij:not([hidden])) :is(#hud,#rail,#turn){display:none}#card.zij .
 <div id="regie"></div>
 <script src="../lib/mqtt.min.js"></script>
 <script src="../qdb.js?v=5"></script>
-<script src="../rounds.js?v=16"></script>
+<script src="../rounds.js?v=17"></script>
 <script>
 // laadt de onderdelen na elkaar; op de tv ook de 3D. Lukt iets niet, dan staat er op de tv wat er mis is.
 {
-const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=4","berg.js?v=6"]:[]),"spelen.js?v=8",...(tv?["samen.js?v=4"]:[]),"bord.js?v=16"];
+const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=4","berg.js?v=6"]:[]),"spelen.js?v=8",...(tv?["samen.js?v=4"]:[]),"bord.js?v=18"];
 el.hidden=!tv;let mis=false;
 const meld=(kop,uitleg,klein="")=>{if(!tv)return;mis=true;el.hidden=false;el.className="mis";el.replaceChildren(...[["h2",kop],["p",uitleg],["small",klein]].map(([t,x])=>Object.assign(document.createElement(t),{textContent:x})))};
 window.LAAD={meld,stap(t){if(!mis)el.querySelector("p").textContent=t},klaar(){if(!mis)el.hidden=true}};

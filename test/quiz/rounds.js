@@ -39,6 +39,16 @@ const okColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff";
 
 function order(setup){ const o = (setup?.order || []).filter(id => ROUNDS[id]); for (const id of DEFAULT_ORDER) if (!o.includes(id)) o.push(id); return o; }
 function active(setup){ return order(setup).filter(id => !(setup?.off || []).includes(id)); }
+// Gespeelde rondes, in de volgorde waarin ze echt gespeeld zijn (state.done). Een quiz van voor deze lijst: alleen de huidige ronde is zeker.
+function gespeeld(setup, S){
+  if (Array.isArray(S?.done)) return S.done.filter(id => ROUNDS[id]);
+  const r = S?.los ? S.los.r : S?.r, scherm = S?.los ? S.los.s : S?.screen;
+  return !r || scherm === "intro" || !active(setup).includes(r) ? [] : [r];
+}
+// wat nog komt: de rondes die meedoen en nog niet gespeeld zijn
+function komend(setup, S){ const g = gespeeld(setup, S); return active(setup).filter(id => !g.includes(id)); }
+// rondenummer: hoeveel rondes gingen er vooraf, plus één
+function nummer(setup, S, id){ const g = gespeeld(setup, S), i = g.indexOf(id); return (i < 0 ? g.length : i) + 1; }
 function teamCfg(setup, id){ const c = { ...TEAMS[id], ...(setup?.teams?.[id] || {}) }; c.size = c.size === 0 ? 0 : Math.max(1, Math.min(8, c.size | 0 || 1)); if (c.how !== "punten") c.how = "random"; return c; }
 const sizeLabel = n => n === 0 ? "In vier teams" : n === 1 ? "Iedereen speelt alleen" : n === 2 ? "In tweetallen" : "In teams van " + n;
 const howLabel = h => h === "punten" ? "eerlijk verdeeld op de stand" : "willekeurig ingedeeld";
@@ -145,5 +155,5 @@ function standings(players, setup, scores, manual, rteams){
 }
 const totalsMap = st => Object.fromEntries(st.map(p => [p.id, p.total]));
 
-window.QUIZ = { FIGS, maakVast, vastBij, vastRonde, vastAantal, ROUNDS, DEFAULT_ORDER, KIND, KIND_SHORT, AUTO, TEAMS, COLORS, order, active, teamCfg, sizeLabel, howLabel, playerList, teamList, makeTeams, addLate, standings, totalsMap, okColor };
+window.QUIZ = { FIGS, maakVast, vastBij, vastRonde, vastAantal, ROUNDS, DEFAULT_ORDER, KIND, KIND_SHORT, AUTO, TEAMS, COLORS, order, active, gespeeld, komend, nummer, teamCfg, sizeLabel, howLabel, playerList, teamList, makeTeams, addLate, standings, totalsMap, okColor };
 })();
