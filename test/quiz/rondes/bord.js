@@ -775,15 +775,10 @@ function opdracht(c){
 }
 // kreten en sneeuwballen vanaf de telefoons, voor de levendigheid
 const roepTijd={};
-// staat het poppetje groot genoeg op de tv, en niet achter een kaart of de toonbank?
-function inBeeld(t){if(!$("card").hidden||!t.a?.visible||t.weg)return false;const [x,y,v]=W3.scherm(midden(t,0),O.w.cam),[,y2]=W3.scherm(midden(t,2.4),O.w.cam),k=$("cv").getBoundingClientRect(),w=$("waar").hidden?null:$("waar").getBoundingClientRect(),h=$("hud").getBoundingClientRect();
-  return v&&x>k.width*.02&&x<k.width*.98&&y2>k.height*.04&&y<h.top-k.top+k.height*.02&&y-y2>k.height*.085&&!(w&&x>w.left-k.left&&y2<w.bottom-k.top)}
-// zo niet, dan doet het poppetje onder in beeld, bij de stand van zijn team, het voor
-function tegel(t,w){const e=$("h-"+t.id);if(!e)return;clearTimeout(t.tegel);e.querySelector(".krt")?.remove();e.className=e.className.replace(/ ?\bk-\w+/g,"");void e.offsetWidth;const b=document.createElement("i");b.className="krt";b.textContent={kunst:KUNST.KUNSTJES[t.fig].roep,dans:"Dansen!",ster:"Sterretje!",bal:"Sneeuwbal!",juich:"Hup hup!",boe:"Boeoe!"}[w]||"Hoi!";e.append(b);e.classList.add("k-"+w);t.tegel=setTimeout(()=>{b.remove();e.classList.remove("k-"+w)},1850)}
 function kreet(id,v){
   if(!QUIZ.uitgelegd(G)){if(v)roepTijd[id]=v.n;return}
   if(!v||roepTijd[id]===v.n)return;const eerst=!(id in roepTijd);roepTijd[id]=v.n;const t=G.teams.find(t=>t.members.includes(id));if(!(eerst&&Date.now()-v.n>4000)&&spel?.juich?.(id))return;if(eerst&&Date.now()-v.n>4000||!t||document.body.classList.contains("spel"))return;
-  if(!inBeeld(t))tegel(t,v.w);if(!$("card").hidden)return;
+  if(!$("card").hidden)return;
   if(v.w==="bal"){const d=!t.weg&&SB.lucht<12&&mikpunt(t);if(d)worp(t,d)}
   else if(["kunst","dans","ster","juich","boe"].includes(v.w)){if(t===G.active||t.weg||t.doe||t.stoot?.om)roep(t,{juich:"Hup hup!",boe:"Boeoe!"}[v.w]||"Zo meteen!");else if(t.a?.f.kunst?.wat===v.w&&t.a.f.kunst.a<1);else if(t.a?.f.kunst)t.straks=t.a.f.kunst.wat==="dans"&&v.w==="dans"?null:v.w;else kunstje(t,v.w)}
   else roep(t,"Hoi!")}
