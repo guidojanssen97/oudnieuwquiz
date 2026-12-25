@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Snelheidstest spelbord</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0b1630;color:#fff7ea;font:500 20px/1.45 system-ui,sans-serif;overflow:hidden}
+#doek{position:fixed;inset:0}canvas{width:100%;height:100%;display:block}
+#uit{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(860px,94vw);max-height:94vh;overflow:auto;background:rgba(8,17,38,.94);border-radius:22px;padding:28px 34px}
+h1{margin:0 0 .3em;font-size:34px;line-height:1.1}p{margin:.5em 0}button{font:800 22px system-ui;padding:.6em 1.4em;border:0;border-radius:14px;background:#ffcf3f;color:#14204a;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin:.8em 0;font-variant-numeric:tabular-nums}td,th{padding:.4em .5em;text-align:left;border-bottom:1px solid rgba(255,255,255,.18)}small{opacity:.8}
+#bezig{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(8,17,38,.9);border-radius:99px;padding:.5em 1.2em;font-weight:700}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="doek"><canvas id="cv"></canvas></div>
+<div id="uit"><h1>Snelheidstest van het spelbord</h1><p>Zet dit venster op volledig scherm (F11) op de computer die aan de tv hangt. De test duurt ongeveer een halve minuut en verandert niets aan de quiz.</p><p><button id="start">Start de test</button></p></div>
+<div id="bezig" hidden></div>
+<script src="quiz/lib/three.min.js?v=160"></script><script src="quiz/rondes/wereld.js?v=9"></script><script src="quiz/rondes/kunst.js?v=2"></script><script src="quiz/rondes/berg.js?v=12"></script>
+<script>
+// tekent het echte bord met poppetjes die van alles doen, eerst gewoon en dan in vakken, en meet hoe vloeiend dat gaat
+const $=i=>document.getElementById(i),T=THREE,F=[["pip","Pinguïns","#4cc9ff"],["sne","Sneeuwpoppen","#ff6b7a"],["kur","Kurken","#ffcf3f"],["den","Dennetjes","#4fe08f"],["ren","Rendieren","#ffa02e"],["bal","Kerstballen","#c792fe"]],wacht=ms=>new Promise(o=>setTimeout(o,ms));
+async function test(){
+  $("uit").hidden=true;$("bezig").hidden=false;$("bezig").textContent="Het bord wordt gebouwd…";await wacht(100);
+  if(!W3.begin($("cv")))return klaar(null);
+  const O=BERG.maak({len:60,icoon:(c,t)=>{c.fillStyle="#ffffff";c.beginPath();c.arc(64,64,34,0,7);c.fill()},velden:null}),plek=[3,19,28,37,46,55],env={t:0,geluid:new Proxy({},{get:()=>()=>{}}),buur:()=>({l:0,r:0,v:0}),grond:(x,z)=>O.grond(x,z)};O.nacht=.6;
+  const kd=KUNST.vonkjes(O.w.scene);Object.assign(env,{vonk:O.vonk,fijn:kd.fijn,wolk:kd.wolk});
+  const A=F.map(([f,n,c],i)=>{const a=O.actor(f,c,n),p=O.N[plek[i]].p;a.position.set(p.x,p.y+.2,p.z);return a});let n=0;
+  const na=KUNST.klaar(O.w.scene);await W3.warm(O.w);na();const oud=O.w.stap;
+  O.w.stap=(dt,t)=>{oud(dt,t);env.t=t;kd.stap(dt);A.forEach((a,i)=>{W3.beweeg(a.f,dt,t,1);if(!a.f.kunst&&!a.f.na_)KUNST.begin(a.f,["dans","ster","juich","kunst","boe"][(i+n++)%5],env);KUNST.beeld(a.f,dt,env)})};W3.toon(O.w);
+  const vak=n=>{O.w.vakken=n?Array.from({length:n},(_,i)=>({x:i/n,b:1/n,px:0,pb:1,cam:new T.PerspectiveCamera(30,1,.5,900),volg:()=>A[i].position,voor(){A.forEach((a,j)=>a.visible=j===i)}})):null;if(n)O.w.vakken.na=()=>A.forEach(a=>a.visible=true)};
+  const uit=[],stap=[["De hele berg in beeld",()=>{vak(0);O.doel=null}],["Eén team volgen",()=>{O.doel=A[1].position}],["Twee vakken",()=>vak(2)],["Vier vakken",()=>vak(4)],["Zes vakken",()=>vak(6)]];
+  for(const [naam,zet] of stap){$("bezig").textContent=naam+"…";zet();await wacht(1800);
+    const l=await new Promise(ok=>{const l=[];let v=0;const t0=performance.now();const f=x=>{if(v)l.push(x-v);v=x;x-t0<4500?requestAnimationFrame(f):ok(l)};requestAnimationFrame(f)});
+    const s=[...l].sort((a,b)=>a-b),gem=l.reduce((a,b)=>a+b,0)/l.length;uit.push({naam,bps:1000/gem,p95:s[s.length*.95|0],scherp:W3.rd.getPixelRatio()/Math.min(2,devicePixelRatio||1),calls:W3.rd.info.render.calls})}
+  klaar(uit)}
+function klaar(uit){
+  $("bezig").hidden=true;$("uit").hidden=false;if(!uit){$("uit").innerHTML="<h1>3D werkt niet in deze browser</h1><p>Zet hardwareversnelling aan in de instellingen van de browser en probeer het opnieuw.</p>";return}
+  const gl=W3.rd.getContext(),e=gl.getExtension("WEBGL_debug_renderer_info"),k=e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):"onbekend",v=uit.slice(2),m=Math.min(...v.map(x=>x.bps)),s=Math.min(...uit.map(x=>x.scherp));
+  window.UITSLAG={uit,kaart:k,scherm:[innerWidth,innerHeight,devicePixelRatio]};
+  $("uit").innerHTML=`<h1>${m>=45?"Dit gaat goed":m>=28?"Dit kan, maar het is niet helemaal vloeiend":"Dit is te zwaar voor deze computer"}</h1><table><tr><th>Wat</th><th>Beelden per seconde</th><th>Traagste beelden</th><th>Scherpte</th></tr>${uit.map(x=>`<tr><td>${x.naam}</td><td>${x.bps.toFixed(0)}</td><td>${x.p95.toFixed(0)} ms</td><td>${Math.round(x.scherp*100)}%</td></tr>`).join("")}</table><p><small>Vanaf ongeveer 45 beelden per seconde oogt het vloeiend.${s<.99?" Het bord is zelf minder scherp gaan tekenen om vlot te blijven.":""}<br>Venster ${innerWidth} bij ${innerHeight}, schaal ${devicePixelRatio}. Videokaart: ${k.replace(/[<&]/g,"")}</small></p><p><button onclick="location.reload()">Opnieuw</button></p>`}
+$("start").onclick=test;if(location.hash==="#start")test();
+</script>
+</body>
+</html>
