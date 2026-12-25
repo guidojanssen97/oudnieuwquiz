@@ -202,7 +202,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 
 <div id="tv" class="hide">
   <div id="screen"></div>
-  <iframe id="frame" class="hide" title="Ronde" allow="fullscreen"></iframe>
+  <iframe id="frame" class="hide" title="Ronde" allow="fullscreen; autoplay"></iframe>
   <button id="menuBtn">Menu</button>
   <aside id="menu" class="hide"><div class="ph" style="justify-content:space-between;margin-bottom:12px"><h2>Regie</h2><button id="menuClose">Sluiten</button></div><div id="menuPanel" class="panel"></div></aside>
 </div>
@@ -220,8 +220,9 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <script src="lib/mqtt.min.js"></script>
 <script src="qdb.js?v=6"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="rounds.js?v=18"></script>
+<script src="rounds.js?v=19"></script>
 <script src="nepspelers.js?v=3"></script>
+<script src="fragmenten.js?v=1"></script>
 <script src="feest.js?v=7"></script>
 <script>
 {
@@ -305,7 +306,7 @@ function boot(){
     const nep = Math.min(8, qs.get("nep") | 0);
     if (nep) QDB.ready().then(async () => {
       if ((await db.doc("quiz/setup").get()).exists) return;
-      await db.doc("quiz/setup").set({ ...setup, bord:true, off:["letter", "puzzel"] });
+      await db.doc("quiz/setup").set({ ...setup, bord:true, off:["puzzel"] });
       await NEPSPELERS.erbij(db, players, nep);
     }).catch(e => toast("Lukt niet: " + e.message));
   }
@@ -552,7 +553,9 @@ function boot(){
 
   // ---------- regie-paneel (in het menu op de tv, of los op ?v=regie) ----------
   const openRound = new Set();
-  let regieQr = false;
+  let regieQr = false, frag = [];
+  const leesFrag = () => FRAG.lijst().then(l => { frag = l; drawPanel($("menuPanel")); drawPanel($("regiePanel")); }).catch(() => {});
+  leesFrag();
   function drawPanel(el){
     if (sleep) return; // niet hertekenen tijdens het slepen van een ronde
     if (!el || (el.id === "menuPanel" && $("menu").classList.contains("hide"))) return;
@@ -576,9 +579,13 @@ function boot(){
         ${vast.length ? `<div class="tl" style="margin-top:6px">${pl.map(p => `<div class="t" style="grid-template-columns:14px minmax(0,1fr) auto"><i style="background:${vast.find(t => t.members.includes(p.id))?.c || "#888"}"></i><span>${esc(p.name)}</span><select data-lid="${esc(p.id)}" aria-label="Team van ${esc(p.name)}" style="min-height:36px;font-size:14px">${vast.map(t => `<option value="${t.id}"${t.members.includes(p.id) ? " selected" : ""}>${esc(QUIZ.FIGS.find(f => f[0] === t.fig)[1])}</option>`).join("")}</select></div>`).join("")}</div>` : ""}` : ""}</div>
       ${rondeLijst()}
       <div><h3>Spelers (${pl.length})</h3><div class="tl">${pl.map(t => `<div class="t"><i style="background:${t.color}"></i><span>${esc(t.name)}</span><b>${st.find(x => x.id === t.id)?.total ?? 0}</b><button class="sm" data-a="delplayer" data-t="${esc(t.id)}">Verwijder</button></div>`).join("") || `<span class="mute">Nog niemand. Telefoons scannen de QR-code op het welkomstscherm.</span>`}</div><div class="btns" style="margin-top:8px"><button class="sm" data-a="nep">Nepspeler erbij</button></div></div>
-      <div><h3>Punten invullen</h3><p class="mute" style="margin:0 0 6px;font-size:14px">De telefoonrondes, Net niet, de letterronde en de puzzelronde tellen zelf. Bij de puzzelronde klik je in de bediening aan wie een verband raadde of fout antwoordde; hier kun je per team nog punten bijtellen. Bonuspunten per speler vul je hier ook in.</p>
+      <div><h3>Punten invullen</h3><p class="mute" style="margin:0 0 6px;font-size:14px">De telefoonrondes, Net niet en de puzzelronde tellen zelf. Bij de puzzelronde klik je in de bediening aan wie een verband raadde of fout antwoordde; hier kun je per team nog punten bijtellen. Bonuspunten per speler vul je hier ook in.</p>
         ${puzTeams.length ? `<table class="man"><tr><th>Puzzelronde</th><th>Punten</th></tr>${puzTeams.map(t => `<tr><td>${esc(t.name)}<div class="mute" style="font-size:12px">${t.members.map(m => esc(players[m]?.name || "?")).join(", ")}</div></td><td><input type="number" inputmode="numeric" data-m="puzzel" data-t="${esc(t.id)}" value="${esc(manual.puzzel?.[t.id] ?? "")}" aria-label="Puzzelronde ${esc(t.name)}"></td></tr>`).join("")}</table>` : `<p class="mute" style="font-size:14px">De puzzelteams verschijnen hier zodra die ronde is ingedeeld.</p>`}
         <details style="margin-top:8px"><summary>Bonus of correctie per speler</summary><table class="man">${pl.map(t => `<tr><td>${esc(t.name)}</td><td><input type="number" inputmode="numeric" data-m="bonus" data-t="${esc(t.id)}" value="${esc(manual.bonus?.[t.id] ?? "")}" aria-label="Bonus ${esc(t.name)}"></td></tr>`).join("")}</table></details></div>
+      <details${frag.length ? " open" : ""}><summary>Eigen geluid en video (${frag.length})</summary>
+        <p class="flow">Kies je mp3- en mp4-bestanden op de computer die de tv aanstuurt. Ze blijven in deze browser staan en gaan niet het internet op.</p>
+        ${frag.length ? `<p style="margin:6px 0;font-size:14px;overflow-wrap:anywhere">${frag.map(esc).join(", ")}</p>` : ""}
+        <div class="btns"><button class="sm" data-a="fragkies">Bestanden kiezen</button>${frag.length ? `<button class="sm" data-a="fragwis">Fragmenten verwijderen</button>` : ""}</div></details>
       <details><summary>Telefoonlink en opnieuw beginnen</summary>
         <p style="margin:8px 0">Link voor telefoons: <code>${esc(QDB.phoneUrl())}</code> <button class="sm" data-a="copy">Kopieer</button></p>
         <p class="mute" style="font-size:14px">Server: ${esc(QDB.brokers[QDB.broker].name)}. Deze laptop houdt een kopie van de stand bij, voor als de server die kwijtraakt.</p>
@@ -602,7 +609,13 @@ function boot(){
   function panelClick(e){
     const b = e.target.closest("[data-a]"); if (!b) return;
     const a = b.dataset.a, r = b.dataset.r;
-    if (a === "regievenster"){ if (open(b.href, "quizregie", "popup,width=1200,height=850")){ e.preventDefault(); $("menu").classList.add("hide"); } }
+    if (a === "fragkies"){
+      const i = Object.assign(document.createElement("input"), { type:"file", multiple:true, accept:"audio/*,video/*" });
+      i.onchange = () => FRAG.zet(i.files).then(n => { toast(n === 1 ? "1 fragment toegevoegd" : n + " fragmenten toegevoegd"); leesFrag(); }).catch(e => toast("Opslaan mislukt: " + e.message));
+      i.click();
+    }
+    else if (a === "fragwis"){ if (armed(b)) FRAG.wis().then(leesFrag).catch(e => toast("Lukt niet: " + e.message)); }
+    else if (a === "regievenster"){ if (open(b.href, "quizregie", "popup,width=1200,height=850")){ e.preventDefault(); $("menu").classList.add("hide"); } }
     else if (a === "regieqr"){ regieQr = !regieQr; drawPanel($("menuPanel")); }
     else if (a === "next") nextStep();
     else if (a === "bordaan") db.doc("quiz/setup").set({ ...setup, bord:!bordAan() });
