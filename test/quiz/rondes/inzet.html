@@ -6,7 +6,7 @@
 <title>Oliebollen inzetten</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vragen.css?v=1">
+<link rel="stylesheet" href="vragen.css?v=2">
 </head>
 <body>
 <script src="../lib/mqtt.min.js"></script>
@@ -20,6 +20,149 @@ window.RONDE = {
  "acc": "#ffb703",
  "intro": "Tien oliebollen per vraag. Verdeel ze over de antwoorden: alleen wat op het goede antwoord ligt, telt.",
  "vragen": [
+  {
+   "v": "Een oliebol en een appelflap kosten samen € 3,30. De appelflap is € 3,00 duurder dan de oliebol. Wat kost de oliebol?",
+   "opties": [
+    "€ 0,10",
+    "€ 0,15",
+    "€ 0,30",
+    "€ 0,33"
+   ],
+   "goed": 1,
+   "uitleg": "De oliebol kost € 0,15 en de appelflap € 3,15. Bij € 0,30 zou je samen op € 3,60 uitkomen."
+  },
+  {
+   "v": "Welke Nederlandse plaatsnaam is verzonnen?",
+   "opties": [
+    "Hongerige Wolf",
+    "Doodstil",
+    "Schele Gans",
+    "Muggenbeet"
+   ],
+   "goed": 2,
+   "uitleg": "Hongerige Wolf en Doodstil liggen in Groningen, Muggenbeet in Overijssel."
+  },
+  {
+   "v": "Er zijn 23 mensen op een feestje. Hoe groot is de kans dat er twee op dezelfde dag jarig zijn?",
+   "opties": [
+    "Ongeveer 6 procent",
+    "Ongeveer 23 procent",
+    "Ongeveer 51 procent",
+    "Ongeveer 75 procent"
+   ],
+   "goed": 2,
+   "uitleg": "Met 23 mensen kun je 253 tweetallen maken. Daarom is de kans zo groot."
+  },
+  {
+   "v": "Welke uitvinding is het oudst?",
+   "opties": [
+    "De telefoon",
+    "De fax",
+    "De auto",
+    "De stofzuiger"
+   ],
+   "goed": 1,
+   "uitleg": "Alexander Bain kreeg al in 1843 patent op een voorloper van de fax. De telefoon kwam in 1876."
+  },
+  {
+   "v": "Wat was nooit een officieel onderdeel van de Olympische Spelen?",
+   "opties": [
+    "Touwtrekken",
+    "Poëzie schrijven",
+    "Touwklimmen",
+    "Darten"
+   ],
+   "goed": 3,
+   "uitleg": "Tot en met 1948 kon je echt een medaille winnen met een gedicht."
+  },
+  {
+   "v": "Hoe vieren veel Denen dat het twaalf uur is?",
+   "opties": [
+    "Ze springen van een stoel of de bank",
+    "Ze gooien een haring over hun schouder",
+    "Ze lopen achterstevoren om het huis",
+    "Ze geven elkaar een ui"
+   ],
+   "goed": 0,
+   "uitleg": "Zo spring je letterlijk het nieuwe jaar in."
+  },
+  {
+   "v": "Hoeveel keer schrijf je het cijfer 1 als je van 1 tot en met 100 telt?",
+   "opties": [
+    "11 keer",
+    "19 keer",
+    "20 keer",
+    "21 keer"
+   ],
+   "goed": 3,
+   "uitleg": "Tien keer als eenheid, tien keer als tiental en nog één keer bij 100."
+  },
+  {
+   "v": "Welk dier heeft drie harten?",
+   "opties": [
+    "Giraf",
+    "Octopus",
+    "Kreeft",
+    "Blauwe vinvis"
+   ],
+   "goed": 1,
+   "uitleg": "Twee harten pompen bloed door de kieuwen, het derde door de rest van het lijf."
+  },
+  {
+   "v": "Hoe heet een champagnefles waar 15 liter in gaat?",
+   "opties": [
+    "Jeroboam",
+    "Methusalem",
+    "Balthazar",
+    "Nebukadnezar"
+   ],
+   "goed": 3,
+   "uitleg": "Goed voor twintig gewone flessen. De andere drie zijn 3, 6 en 12 liter."
+  },
+  {
+   "v": "Wat gebeurde er het dichtst bij de tijd van Cleopatra?",
+   "opties": [
+    "De bouw van de piramide van Cheops",
+    "De eerste maanlanding",
+    "De val van de Berlijnse Muur",
+    "De eerste iPhone"
+   ],
+   "goed": 1,
+   "uitleg": "De piramide was al zo’n 2500 jaar oud toen zij leefde. Tussen Cleopatra en de maanlanding zit ongeveer 2000 jaar."
+  },
+  {
+   "v": "Welke kleur heeft de huid van een ijsbeer, onder zijn vacht?",
+   "opties": [
+    "Wit",
+    "Roze",
+    "Zwart",
+    "Grijs"
+   ],
+   "goed": 2,
+   "uitleg": "En zijn haren zijn niet wit, maar doorzichtig."
+  },
+  {
+   "v": "Welk land heeft meer piramides dan Egypte?",
+   "opties": [
+    "Soedan",
+    "Libië",
+    "Jordanië",
+    "Saoedi-Arabië"
+   ],
+   "goed": 0,
+   "uitleg": "Er staan er ruim tweehonderd, gebouwd voor de koningen van Koesj."
+  },
+  {
+   "v": "Uit welk land komt de pizza Hawaï?",
+   "opties": [
+    "Italië",
+    "Canada",
+    "Verenigde Staten",
+    "Australië"
+   ],
+   "goed": 1,
+   "uitleg": "Sam Panopoulos bedacht hem in 1962 in Ontario. Hij was geboren in Griekenland."
+  },
   {
    "v": "Welke van deze vier bestond al toen de Titanic zonk?",
    "opties": [
@@ -155,7 +298,7 @@ window.RONDE = {
  ]
 };
 </script>
-<script src="vragen.js?v=4"></script>
+<script src="vragen.js?v=5"></script>
 <script src="../feest.js?v=8"></script>
 </body>
 </html>
