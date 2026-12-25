@@ -226,8 +226,8 @@
     return db;
   }
 
-  function phoneUrl() {
-    const u = new URL("speel.html", document.baseURI.replace(/\/rondes\/[^/]*$/, "/"));
+  function phoneUrl(doc = document) {
+    const u = new URL("speel.html", doc.baseURI.replace(/\/rondes\/[^/]*$/, "/"));
     u.search = api.qsFor();
     return u.href;
   }
@@ -253,7 +253,7 @@
       db: scope => wrap(api.db(scope)),
       luister(kanaal, cb) { api.luister(kanaal, cb); offs.add(() => { if (oren.get(kanaal) === cb) oren.delete(kanaal); }); },
       onStatus(f) { return track(api.onStatus(f)); },
-      phoneUrl
+      phoneUrl: () => phoneUrl(win.document) // de quiz kan in een andere map staan dan de pagina eromheen (testpagina)
     });
     win.addEventListener("pagehide", () => { for (const off of [...offs]) try { off(); } catch {} offs.clear(); });
     return sub;
@@ -273,7 +273,7 @@
     paths: () => [...data.keys()],
     onStatus(f) { statusL.add(f); f(status); return () => statusL.delete(f); },
     key: k => "q:" + room + ":" + k,
-    phoneUrl,
+    phoneUrl: () => phoneUrl(),
     qsFor: () => "?room=" + room + (bi ? "&b=" + bi : "") + (mq ? "&mq=" + encodeURIComponent(mq) : "")
   };
   window.QDB = api;
