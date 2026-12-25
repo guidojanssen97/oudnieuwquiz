@@ -65,8 +65,6 @@ select,input{min-height:44px;border-radius:12px;border:2px solid var(--line);bac
 .rrow .oor button{min-height:38px}
 .rrow .oor button[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:var(--bg2)}
 .rrow .oor button.n[aria-pressed=true]{background:var(--no);border-color:var(--no)}
-#waar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-#waar input{width:9em}
 #wis{align-self:flex-start}
 
 /* telefoon */
