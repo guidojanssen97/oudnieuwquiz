@@ -3,10 +3,10 @@
 (()=>{
 const {META,PAD}=SPELEN;
 // nieuwe spellen staan eerst alleen op de testpagina; haal een spel uit deze lijst om het ook in de echte quiz te zetten
-const PROEF=["bakken","orkest","toren","kleed","boom"],TEST=/\/test\//.test(location.pathname);
+const PROEF=[],TEST=/\/test\//.test(location.pathname);
 const NIEUW={
  bakken:{n:"Oliebollen bakken",tel:"punten",duel:1,eigen:1,u:"Jouw oliebollen liggen recht voor je poppetje. Tik een bol op je telefoon aan om hem eruit te scheppen. Goudbruin levert 2 punten op, bijna goed 1. Rauw of zwart is niets waard.",s:"Schep ze er goudbruin uit"},
- orkest:{n:"Vuurwerkorkest",maat:"pijlen onthouden",heel:1,duel:1,eigen:1,u:"Onthoud de volgorde van de vuurpijlen en speel hem samen na. Ieder heeft zijn eigen kleuren op de telefoon. Na elke ronde komt er een pijl bij. Bij de tweede fout ligt je team eruit.",s:"Kijk, onthoud en speel na"},
+ orkest:{n:"Vuurwerkorkest",maat:"pijlen onthouden",heel:1,duel:1,eigen:1,u:"Onthoud de volgorde van de vuurpijlen en speel hem samen na. Ieder heeft zijn eigen kleuren op de telefoon. Na elke ronde wordt de reeks langer. Bij de tweede fout ligt je team eruit.",s:"Kijk, onthoud en speel na"},
  toren:{n:"Champagnetoren",maat:"glazen",heel:1,duel:1,eigen:1,u:"Zet om de beurt een glas op de toren van je team. Wie niet aan de beurt is, houdt de toren recht door hem naar links of rechts te duwen. Valt hij om, dan is het klaar. Bij 12 glazen is de toren af.",s:"Stapelen en recht houden"},
  kleed:{n:"Kleed de Kerstman aan",maat:"dingen goed",heel:1,duel:1,eigen:1,u:"Kijk goed hoe de Kerstman eruitziet. Daarna gaat het gordijn dicht en kleden jullie hem uit het hoofd aan. Ieder doet zijn eigen deel. Overleggen mag!",s:"Kijk goed en kleed hem na"},
  boom:{n:"Kerstboom optuigen",soort:"ploeg",gem:1,heel:1,duel:1,eigen:1,u:"De helft van je ploeg ziet het voorbeeld, de andere helft hangt de versiering op. Roep dus wat waar moet hangen! Na de eerste boom wisselen jullie. Wie als eerste twee bomen af heeft, wint.",s:"Roepen en ophangen"}};
@@ -110,7 +110,7 @@ SPEL.bakken=A=>{
     for(let i=1;i<l.length;i++)b.add(blok(.07,.12,dz+.3,.03),"#8b93b3",x+i*B,.98,0);
     l.forEach((p,i)=>{vast(p);p.x=x+(i+.5)*B;p.z=ZB-.55;p.y=.35;p.ry=0;p.v=0;p.nog=PER;p.af=0;p.bak=Array.from({length:L},(_,j)=>({j,o:null,wacht:.3+j*.5+R()*.8}))});b.add(blok(w+.7,.36,1.6,.08),"#8a5a34",cx,.16,ZB-.55);x+=w+GAT});
   for(const s of [-1,1])P.kraam(b,s*(breed/2+4.4),0,-3.6,-s*.35,s>0?"#0f9f98":"#e5344a",1.2);dorp(A,b,-13,-38,38);bos(b,12,-36,36,-8,8,(x)=>Math.abs(x)>breed/2+6);A.sc.add(b.mesh());publiek(A,rij(-breed*.45,breed*.45,0,-7.4,Math.round(breed*.8)));slingers(A,[[[-breed/2-2,5.4,-5.8],[breed/2+2,5.4,-5.8],40,1]]);
-  A.cam={p:V(0,8.2+breed*.41,6.6+breed*.47),k:V(0,.7,-.95-Math.max(0,breed-14)*.2)};const vlieg=[];
+  A.cam={p:V(0,8.2+breed*.41,6.6+breed*.47+Math.max(0,A.sp.length-13)*.75),k:V(0,.7,-.95-Math.max(0,breed-14)*.2)};const vlieg=[];
   const nieuw=(p,v)=>{p.nog--;const h=1-p.nog/PER,m=new T.Mesh(og,new T.MeshStandardMaterial({vertexColors:true,roughness:.55}));m.castShadow=true;m.rotation.y=R()*6;A.sc.add(m);v.o={m,q:0,v:1/(tussen(4.2,8.8)*mix(1.05,.72,h)),y:4,x:p.x,z:(v.j-(L-1)/2)*D,fase:R()*9}};
   const eruit=(p,v,zwart)=>{const o=v.o,g=!zwart&&o.q>.88&&o.q<1.14,bij=!zwart&&!g&&o.q>.74&&o.q<1.28,n=g?2:bij?1:0;v.o=null;v.wacht=tussen(.25,.9);p.v+=n;p.af++;p.bord(p.v);p.f.fase=0;p.blij=n?.5:0;p.schep=.3;
     zw.zeg(g?"Goudbruin!":zwart||o.q>=1.28?"Zwart":bij?o.q<1?"Bijna":"Net te lang":"Rauw",g?"#ffd23f":bij?"#ffffff":"#ff9aa5",o.x,2.1,o.z,g?.72:.6);if(g){A.g.munt();A.vonk.knal(o.x,1.6,o.z,["#ffd23f","#ffffff"],14,4,.5,3)}else if(!n)A.g.kwijt();if(o.q>1.2)for(let i=0;i<10;i++)A.pluis.een(o.x,1.3,o.z,tussen(-.6,.6),tussen(2,4),tussen(-.6,.6),"#4a4558",1.1,-1);
@@ -133,7 +133,7 @@ SPEL.orkest=A=>{
   const borden=Array.from({length:NC},(_,i)=>{const m=bordje(TEKEN[i],KLEUR[i],{h:1.25});m.position.set(CX(i),HP+1.15,ZM+1.1);m.s0=m.scale.clone();A.sc.add(m);return m});
   dorp(A,b,-17,-40,40);bos(b,14,-38,38,-12,6,x=>Math.abs(x)>X+3);
   S.forEach(q=>{b.add(blok(W-.7,.7,3.4,.16),"#e9eeff",q.x,.3,2.6);b.add(blok(W-.6,.16,3.5,.05),q.t.c,q.x,.68,2.6);const n=q.l.length,k=Math.min(1.7,(W-1.5)/Math.max(1,n-1));q.l.forEach((p,j)=>{vast(p);p.x=q.x+(j-(n-1)/2)*k;p.z=2.4+(n>3&&j%2?1:0);p.y=.76;p.ry=0;p.kleuren=n>=NC?[j%NC]:Array.from({length:NC},(_,c)=>c).filter(c=>c%n===j);p.w=p.v=0});q.hart=2;q.pos=0;q.staat="";q.rond=0;q.tel=tekst(A,q.x,.72,4.7,.62);q.hb=tekst(A,q.x,.1,5,.55)});A.sc.add(b.mesh());publiek(A,rij(-X,X,0,-9.8,Math.round(X*1.6)));
-  A.langs(X+1.5,0,1);A.cam={p:V(0,7.4,15.5+X*.84),k:V(0,5.7,-2)};A.camK=2;
+  A.langs(X+1.5,0,1);A.cam={p:V(0,7.4,15.5+X*.84+Math.max(0,X-14)*.7),k:V(0,5.7,-2)};A.camK=2;
   const pijlen=[],schiet=(x,y,z,kl,teken,groot)=>pijlen.push({x,y,z,kl,teken,groot,v:groot?13:10,a:0,top:groot?.62:.45});let reeks=[],fase="wacht",nog=.6,i=0,rond=0;
   for(let k=0;k<3;k++)reeks.push(R()*NC|0);const meer=()=>{let c;do c=R()*NC|0;while(c===reeks[reeks.length-1]&&c===reeks[reeks.length-2]);reeks.push(c)};
   const leeft=()=>S.filter(q=>q.hart>0),fout=q=>{q.staat="fout";q.hart--;A.g.kwijt();A.schok=.12;for(const p of q.l){wolk(A,p.x,1.6,p.z,12,"#5a5470",3);p.f.doe="sip"}zw.zeg(q.hart?"Fout!":"Eruit!","#ff9aa5",q.x,4.6,2.6,1);if(!q.hart)q.l.forEach(p=>p.uitl=1)};
@@ -233,7 +233,7 @@ SPEL.kleed=A=>{
     const d=new Bouw();d.add(blok(2.9,3.9,2.4,.12),q.t.c,0,1.95,0);d.add(blok(.4,3.95,2.46,.05),"#ffffff",0,1.96,0);d.add(blok(2.96,3.95,.4,.05),"#ffffff",0,1.96,0);d.add(blok(3.1,.45,2.6,.1),q.t.c,0,3.95,0);for(const s of [-1,1])d.add(bol(),"#ffffff",s*.45,4.4,0,{sx:.5,sy:.28,sz:.22,rz:s*.4});q.doos=d.mesh();q.doos.position.set(q.x,HS+.05,1);A.sc.add(q.doos)});
   dorp(A,b,-15,-40,40);bos(b,16,-40,40,-12,4,x=>Math.abs(x)>X+2.5);A.sc.add(b.mesh());publiek(A,[...rij(-X-1,-4.8,0,-7,Math.round(X*.8)),...rij(4.8,X+1,0,-7,Math.round(X*.8))]);A.langs(X+1.5,0,0);
   const doekG=new T.PlaneGeometry(3.6,6,24,1),dm=new T.MeshStandardMaterial({color:"#b3203f",roughness:.7,side:T.DoubleSide}),dk=[-1,1].map(s=>{const m=new T.Mesh(doekG,dm);m.position.set(s*1.75,HT+3.4,-5.2+1.2);A.sc.add(m);return m}),dp=doekG.attributes.position;for(let i=0;i<dp.count;i++)dp.setZ(i,Math.sin(dp.getX(i)*9)*.13);doekG.computeVertexNormals();
-  A.cam={p:V(0,9.6,Math.max(20,X*1.5+6)+(Math.max(...A.maten)>1?2.4:0)),k:V(0,5,-1)};A.camK=2;let r=0,fase="begin",nog=.5,open=0,voor=null,wens=null,delen=[],stap=0;
+  A.cam={p:V(0,9.6,Math.max(Math.max(...A.maten)>1?25:20,X*1.5+6+(Math.max(...A.maten)>1?2.4:0))),k:V(0,5,-1)};A.camK=2;let r=0,fase="begin",nog=.5,open=0,voor=null,wens=null,delen=[],stap=0;
   const eis=t=>delen.includes(t),van=(q,t)=>q.l[(Math.max(0,delen.indexOf(t))+r)%q.l.length];
   const zetPop=q=>{gooiWeg(A,q.pop);q.pop=kerstman(BASIS.map((_,t)=>eis(t)?q.keus[t]??BASIS[t]:wens[t]));q.pop.scale.setScalar(1.12);q.pop.position.set(q.x,HS+.05,1);A.sc.add(q.pop)};
   const start=()=>{delen=schud([[0,3,6],[1,4,7],[2,5,8]].map(l=>schud(l))).flatMap((l,i)=>l.map((t,j)=>[t,j*3+i])).sort((a,c)=>a[1]-c[1]).slice(0,RONDE[r]).map(a=>a[0]).sort((a,c)=>a-c);wens=BASIS.map((_,t)=>{if(!eis(t))return BASIS[t];const n=DEEL[t].o.length;return [3,4,7].includes(t)?1+R()*(n-1)|0:R()*n|0});
