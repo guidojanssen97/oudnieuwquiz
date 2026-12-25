@@ -58,6 +58,8 @@ input{min-height:52px;border-radius:14px;border:2px solid var(--line);background
 .wait.kies{gap:8px;justify-content:flex-start}
 .wait.kies .big{font-size:clamp(26px,7.4vw,36px)}
 .wait.kies p{margin:0}
+.kreten{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:440px}
+.kreten button{min-height:64px;padding:6px;border-radius:18px;font-size:16px;line-height:1.15;background:var(--bg2)}
 .foot{margin-top:auto;padding-top:20px;text-align:center}
 .foot button{min-height:40px;font-size:14px}
 </style>
@@ -90,7 +92,7 @@ input{min-height:52px;border-radius:14px;border:2px solid var(--line);background
 
 <script src="lib/mqtt.min.js"></script>
 <script src="qdb.js?v=6"></script>
-<script src="rounds.js?v=22"></script>
+<script src="rounds.js?v=23"></script>
 <script src="feest.js?v=8"></script>
 <script>
 {
@@ -109,7 +111,7 @@ if (!QDB.room){
 
 function boot(){
   const db = QDB.db("");
-  let S = { screen:"welkom" }, setup = {}, players = {}, scores = {}, manual = {}, rteams = {}, vast = [], synced = false;
+  let S = { screen:"welkom" }, setup = {}, players = {}, scores = {}, manual = {}, rteams = {}, vast = [], synced = false, bordUit = false;
   let pickColor = null, frameFor = null;
   const meId = () => store.get(QDB.key("me"));
   const setMe = id => store.set(QDB.key("me"), id);
@@ -119,6 +121,7 @@ function boot(){
   db.doc("quiz/state").onSnapshot(s => { S = { screen:"welkom", ...(s.exists ? s.data() : {}) }; render(); });
   db.doc("quiz/setup").onSnapshot(s => { setup = s.exists ? s.data() : {}; render(); });
   db.doc("quiz/manual").onSnapshot(s => { manual = s.exists ? s.data() : {}; render(); });
+  db.doc("bord/game/state").onSnapshot(s => { const u = QUIZ.uitgelegd(s.exists ? s.data() : null); if (u !== bordUit){ bordUit = u; render(); } });
   db.doc("quiz/vast").onSnapshot(s => { vast = s.exists ? s.data().list || [] : []; render(); });
   db.collection("players").onSnapshot(s => { players = {}; for (const d of s.docs) players[d.id] = d.data(); render(); });
   for (const id of Object.keys(ROUNDS)){
@@ -133,6 +136,11 @@ function boot(){
   $("bSwitch").onclick = () => { setMe(null); render(); };
   $("wait").addEventListener("click", async e => {
     const f = e.target.closest("[data-fig]"); if (f) return kiesPop(f.dataset.fig);
+    const k = e.target.closest("[data-k]");
+    if (k){ // iets doen met je poppetje op het podium
+      navigator.vibrate?.(15); const l = [...$("wait").querySelectorAll("[data-k]")]; l.forEach(x => x.disabled = true); setTimeout(() => l.forEach(x => x.disabled = false), 1200);
+      return db.doc("bord/roep/" + meId()).set({ n:Date.now(), w:k.dataset.k }).catch(() => {});
+    }
     const b = e.target.closest("[data-take]"); if (!b) return;
     b.disabled = true;
     try { await db.doc(S.r + "/teams/" + b.dataset.take).update({ cap: meId() }); } catch (err) { $("err").textContent = "Lukt niet: " + err.message; }
@@ -191,7 +199,7 @@ function boot(){
 
   const nm = id => esc(players[id]?.name || "?");
   function render(){
-    if (!synced){ $("wait").classList.remove("hide"); $("wait").innerHTML = `<div class="big">Verbinden…</div><p class="mute">Even geduld, de quiz wordt geladen.</p>`; return; }
+    if (!synced){ delete $("wait").dataset.h; $("wait").classList.remove("hide"); $("wait").innerHTML = `<div class="big">Verbinden…</div><p class="mute">Even geduld, de quiz wordt geladen.</p>`; return; }
     const me = players[meId()];
     const R = ROUNDS[S.r];
     const inRound = me && R && (S.screen === "intro" || S.screen === "ronde") && QUIZ.active(setup).includes(S.r);
@@ -222,7 +230,7 @@ function boot(){
     }
     $("join").classList.add("hide"); $("wait").classList.remove("hide"); $("foot").classList.remove("hide");
     $("wait").classList.toggle("kies", S.screen === "kies");
-    if (S.screen === "kies"){ drawKies(); window.FEEST?.scene(S.screen); return; }
+    if (S.screen === "kies"){ delete $("wait").dataset.h; drawKies(); window.FEEST?.scene(S.screen); return; }
     kiesTeam = ""; kiesMsg = ""; wil = null;
     const chip = `<span class="me"><i style="background:${QUIZ.okColor(me.color)}"></i>${esc(me.name)}</span>`;
     let h = "";
@@ -233,7 +241,7 @@ function boot(){
     } else if (S.screen === "klaar" && R){
       const st = QUIZ.standings(players, setup, scores, manual, rteams), mine = st.find(t => t.id === meId());
       const v = (mine?.parts.find(([id]) => id === S.r) || [,0])[1];
-      h = `${chip}<p class="mute" style="margin:0">Einde van ${esc(R.name)}</p><div class="big">${v > 0 ? "+" : ""}${v} ${Math.abs(v) === 1 ? "punt" : "punten"}</div><p class="mute">Kijk naar het scherm, zo komt ${setup.bord ? "het spelbord" : "de tussenstand"}.</p>`;
+      h = `${chip}<p class="mute" style="margin:0">Einde van ${esc(R.name)}</p><div class="big">${v > 0 ? "+" : ""}${v} ${Math.abs(v) === 1 ? "punt" : "punten"}</div>${setup.bord !== false && bordUit && mijnVast() ? `<p class="mute" style="margin:0">Je poppetje staat op de tv. Laat het iets doen!</p><div class="kreten">${QUIZ.kreten(mijnVast().fig).map(([w,n]) => `<button type="button" data-k="${w}">${n}</button>`).join("")}</div>` : `<p class="mute">Kijk naar het scherm, zo komt ${setup.bord !== false ? "het spelbord" : "de tussenstand"}.</p>`}`;
     } else if (inRound){
       const ieder = R.ieder && team && team.members.length > 1;
       const mates = team ? team.members.filter(m => m !== meId()) : [];
@@ -248,7 +256,7 @@ function boot(){
     } else {
       h = `${chip}<div class="hey">Proost!</div><div class="big">Je bent aangemeld!</div><p class="mute">Laat deze pagina open. Per ronde zie je hier met wie je speelt, en telefoonrondes verschijnen vanzelf.</p>`;
     }
-    $("wait").innerHTML = h;
+    if ($("wait").dataset.h !== h || !$("wait").firstChild){ $("wait").innerHTML = h; $("wait").dataset.h = h; } // niet hertekenen zonder reden: een tik op een knop mag niet verloren gaan
     window.FEEST?.scene(S.screen);
   }
   render();

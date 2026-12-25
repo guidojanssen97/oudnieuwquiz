@@ -167,5 +167,12 @@ function standings(players, setup, scores, manual, rteams){
 }
 const totalsMap = st => Object.fromEntries(st.map(p => [p.id, p.total]));
 
-window.QUIZ = { FIGS, maakVast, kiesFig, vastBij, vastRonde, vastAantal, ROUNDS, DEFAULT_ORDER, KIND, KIND_SHORT, AUTO, TEAMS, COLORS, order, active, gespeeld, komend, nummer, teamCfg, sizeLabel, howLabel, playerList, teamList, makeTeams, addLate, standings, totalsMap, okColor };
+// de knoppen waarmee een team zijn poppetje iets laat doen: op het spelbord en op het podium na een ronde
+const KUNSTNAAM = { pip:"Vliegen", sne:"Hoofd opgooien", kur:"Plop!", den:"Lampjes aan", ren:"Salto", bal:"Discobal" };
+const kreten = fig => [["kunst", KUNSTNAAM[fig] || "Kunstje"], ["dans","Dansen"], ["ster","Sterretje"], ["bal","Sneeuwbal"], ["juich","Juichen"], ["boe","Boe!"]];
+
+// die knoppen zijn er pas als het spelbord is uitgelegd, anders leiden ze alleen maar af (s is de stand uit bord/game/state)
+const uitgelegd = s => !!(s && (s.gezien || s.beurt || s.cur));
+
+window.QUIZ = { kreten, uitgelegd, FIGS, maakVast, kiesFig, vastBij, vastRonde, vastAantal, ROUNDS, DEFAULT_ORDER, KIND, KIND_SHORT, AUTO, TEAMS, COLORS, order, active, gespeeld, komend, nummer, teamCfg, sizeLabel, howLabel, playerList, teamList, makeTeams, addLate, standings, totalsMap, okColor };
 })();
