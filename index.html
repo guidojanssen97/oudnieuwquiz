@@ -330,6 +330,7 @@ function boot(){
     });
     if (AUTO.includes(id)) db.doc(id + "/game/scores").onSnapshot(s => { scores[id] = s.exists ? s.data() : null; changed(); });
   }
+  const keuzes = [], keuzeGezien = new Set(); let keuzeBezig = false;
   QDB.onStatus(st => { status = st; drawStatus(); });
   if (view === "tv"){
     db.collection("bord/roep").onSnapshot(s => s.docs.forEach(d => podiumKreet(d.id, d.data())));
@@ -357,7 +358,6 @@ function boot(){
   // Een poppetje kiezen gaat als los verzoekje (keuze/<id>) naar de tv. Die behandelt ze één voor één op volgorde
   // van binnenkomst, dus wie het eerst kiest heeft hem. q = de quizmaster: mag altijd, en ruilt als het poppetje al weg is.
   const vraagFig = (t, f) => db.doc("keuze/q" + Math.random().toString(36).slice(2, 10)).set({ t, f, q:1 });
-  const keuzes = [], keuzeGezien = new Set(); let keuzeBezig = false;
   async function verwerkKeuzes(){
     if (keuzeBezig) return; keuzeBezig = true;
     try {
