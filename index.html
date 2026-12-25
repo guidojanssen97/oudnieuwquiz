@@ -221,8 +221,8 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <script src="lib/mqtt.min.js"></script>
 <script src="qdb.js?v=6"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="rounds.js?v=18"></script>
-<script src="nepspelers.js?v=3"></script>
+<script src="rounds.js?v=19"></script>
+<script src="nepspelers.js?v=4"></script>
 <script src="feest.js?v=8"></script>
 <script>
 {
@@ -462,7 +462,7 @@ function boot(){
     } else if (S.screen === "intro" && ROUNDS[S.r]){
       const R = ROUNDS[S.r], cfg = QUIZ.teamCfg(setup, S.r);
       sc.innerHTML = sparks() + `<div class="intro"><div class="nr">${isSlot() ? "Laatste ronde" : "Ronde " + roundNo(S.r)}</div><h1>${esc(R.name)}</h1>
-        <ul>${R.rules.map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+        <ul>${[...R.rules, ...(R.ieder && teamsOf(S.r).some(t => t.members.length > 1) ? ["Iedereen speelt op de eigen telefoon. De teamscore is jullie gemiddelde."] : [])].map(r => `<li>${esc(r)}</li>`).join("")}</ul>
         <div class="tags"><span class="tag ${R.kind}">${KIND[R.kind]}</span><span class="tag size">${bordAan() ? "Jullie vaste teams" : esc(QUIZ.sizeLabel(cfg.size))}${!bordAan() && cfg.size !== 1 ? ", " + esc(QUIZ.howLabel(cfg.how)) : ""}</span></div>
         ${teamCards(S.r)}</div>`;
     } else if (S.screen === "klaar" && ROUNDS[S.r]){
