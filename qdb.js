@@ -15,6 +15,13 @@
   // ?mq=ws://localhost:8888 alleen voor testen op de eigen computer
   const mq = qs.get("mq");
   if (mq && /^(wss:\/\/|ws:\/\/(localhost|127\.0\.0\.1)[:/])/.test(mq)) BROKERS[bi] = { name: "eigen", url: mq };
+  // Een ronde in een iframe (tv, regie, telefoon) gebruikt de verbinding van de pagina eromheen.
+  // Zo heeft elk apparaat één verbinding in plaats van twee: de openbare server weigert te veel
+  // (her)verbindingen vanaf hetzelfde adres, en op één wifi delen alle telefoons dat adres.
+  try {
+    const h = window.parent !== window && window.parent.QDB;
+    if (h && h.attach && h.room === room && h.broker === bi && h.mq === (mq || "")) { window.QDB = h.attach(window); return; }
+  } catch {}
   const BASE = "oudnieuwquiz/v1/" + room + "/d/";
   const LIVE = "oudnieuwquiz/v1/" + room + "/i/"; // vluchtige berichten (controllers): niet bewaard, alleen voor wie luistert
   const SHARED = ["players", "quiz"];
@@ -79,11 +86,13 @@
     setStatus("verbinden");
     client = mqtt.connect(BROKERS[bi].url, {
       clientId: "q_" + Math.random().toString(36).slice(2, 12),
-      keepalive: 30, reconnectPeriod: 2000, connectTimeout: 10000, clean: true,
+      keepalive: 20, reconnectPeriod: 0, connectTimeout: 12000, clean: true,
       protocolVersion: 4
     });
     client.on("connect", () => {
+      fails = 0; clearTimeout(retryT); retryT = 0;
       setStatus("verbonden");
+      zendWacht();
       for (const k of oren.keys()) client.subscribe(LIVE + k + "/#", { qos: 0 });
       client.subscribe(BASE + "#", { qos: 1 }, err => {
         if (err) { setStatus("fout"); return; }
@@ -101,7 +110,7 @@
     });
     client.on("reconnect", () => setStatus("verbinden"));
     client.on("offline", () => setStatus("offline"));
-    client.on("close", () => { if (status === "verbonden") setStatus("offline"); });
+    client.on("close", () => { if (status === "verbonden") setStatus("offline"); retry(); });
     client.on("error", e => console.warn("mqtt", e && e.message));
     client.on("message", (topic, buf, pkt) => {
       if (topic.startsWith(LIVE)) {
@@ -118,6 +127,21 @@
       data.set(p, m.v); touch(p); save();
     });
   }
+
+  // Opnieuw verbinden: eerst snel, daarna steeds langer wachten (tot 30 s), met wat toeval,
+  // zodat niet alle telefoons tegelijk aankloppen. Komt het scherm terug of het netwerk, dan meteen.
+  let fails = 0, retryT = 0;
+  function retry(now) {
+    if (!client || client.connected || client.reconnecting) return;
+    clearTimeout(retryT);
+    const wait = now ? 0 : Math.min(30000, 1500 * 2 ** Math.min(fails, 5)) * (0.7 + Math.random() * 0.6);
+    fails++;
+    retryT = setTimeout(() => { retryT = 0; if (client && !client.connected && !client.reconnecting) { setStatus("verbinden"); client.reconnect(); } }, wait);
+  }
+  const wakker = () => { if (client && !client.connected && document.visibilityState !== "hidden") { fails = Math.min(fails, 1); retry(true); } };
+  addEventListener("online", wakker);
+  addEventListener("pageshow", wakker);
+  document.addEventListener("visibilitychange", wakker);
 
   // ---- kopie in deze browser, om een weggevallen server te herstellen ----
   const CK = "qdb-cache:" + room;
@@ -141,11 +165,22 @@
     const payload = v === undefined ? "" : JSON.stringify({ v, t: Date.now() });
     return new Promise((res, rej) => {
       let done = false;
-      const to = setTimeout(() => { if (!done) { done = true; rej(new Error("geen verbinding met de quizserver")); } }, 10000);
-      client.publish(BASE + p, payload, { qos: 1, retain: true }, err => {
-        if (done) return; done = true; clearTimeout(to);
-        err ? rej(err) : res();
-      });
+      const klaar = err => { if (done) return; done = true; clearTimeout(to); err ? rej(err) : res(); };
+      // Zonder verbinding wacht het bericht (alleen het nieuwste per document) tot de verbinding terug is; pas na een minuut opgeven.
+      const to = setTimeout(() => { if (wacht.get(p)?.klaar.includes(klaar)) wacht.delete(p); klaar(new Error("geen verbinding met de quizserver")); }, 60000);
+      const w = wacht.get(p);
+      wacht.set(p, { payload, klaar: [...(w ? w.klaar : []), klaar] });
+      if (client.connected) zendWacht();
+    });
+  }
+  // berichten die op de verbinding wachten, per document
+  const wacht = new Map();
+  function zendWacht() {
+    if (!client || !client.connected) return;
+    const l = [...wacht]; wacht.clear();
+    for (const [p, w] of l) client.publish(BASE + p, w.payload, { qos: 1, retain: true }, err => {
+      if (err && !client.connected) { if (!wacht.has(p)) wacht.set(p, w); else wacht.get(p).klaar.push(...w.klaar); return; }
+      w.klaar.forEach(f => f(err));
     });
   }
 
@@ -197,8 +232,35 @@
     return u.href;
   }
 
+  // attach(win): dezelfde verbinding en gegevens voor een iframe. Alles wat het iframe aanmeldt,
+  // wordt weer afgemeld zodra het iframe een andere pagina laadt.
+  function attach(win) {
+    const offs = new Set();
+    const track = off => { offs.add(off); return () => { offs.delete(off); off(); }; };
+    const wrap = db => {
+      const w = {
+        doc(path) { const d = db.doc(path); return { ...d, onSnapshot: (cb, e) => track(d.onSnapshot(cb, e)) }; },
+        collection(path) { const c = db.collection(path); return { ...c, doc: id => w.doc(String(path) + "/" + id), onSnapshot: cb => track(c.onSnapshot(cb)) }; }
+      };
+      return w;
+    };
+    const sub = Object.create(api, {
+      keepCache: { get: () => api.keepCache, set: v => { api.keepCache = v; } },
+      status: { get: () => status }, synced: { get: () => synced }
+    });
+    Object.assign(sub, {
+      async open(scope) { return wrap(await api.open(scope)); },
+      db: scope => wrap(api.db(scope)),
+      luister(kanaal, cb) { api.luister(kanaal, cb); offs.add(() => { if (oren.get(kanaal) === cb) oren.delete(kanaal); }); },
+      onStatus(f) { return track(api.onStatus(f)); },
+      phoneUrl
+    });
+    win.addEventListener("pagehide", () => { for (const off of [...offs]) try { off(); } catch {} offs.clear(); });
+    return sub;
+  }
+
   const api = {
-    room, broker: bi, brokers: BROKERS, keepCache: false,
+    room, broker: bi, brokers: BROKERS, keepCache: false, mq: mq || "", attach,
     get status() { return status; },
     get synced() { return synced; },
     // open(scope): scope is de naam van de ronde; "teams" en "quiz" zijn gedeeld
