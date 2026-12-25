@@ -138,6 +138,8 @@ db.collection("players").onSnapshot(s=>{players=Object.fromEntries(s.docs.map(d=
 const leden=t=>t.members.filter(m=>players[m]),namen=t=>leden(t).map(m=>players[m].name).join(", ");
 // "Anna gooit", maar "Pinguïns gooien"
 const ww=(t,een,meer)=>`${t.name} ${FIGS.some(f=>f[1]===t.name)?meer:een}`;
+// de spelers achter een teamnaam; een team van één speler heet al naar die speler
+const wieIn=t=>leden(t).length&&!(t.members.length===1&&players[t.members[0]]?.name===t.name)?namen(t):"",lid=t=>wieIn(t)?`<small class="ld">${esc(wieIn(t))}</small>`:"";
 const opsom=l=>l.map(t=>t.name).join(", ").replace(/, ([^,]*)$/," en $1");
 const num=v=>v.toLocaleString("nl-NL",{maximumFractionDigits:1});
 
@@ -175,7 +177,7 @@ async function haalStand(){
   if(!nieuw)for(let i=0;!d?.len&&i<(kopie()?12:40)&&(kopie()||gespeeld().some(id=>id!==S.r));i++){if(i===4)LAAD.stap("De vorige stand wordt opgehaald");await even()}
   const k=kopie();return k&&(!d?.len||k.spel===d.spel&&k.n>(d.n||0))?k:d;
 }
-function bewaar(){chk=JSON.parse(JSON.stringify({teams:G.teams.map(kaal),velden:G.velden,los:G.los,vallen:G.vallen,iglo:G.iglo,pot:G.pot,done:G.done,cur:G.cur,qi:G.qi,fast:G.fast,stil:G.stil,mstil:G.mstil,beurt:G.beurt,gerrit:G.gerrit,eis:G.eis,tol:G.tol,bal:G.bal,koop:G.koop,wil:G.wil,gehad:G.gehad,rust:G.rust,bonus:G.bonus,len:G.len,aan:G.aan,spel:G.spel,n:G.n}));return stuurStand()}
+function bewaar(){chk=JSON.parse(JSON.stringify({teams:G.teams.map(kaal),velden:G.velden,los:G.los,vallen:G.vallen,iglo:G.iglo,pot:G.pot,done:G.done,cur:G.cur,qi:G.qi,fast:G.fast,stil:G.stil,mstil:G.mstil,beurt:G.beurt,gerrit:G.gerrit,eis:G.eis,tol:G.tol,bal:G.bal,koop:G.koop,wil:G.wil,gehad:G.gehad,soorten:G.soorten,rust:G.rust,bonus:G.bonus,len:G.len,aan:G.aan,spel:G.spel,n:G.n,uitleg:G.uitleg}));return stuurStand()}
 const stand=()=>Object.fromEntries(G.teams.map(t=>[t.id,[t.ol,t.vp,t.tas]]));
 
 // geluid, gemaakt in de browser zelf
@@ -223,13 +225,13 @@ const poort=async p=>(await vraag({kind:"gate",...p},["regie"],()=>0)).regie;
 function hud(){
   steenEis();
   $("turn").innerHTML=(G.beurt?`Beurt <b>${G.beurt}</b>`:"De Oudejaarsberg")+(G.cur?.ev&&NIEUWS[G.cur.ev]?` <i>${NIEUWS[G.cur.ev].k}</i>`:"");
-  const h=$("hud"),sig=G.teams.map(t=>t.id+t.name).join();
-  if(h.dataset.sig!==sig){h.dataset.sig=sig;h.style.setProperty("--n",G.teams.length);h.classList.toggle("veel",G.teams.length>4);h.innerHTML=G.teams.map(t=>`<div class="tm" id="h-${t.id}">${face(t.fig)}<div><span class="nm" style="color:${t.c}">${esc(t.name)}</span><span class="sc"></span></div><span class="tas"></span><i class="wrp" hidden></i></div>`).join("");faces(h)}
+  const h=$("hud"),sig=G.teams.map(t=>t.id+t.name+wieIn(t)).join();
+  if(h.dataset.sig!==sig){h.dataset.sig=sig;h.style.setProperty("--n",G.teams.length);h.classList.toggle("veel",G.teams.length>4);h.innerHTML=G.teams.map(t=>`<div class="tm" id="h-${t.id}">${face(t.fig)}<div><span class="nm" style="color:${t.c}">${esc(t.name)}</span>${lid(t)}<span class="sc"></span></div><span class="tas"></span><i class="wrp" hidden></i></div>`).join("");faces(h)}
   for(const t of G.teams){const e=$("h-"+t.id),s=`${OB}${t.ol}|${VP}${t.vp}`;e.classList.toggle("on",G.active===t);const c=e.querySelector(".sc");if(c.dataset.s!==s){if(c.dataset.s){e.classList.remove("wip");void e.offsetWidth;e.classList.add("wip")}c.dataset.s=s;c.innerHTML=`<span>${OB}${t.ol}</span><span>${VP}${t.vp}</span>`}
     const b=e.querySelector(".wrp"),bz=t.wrp||(eigen[t.id]?"kiest nog…":"");if(b.textContent!==bz){b.textContent=bz;b.hidden=!bz}
     const k=e.querySelector(".tas"),q=t.tas.join()+t.gold;if(k.dataset.s!==q){k.dataset.s=q;k.innerHTML=(t.gold?`<i class="gd">+</i>`:"")+t.tas.map(i=>ic(i)).join("");faces(k)}}
 }
-function say(a,b){const s=$("say");s.hidden=!a;if(a){s.innerHTML=esc(a)+(b?`<small>${esc(b)}</small>`:"");s.style.animation="none";void s.offsetWidth;s.style.animation=""}}
+function say(a,b,uit){const s=$("say");s.hidden=!a;s.className=uit?"uit":"";if(a){s.innerHTML=esc(a)+(b?`<small>${esc(b)}</small>`:"");s.style.animation="none";void s.offsetWidth;s.style.animation=""}}
 function card(h,zij){const c=$("card");c.hidden=!h;c.classList.toggle("zij",!!zij);if(O)O.zij=zij;c.innerHTML=h||"";if(h)faces(c)}
 // losse teksten die aan iets op het bord hangen
 const zwevers=[];function zweef(p,txt,kl,cls="",ms=1500){const e=document.createElement("b");e.className="zw "+cls;e.innerHTML=txt;if(kl)e.style.color=kl;$("zw").append(e);const z={e,p};zwevers.push(z);if(ms)setTimeout(()=>weg(z),D(ms));return z}
@@ -262,17 +264,17 @@ function loon(){
   const per=punten(sinds()),r=G.teams.map(t=>({t,g:gem(t,per)})).sort((a,b)=>b.g-a.g),vlak=r.every(x=>x.g===r[0].g);
   return r.map(x=>{const pl=r.findIndex(y=>y.g===x.g);return {...x,ol:vlak?3:LOON[pl],gold:!vlak&&pl<Math.ceil(r.length/2)}});
 }
-const loonKaart=()=>{const l=sinds();card(`<h2>Dit ${l.length>1?"leveren de laatste rondes":"levert "+esc(QUIZ.ROUNDS[S.r]?.name||"de ronde")} op</h2><div class="rk gelijk ${G.teams.length>4?"veel":""}">${loon().map(x=>`<div>${face(x.t.fig)}<span>${esc(x.t.name)}<br><small>${num(x.g)} ${x.g===1?"punt":"punten"}</small>${x.gold?` <small class="goud">gouden dobbelsteen</small>`:""}</span><b>+${x.ol} ${OB}</b></div>`).join("")}</div>`,1)};
+const loonKaart=()=>{const l=sinds();card(`<h2>Dit ${l.length>1?"leveren de laatste rondes":"levert "+esc(QUIZ.ROUNDS[S.r]?.name||"de ronde")} op</h2><div class="rk gelijk ${G.teams.length>4?"veel":""}">${loon().map(x=>`<div>${face(x.t.fig)}<span>${esc(x.t.name)}${lid(x.t)}<small>${num(x.g)} ${x.g===1?"punt":"punten"}</small>${x.gold?` <small class="goud">gouden dobbelsteen</small>`:""}</span><b>+${x.ol} ${OB}</b></div>`).join("")}</div>`,1)};
 
 // ---------- dorpsnieuws: elke beurt gebeurt er iets ----------
 const GEWOON=["ol","kater","vraag","duel","geluk"],gewoon=()=>N.map((n,i)=>i).filter(i=>i&&i<G.len&&GEWOON.includes(N[i].t)),vrij=()=>gewoon().filter(i=>i!==G.gerrit&&!G.los[i]&&!G.vallen[i]&&!G.teams.some(t=>t.at===i));
 const top=t=>t.at===G.len,opWeg=()=>G.teams.filter(t=>!top(t));
 const vogels=()=>{for(let i=0;i<9;i++){const g=O.meeuwG();g.scale.setScalar(2);O.w.scene.add(g);const y=8+R()*26,z=20-y*.6,s=i*.25;tween(3600,p=>{g.position.set(-55+p*120-s*18,y+Math.sin(p*14+i)*1.4,z+4);g.rotation.y=Math.PI/2;g.vl.forEach(v=>v.rotation.z=v.k*Math.sin(p*70+i)*.7)}).then(()=>O.w.scene.remove(g))}};
 const NIEUWS={
- bal:{n:"Daar komt de grote sneeuwbal!",u:"Hij rolt over het pad omlaag. Wie geraakt wordt, valt een hele verdieping naar beneden.",k:"grote sneeuwbal",async f(){const m=opWeg().map(hoogte);await rolbal(Math.max(...m,Math.round(G.len*.3))+3,Math.max(10,Math.round(G.len*.4)),true)}},
+ bal:{n:"Daar komt de grote sneeuwbal!",u:"Hij rolt over het pad omlaag. Wie geraakt wordt, valt tot 8 plekken terug.",k:"grote sneeuwbal",async f(){const m=opWeg().map(hoogte);await rolbal(Math.max(...m,Math.round(G.len*.3))+3,Math.max(10,Math.round(G.len*.4)),true)}},
  beer:{n:"De beer slaapt licht",u:"In de berggrot is deze beurt één oog minder genoeg.",k:"grot makkelijker",async f(){O.beer.boos=1;geluid.uil();O.doel=O.beer.thuis;await wait(2200);O.doel=null;O.beer.boos=0}},
  kerstman:{n:"De Kerstman komt over!",u:"Hij laat zakken met oliebollen vallen. Kom je erlangs, dan mag je ze houden.",k:"zakken op de berg",async f(){geluid.bel();const g=O.nieuweKerst(),l=vrij().sort(()=>R()-.5).slice(0,Math.max(6,G.teams.length*2)).sort((a,b)=>N[a].p.x-N[b].p.x);g.rotation.y=Math.PI/2;let k=0;await tween(6200,p=>{const x=-62+p*124;g.position.set(x,34-Math.sin(p*Math.PI)*8+Math.sin(p*20)*.5,22);while(k<l.length&&N[l[k]].p.x<x){G.los[l[k]]=3;O.zetLos(l[k],1);O.hup(l[k]);geluid.tik();k++}O.vonk.een(x-3,g.position.y,22,-3,0,0,"#ffcf3f",1.2,1)});O.w.scene.remove(g);O.kerst=null;l.forEach(i=>{G.los[i]=3;O.zetLos(i,1)});await wait(700)}},
- korting:{n:"Uitverkoop!",u:"Vuurpijlen kosten deze beurt maar 5 oliebollen.",k:"vuurpijl voor 5",async f(){for(const i of O.kr){burst(N[i].p,"#ffcf3f",50);O.hup(i)}geluid.winst();await wait(1200)}},
+ korting:{n:"Uitverkoop!",u:"Vuurpijlen kosten deze beurt 7 in plaats van 10 oliebollen.",k:"vuurpijl voor 7",async f(){for(const i of O.kr){burst(N[i].p,"#ffcf3f",50);O.hup(i)}geluid.winst();await wait(1200)}},
  dooi:{n:"De dooi valt in",u:"Het steile ijspad is deze beurt gesloten.",k:"ijspad gesloten",async f(){O.dicht("ijs",1);geluid.kwijt();await wait(1200)}},
  brug:{n:"Een tree is kapot!",u:"De ladderbrug is deze beurt gesloten.",k:"ladderbrug gesloten",async f(){O.dicht("brug",1);geluid.kraak();await wait(1200)}},
  dubbel:{n:"Oliebollenregen",u:"Oliebollenvelden en katervelden tellen deze beurt dubbel.",k:"velden dubbel",async f(){geluid.winst();for(let i=0;i<90;i++)setTimeout(()=>gooiBol(vec((R()-.5)*60,34+R()*14,R()*30),vec(0,-4,0),2400),i*16);await wait(2400)}},
@@ -289,21 +291,38 @@ async function nieuws(){
   geluid.nieuws();card(`<div class="krant"><p>Het Oudejaarsblad</p><h2>${n.n}</h2><p>${n.u}</p></div>`);kijk("Dorpsnieuws",n.n);await wait(3300);card();await n.f();
   if(isLaatste()&&G.beurt>2){say("De laatste loodjes!","Oliebollenvelden en katervelden tellen nu dubbel.");await wait(2000);say()}
 }
-const ev=id=>G.cur?.ev===id,prijs=()=>ev("korting")?5:PRICE,maal=()=>(ev("dubbel")||(isLaatste()&&G.beurt>2))?2:1;
+const ev=id=>G.cur?.ev===id,prijs=()=>ev("korting")?7:PRICE,maal=()=>(ev("dubbel")||(isLaatste()&&G.beurt>2))?2:1;
 // de tol van de ladderbrug: elke oversteek maakt hem 1 duurder, voor alle teams
 const TOL=[4,10],tol=()=>G.tol??TOL[0],scheelt=()=>{const a=N.find(n=>n.to.some(e=>e.s==="brug")),b=a.to.find(e=>e.s==="brug");let i=b.n,k=0;while(i>G.len){k++;i=N[i].to[0].n}return i-N.indexOf(a)-1-k};
 const dicht=(e,t)=>(ev("dooi")&&e.s==="ijs")||(ev("brug")&&e.s==="brug")||(e.s==="brug"&&t.ol<tol());
 
+// ---------- uitleg bij de velden ----------
+// De eerste twee keer dat iemand op een soort veld komt, staat erbij wat je er kunt doen; daarna gaat het vlotter.
+const UITLEG={kraam:"Hier koop je vuurpijlen. Wie er om middernacht de meeste heeft, wint.",winkel:"Hier koop je een voorwerp voor een volgende worp.",meeuw:"Gerrit steelt voor een paar oliebollen iets van een ander team.",
+ iglo:"Wie hier stopt, kan de iglo kopen. Daarna betaalt elk ander team tol.",pot:"Wie erlangs loopt, gooit er 2 oliebollen in. Wie er precies op stopt, krijgt de hele pot.",ol:"Hier vind je oliebollen.",kater:"Hier raak je oliebollen kwijt.",vraag:"Een quizvraag voor dit team. Goed is 5 oliebollen.",
+ duel:"Daag een ander team uit voor een minigame. De inzet is 5 oliebollen.",geluk:"Kies een van de drie pakjes. Er kan iets goeds in zitten, of niets.",rad:"Draai aan het rad. Je kunt winnen, maar ook verliezen.",lift:"De skilift brengt je gratis een heel stuk omhoog.",glij:"Hier glij je een stuk naar beneden.",
+ carbid:"Laat je omhoog schieten. Hoe meer carbid, hoe verder, maar het kan mislukken.",wak:"Ren over het ijs voor 6 oliebollen, of schuifel er veilig overheen.",lawine:"Geef de sneeuwbal een zet en raak de teams die lager op de berg staan.",wed:"Voorspel wie de volgende minigame wint. Goed is 5 oliebollen.",samen:"De minigame begint meteen, en de prijs van dit team telt dubbel."};
+const BIJ={kraam:"de vuurpijlkraam",winkel:"de dorpswinkel",meeuw:"meeuw Gerrit",iglo:"de iglo",pot:"de grote pot"};
+const nieuw=y=>{const u=G.uitleg||={},n=u[y]||0;u[y]=n+1;return n<2&&!!UITLEG[y]},lees=(...l)=>1500+l.join(" ").length*42;
+// Onderweg even stoppen: het team loopt naar de kraam toe (of draait zich om als daar al iemand staat), de camera komt dichterbij en de tv vertelt wat er kan.
+async function halt(t,y,tekst,actie,d=2.4){
+  const uit=nieuw(y),i=t.at,a=t.p.clone(),k=O.naast(i,d),b=a.clone().lerp(k,G.teams.some(x=>x!==t&&x.at===i)?0:.3);b.y=a.y;geluid.bel();O.hup(i);O.ver=-.24;O.doel=a.clone().lerp(k,.4);richt(t,k);t.doe="ren";await tween(420,p=>t.p.lerpVectors(a,b,p));t.doe=null;
+  say(`${ww(t,"stopt","stoppen")} bij ${BIJ[y]}`,uit?`${UITLEG[y]} ${tekst}`:tekst,uit);kijk(NAAM[y],tekst,t.id);await wait(700);t.ry=0;await sprong(t,.6,380);if(actie)await actie();
+  await wait(uit?lees(UITLEG[y],tekst):1500+tekst.length*16);say();richt(t,a);t.doe="ren";await tween(300,p=>t.p.lerpVectors(b,a,p));t.doe=null;O.ver=0;O.doel=t.p}
+
 // ---------- lopen ----------
 const richt=(t,b)=>{t.ry=Math.atan2(b.x-t.p.x,b.z-t.p.z)};
-async function hop(t,to){const a=t.p.clone();vertrek(t,to);const b=slot(t);richt(t,b);geluid.hop();t.doe="sprong";await tween(330,p=>{t.p.lerpVectors(a,b,p);t.p.y=a.y+(b.y-a.y)*Math.min(1,p*1.5);t.h=Math.sin(p*Math.PI)*1.05});t.h=0;t.doe=null;t.a.f.delen.alles.scale.y=.8;erIs(t);O.hup(to);O.pluis.knal(b.x,b.y+.1,b.z,"#ffffff",6,2,.5,3);t.stat.stap++}
+async function hop(t,to){const a=t.p.clone();vertrek(t,to);const b=slot(t);richt(t,b);geluid.hop();t.doe="sprong";await tween(400,p=>{t.p.lerpVectors(a,b,p);t.p.y=a.y+(b.y-a.y)*Math.min(1,p*1.5);t.h=Math.sin(p*Math.PI)*1.05});t.h=0;t.doe=null;t.a.f.delen.alles.scale.y=.8;erIs(t);O.hup(to);O.pluis.knal(b.x,b.y+.1,b.z,"#ffffff",6,2,.5,3);t.stat.stap++}
 async function vlieg(t,to,ms=1100,h=5,doe="val"){const a=t.p.clone();vertrek(t,to);const b=slot(t);richt(t,b);t.doe=doe;await tween(ms,p=>{const e=p*p*(3-2*p);t.p.lerpVectors(a,b,e);t.h=Math.sin(p*Math.PI)*h});t.h=0;t.doe=null;erIs(t);O.hup(to);O.pluis.knal(b.x,b.y+.1,b.z,"#ffffff",16,3.5,.6,4)}
-// Kramen houden niemand op: het team loopt door, en de vraag komt op de telefoon terwijl het volgende team al loopt.
+// Bij een kraam stopt het team even, zodat iedereen ziet wat er kan. De vraag zelf komt na de beurt op de telefoon, terwijl het volgende team al loopt.
 // b is wat het team bij de kraam op zak had; dat mag het uitgeven, ook als het daarna nog iets kwijtraakt.
-function kraam(t){const p=prijs();if(t.ol<p)roep(t,`Nog ${p-t.ol} tekort`);else{(t.koop||=[]).push({w:"kraam",p,b:t.ol});roep(t,"Vuurpijlen!")}}
-function winkel(t){if(t.ol<3)return;if(t.tas.length>=TASMAX)roep(t,"Tas is vol!");else{(t.koop||=[]).push({w:"winkel",b:t.ol});roep(t,"Even winkelen!")}}
+const bollen=n=>`${n} ${n===1?"oliebol":"oliebollen"}`;
+async function kraam(t){const p=prijs(),kan=t.ol>=p,m=Math.min(3,t.ol/p|0);if(kan)(t.koop||=[]).push({w:"kraam",p,b:t.ol});
+  await halt(t,"kraam",kan?`Een vuurpijl kost ${p} oliebollen. ${ww(t,"kan","kunnen")} er zo ${m===1?"1":"tot "+m} kopen.`:`Een vuurpijl kost ${p} oliebollen. ${ww(t,"komt","komen")} er nog ${p-t.ol} tekort.`,()=>roep(t,kan?"Vuurpijlen!":"Te duur!"))}
+async function winkel(t){const vol=t.tas.length>=TASMAX,kan=!vol&&t.ol>=3;if(kan)(t.koop||=[]).push({w:"winkel",b:t.ol});
+  await halt(t,"winkel",kan?`${ww(t,"kan","kunnen")} zo een voorwerp kopen.`:vol?"De tas zit vol, dus er kan niets bij.":`Met ${bollen(t.ol)} is er nog niets te koop.`,()=>roep(t,kan?"Even winkelen!":vol?"Tas is vol!":"Te duur!"))}
 const kas=new Set();
-function kassa(t){const l=t.koop||[];t.koop=[];t.uit=0;for(const k of l)koopVraag(t,{...k,t:t.id})}
+async function kassa(t){const l=t.koop||[];t.koop=[];t.uit=0;for(const k of l)koopVraag(t,{...k,t:t.id});if(l.length){say(`${ww(t,"mag","mogen")} nu iets kopen`,"Kies op de telefoon. Intussen gaat het spel verder.");await wait(1500);say()}}
 function koopVraag(t,k){
   (G.koop||=[]).push(k);const geld=()=>Math.max(t.ol,k.b-(t.uit||0)),betaal=n=>{t.uit=(t.uit||0)+n;gain(t,-n)};let m=0,l=[];
   const af=(k.w==="kraam"?persoon(t,()=>{m=Math.min(3,geld()/k.p|0);const w=n=>n===1?"1 vuurpijl":n+" vuurpijlen";
@@ -322,7 +341,7 @@ async function afrekenen(){if(!kas.size)return;const l=G.teams.filter(t=>eigen[t
 async function pijlErbij(t,n=1){const b=new Bouw();W3.P.vuurpijl(b,0,0,0,1.5,t.c);const m=b.mesh(W3.MAT.glans);O.w.scene.add(m);const blij=!t.weg&&!t.doe;if(blij){t.ry=0;t.doe="juich"}geluid.winst();await tween(1500,p=>{m.position.copy(t.p);m.position.y+=3+5*(1-p)**3;m.rotation.y=p*14;if(R()<.6)O.vonk.een(m.position.x+(R()-.5)*1.6,m.position.y+R()*3,m.position.z+(R()-.5)*1.6,0,1,0,"#ffcf3f",.8,1)});O.w.scene.remove(m);m.geometry.dispose();burst(t.p,t.c,70,4);geluid.knal();t.vp+=n;hud();zweef(boven(t,4),`+${n} ${VP}`,"#ffe08a","getal");roep(t,"blij");await wait(500);if(blij&&t.doe==="juich")t.doe=null}
 async function meeuw(t){
   const o=G.teams.filter(x=>x!==t),kan=t.ol>=3&&o.some(x=>x.ol>0),vp=t.ol>=20&&o.some(x=>x.vp>0),tasjes=t.ol>=4&&t.tas.length<TASMAX?o.filter(x=>x.tas.length):[];if(!kan&&!tasjes.length)return;
-  geluid.meeuw();say("Meeuw Gerrit","Voor een kleine vergoeding pikt Gerrit iets bij een ander team.");
+  geluid.meeuw();await halt(t,"meeuw",`${ww(t,"kiest","kiezen")} zo op de telefoon.`,()=>roep(t,"Gerrit!"));say("Meeuw Gerrit",`${ww(t,"kiest","kiezen")} op de telefoon.`);
   // alles in één vraag: bij wie, en wat?
   const op=[...o.filter(x=>x.ol>0).map(x=>[x,0,`Oliebollen van ${x.name}, die ${ww(x,"heeft","hebben").slice(x.name.length+1)} er ${x.ol} (kost 3)`]),...(vp?[o.reduce((a,b)=>b.vp>a.vp?b:a)].map(x=>[x,1,`Een vuurpijl van ${x.name} (kost 20)`]):[]),...(tasjes.length?[[pick(tasjes),2,"Een willekeurig item van een willekeurig team (kost 4)"]]:[])],k=op[await kies(t,"Meeuw Gerrit","Wat moet Gerrit voor jullie pikken?",[...op.map(x=>x[2]),"Doorlopen"])];
   if(!k){say();return}
@@ -345,9 +364,9 @@ async function langs(t){ // dingen die je in het voorbijgaan tegenkomt; true = m
   if(G.vallen[i]&&G.vallen[i]!==t.id){const v=T_(G.vallen[i]);delete G.vallen[i];O.zetVal(i,0);geluid.knal();O.schok=.5;O.vonk.knal(t.p.x,t.p.y+.6,t.p.z,["#ff8a1f","#ffcf3f","#fff"],80,9,1);
     if(beschermd(t)){say("Knal!",`Een rotje van ${v?.name||"iemand"}, maar de paraplu ving hem op.`);await wait(1500);say()}
     else{roep(t,"au");gain(t,-5);t.stat.pech++;vliegOp(t);say("Knal! Een rotje!",`Neergelegd door ${v?.name||"iemand"}. ${ww(t,"blijft","blijven")} van schrik staan.`);await wait(2100);say();return true}}
-  const y=veld(i);if(y==="kraam")kraam(t);if(y==="winkel")winkel(t);if(y==="meeuw"){await meeuw(t);gerritWeg();t.gerrit=i}
-  const baas=y==="iglo"&&T_(G.iglo[i]);if(baas&&baas!==t&&t.ol>0){const n=-gain(t,-2);gain(baas,n);roep(baas,"Tol!");await wait(500)}
-  if(y==="pot"&&t.ol>0){const n=-gain(t,-2);G.pot+=n;O.zetPot(G.pot);O.hup(i)}
+  const y=veld(i);if(y==="kraam")await kraam(t);if(y==="winkel")await winkel(t);if(y==="meeuw"){await meeuw(t);gerritWeg();t.gerrit=i}
+  const baas=y==="iglo"&&T_(G.iglo[i]);if(baas&&baas!==t&&t.ol>0){const n=-gain(t,-2);gain(baas,n);await halt(t,"iglo",`Deze is van ${baas.name}: ${bollen(n)} tol betaald.`,()=>roep(baas,"Tol!"))}
+  if(y==="pot"&&t.ol>0){const n=-gain(t,-2);G.pot+=n;O.zetPot(G.pot);await halt(t,"pot",`${bollen(n)} erbij. Er zitten er nu ${G.pot} in.`)}
 }
 const vliegOp=async t=>{t.doe="val";await tween(900,p=>{t.h=Math.sin(p*Math.PI)*4});t.h=0;t.doe="sip";setTimeout(()=>t.doe=null,D(900))};
 async function loop(t,n){
@@ -418,7 +437,7 @@ async function samenGooien(){
 // het plan uitvoeren als het team aan de beurt is; geeft het aantal stappen
 async function voerUit(t,k){
   t.wrp="";hud();t.ry=0;kijk(`${ww(t,"is","zijn")} aan de beurt`,"Kijk naar de tv.",t.id);if(k.item){say(SPUL[k.item].n,`${ww(t,"gebruikt","gebruiken")} ${SPUL[k.item].n.toLowerCase()}.`);await wait(1300);await gebruik(t,k.item)}
-  if(k.dub)gain(t,3);roep(t,"klaar");say(k.xy?`${k.xy.join(" + ")}: ${stap(k.n)}`:`${ww(t,"zet","zetten")} ${stap(k.n)}`,k.dub?"Dubbel gegooid: 3 oliebollen erbij.":glad()?"Met 2 van de gladheid.":"");await wait(1300);say();return k.n;
+  if(k.dub)gain(t,3);roep(t,"klaar");say(k.xy?`${k.xy.join(" + ")}: ${stap(k.n)}`:`${ww(t,"zet","zetten")} ${stap(k.n)}`,k.dub?"Dubbel gegooid: 3 oliebollen erbij.":glad()?"Met 2 van de gladheid.":"");await wait(1700);say();return k.n;
 }
 // ---------- de berggrot: het begint met 5 of hoger, en dat getal geldt voor alle teams samen ----------
 // na elke mislukte worp gaat het 1 omlaag, tot en met 2
@@ -456,9 +475,9 @@ async function rolbal(van,lang,diep){
   let vr=0;const n=van-tot;for(let i=0;i<8;i++)setTimeout(geluid.rommel,D(i*n*42));
   await tween(1200+n*330,p=>{const e=p*p*.35+p*.65,f=van-e*n;zet(f,kant*Math.min(1,p*6),e);const v=ap(f),w=ap(Math.max(0,f-.3));doel.copy(v);m.rotation.y=Math.atan2(w.x-v.x,w.z-v.z);if(f<(m.sp??99)-.09){m.sp=f;m.spoor(m.position.x,v.y+.1,m.position.z,1.1+e*1.5)}m.rol.rotation.x+=(f?Math.abs((vr||f)-f):0)*3.2/(1.1+e*1.5);vr=f;O.schok=Math.max(O.schok,.1+e*.12);for(let i=0;i<4;i++){const h=R()*TAU,r=1.1+e*1.5;O.pluis.een(m.position.x+Math.cos(h)*r*.8,v.y+.25,m.position.z+Math.sin(h)*r*.8,Math.cos(h)*3.5,1.5+R()*3.5,Math.sin(h)*2.5,i%3?"#ffffff":"#dce9ff",.9,5)}
     for(const t of in_)if(!gehad.has(t)&&f<=t.at+.35){gehad.add(t);const v=+k[t.id],mis=v===2||(v===1?1:-1)!==kant;if(mis||schoen(t)){vrij.push(t);roep(t,mis?"Pfoe!":"Spijkers!")}else{raak.push(t);roep(t,"Aaaah!");t.stat.pech++;geluid.bots();O.schok=.7;O.pluis.knal(t.p.x,t.p.y+1,t.p.z,"#ffffff",70,9,1,6);
-      let j=Math.max(0,t.at-6);if(diep){const y=N[t.at].p.y-5;while(j>0&&N[j].p.y>y)j--}los.push(vlieg(t,j,1500,6).then(()=>{t.doe="sip";setTimeout(()=>{if(t.doe==="sip")t.doe=null},D(1500))}))}}});
+      let j=Math.max(0,t.at-6);if(diep){const y=N[t.at].p.y-5;while(j>Math.max(0,t.at-8)&&N[j].p.y>y)j--}los.push(vlieg(t,j,1500,6).then(()=>{t.doe="sip";setTimeout(()=>{if(t.doe==="sip")t.doe=null},D(1500))}))}}});
   geluid.knal();O.schok=.6;O.pluis.knal(m.position.x,m.position.y,m.position.z,["#ffffff","#dce9ff"],150,11,1.3,7);m.visible=false;O.pluis.knal(m.position.x,m.position.y+.6,m.position.z,"#ffffff",130,6,1.7,5);await Promise.all(los);setTimeout(m.weg,D(2500));for(const t of in_)if(t.doe==="zit")t.doe=null;place();O.ver=0;
-  if(in_.length)say(raak.length?`Geraakt: ${opsom(raak)}`:"Mis! Iedereen staat nog.",raak.length?(diep?"Een hele verdieping omlaag.":"Een stuk omlaag."):"De sneeuwbal spat uit elkaar.");await wait(1900);say();
+  if(in_.length)say(raak.length?`Geraakt: ${opsom(raak)}`:"Mis! Iedereen staat nog.",raak.length?(diep?"Tot 8 plekken terug.":"Een stuk omlaag."):"De sneeuwbal spat uit elkaar.");await wait(1900);say();
 }
 // met een slee over de route
 async function sleeRit(t,to){const s=BERG.sleeBouw(1).mesh();O.w.scene.add(s);t.doe="zit";const a=N[Math.min(t.at,G.len)].p,f0=t.at<=G.len?t.at/G.len:null,l=[];for(let k=0;k<=24;k++)l.push(f0==null?a.clone().lerp(N[to].p,k/24):O.op(mix(f0,to/G.len,k/24)));vertrek(t,to);O.ver=.4;await tween(2300,p=>{const e=p*p*(3-2*p),x=e*24,i=Math.min(23,x|0),q=l[i].clone().lerp(l[i+1],x-i);q.y+=.35;t.ry=Math.atan2(l[i+1].x-l[i].x,l[i+1].z-l[i].z);t.p.copy(q);t.h=.35;s.position.copy(q);s.rotation.y=t.ry;O.pluis.een(q.x,q.y,q.z,(R()-.5)*3,2,(R()-.5)*3,"#ffffff",.6,4)});O.ver=0;t.h=0;t.doe=null;t.ry=0;erIs(t);place();O.hup(to);O.w.scene.remove(s);s.geometry.dispose()}
@@ -505,7 +524,7 @@ function mikpunt(t){const zicht=w=>{const [x,y,v]=W3.scherm(midden(w,1.5),O.w.ca
 
 // ---------- velden ----------
 async function vraagveld(t){
-  const [q,o,g]=Q[G.qi++%Q.length],teken=k=>card(`<p class="k">Vraag voor ${esc(t.name)}</p><h2>${esc(q)}</h2><div class="opts">${o.map((x,i)=>`<div class="opt ${k!=null?(i===g?"good":"bad"):""}"><span>${esc(x)}</span>${k===i?face(t.fig):""}</div>`).join("")}</div>`);
+  const [q,o,g]=Q[G.qi++%Q.length],teken=k=>card(`<p class="k">Vraag voor ${esc(t.name)}${lid(t)}</p><h2>${esc(q)}</h2><div class="opts">${o.map((x,i)=>`<div class="opt ${k!=null?(i===g?"good":"bad"):""}"><span>${esc(x)}</span>${k===i?face(t.fig):""}</div>`).join("")}</div>`);
   teken();const v=await kies(t,q,"",o,null,{goed:g});kijk("Antwoord binnen","Kijk naar de tv.",t.id);await wait(600);teken(v);(v===g?geluid.winst:geluid.kwijt)();await wait(2400);card();
   if(v===g)gain(t,5);roep(t,v===g?"blij":"au");say(v===g?"Goed!":"Helaas, fout",v===g?`5 oliebollen voor ${t.name}.`:"Geen oliebollen deze keer.");
 }
@@ -519,7 +538,7 @@ async function duel(t){
 }
 const RAD=[["+10","#1fa866"],["ruilen","#8a4bdb"],["−5","#e5344a"],["cadeautje","#2f8cff"],["vuurpijl","#e7a816"],["iedereen +3","#1fa866"],["−3","#e5344a"],["nog een worp","#2f8cff"]];
 async function rad(t){
-  const i=R()*8|0;card(`<p class="k">${esc(t.name)}${top(t)?", boven op de berg":""}</p><h2>Rad van oudjaar</h2><div class="radw"><div class="rad">${RAD.map((r,k)=>`<span style="transform:rotate(${k*45}deg)">${r[0]}</span>`).join("")}</div></div>`);
+  const i=R()*8|0;card(`<p class="k">${esc(t.name)}${top(t)?", boven op de berg":""}${lid(t)}</p><h2>Rad van oudjaar</h2><div class="radw"><div class="rad">${RAD.map((r,k)=>`<span style="transform:rotate(${k*45}deg)">${r[0]}</span>`).join("")}</div></div>`);
   const e=document.querySelector(".rad");e.style.background=`conic-gradient(from -22.5deg,${RAD.map((r,k)=>`${r[1]} ${k*45}deg ${k*45+45}deg`).join()})`;
   await een(t,{kind:"gooi",q:"Rad van oudjaar",sub:"Geef er een zwieper aan.",opts:["Draaien"]},()=>0);kijk("Het rad draait","Kijk naar de tv.",t.id);
   e.style.transition=`transform ${D(3800)}ms cubic-bezier(.12,.75,.15,1)`;e.style.transform=`rotate(${1440-i*45+(R()-.5)*30}deg)`;for(let k=0;k<18;k++)setTimeout(geluid.tik,D(3400)*(1-Math.sqrt(1-k/18)));await wait(4700);card();
@@ -536,7 +555,7 @@ async function ruil(t,v,kop="Windvlaag!"){say(kop,`${t.name} en ${v.name} ruilen
 async function pakje(t){
   // drie pakjes, één keuze: goed, heel goed of flauw
   const o=G.teams.filter(x=>x!==t),L=[["7 oliebollen",()=>gain(t,7)],["Een cadeautje",()=>{const s=geef(t);if(s)return SPUL[s].n;gain(t,4)}],["Trakteren: elk team geeft je 2 oliebollen",()=>{let n=0;for(const x of o)n-=gain(x,-2);gain(t,n)}],["Een lege doos",()=>roep(t,"au")],["Dubbele portie: 12 oliebollen",()=>gain(t,12)],["Een windvlaag",()=>{const m=opWeg().filter(x=>x!==t);return m.length?ruil(t,pick(m)):gain(t,3)}]].sort(()=>R()-.5).slice(0,3);
-  const teken=k=>card(`<p class="k">${esc(t.name)}</p><h2>${k==null?"Kies een pakje":"Uitgepakt!"}</h2><div class="pakjes">${L.map((l,i)=>`<div class="${k==null?"":i===k?"dit":"niet"}"><b style="--k:${["#e5344a","#2f8cff","#1fa866"][i]}"></b><span>${k==null?["Rood","Blauw","Groen"][i]:l[0]}</span></div>`).join("")}</div>`);
+  const teken=k=>card(`<p class="k">${esc(t.name)}${lid(t)}</p><h2>${k==null?"Kies een pakje":"Uitgepakt!"}</h2><div class="pakjes">${L.map((l,i)=>`<div class="${k==null?"":i===k?"dit":"niet"}"><b style="--k:${["#e5344a","#2f8cff","#1fa866"][i]}"></b><span>${k==null?["Rood","Blauw","Groen"][i]:l[0]}</span></div>`).join("")}</div>`);
   teken();const v=await kies(t,"Kies een pakje","",["Het rode","Het blauwe","Het groene"]);teken(v);geluid.winst();kijk("Uitgepakt!",L[v][0],t.id);await wait(2500);card();const x=await L[v][1]();say(L[v][0],typeof x==="string"?x:"");
 }
 async function lift(t){say("De skilift!",`${ww(t,"mag","mogen")} gratis omhoog.`);await wait(900);geluid.fuut();const a=t.p.clone(),b=P3(O.N[O.lift].doel),z=O.stoel();b.y+=.2;vertrek(t,O.N[O.lift].doel);const k0=O.kabel[0],k1=O.kabel[1];await tween(500,p=>{t.p.lerpVectors(a,vec(k0.x,k0.y-1.9,k0.z),p);t.h=Math.sin(p*Math.PI)});t.doe="zit";t.ry=0;O.ver=.5;await tween(3200,p=>{t.p.lerpVectors(k0,k1,p);z.position.copy(t.p);t.p.y-=1.75});z.bezet=0;O.ver=0;const c=t.p.clone();t.doe="sprong";await tween(500,p=>{t.p.lerpVectors(c,b,p);t.h=Math.sin(p*Math.PI)});t.h=0;t.doe=null;erIs(t);O.hup(t.at);roep(t,"blij");say("Een heel stuk hoger!")}
@@ -587,8 +606,10 @@ async function bereikt(t){
   for(let i=0;i<6;i++){setTimeout(()=>{O.vonk.knal(t.p.x+(R()-.5)*10,t.p.y+5+R()*4,t.p.z-3,[t.c,"#fff","#ffcf3f"],70,8,1.3);geluid.knal()},D(i*260))}await wait(900);await pijlErbij(t,n);if(opnieuw())say("Volgende beurt: met de slee omlaag","Er is nog tijd om de berg een tweede keer te beklimmen.");else if(opWeg().length)say("Vanaf nu draaien zij aan het rad","Elke beurt een prijs, en uitzicht over de hele berg.");O.ver=0;await wait(2200);place()}
 async function land(t){
   if(top(t)){await bereikt(t);say();return}
-  const y=t.gerrit===t.at?"meeuw":veld(t.at),m=maal();O.hup(t.at);t.gerrit=null;
-  if(y==="kraam"||y==="winkel"||y==="meeuw"){gain(t,2)}
+  const y=t.gerrit===t.at?"meeuw":veld(t.at),m=maal();O.hup(t.at);t.gerrit=null;const langs=["kraam","winkel","meeuw"].includes(y);
+  // de eerste keren eerst vertellen wat voor veld dit is
+  if(!langs&&!["ol","kater"].includes(y)&&nieuw(y)){say(NAAM[y],UITLEG[y],true);kijk(NAAM[y],UITLEG[y],t.id);await wait(lees(UITLEG[y]));say()}
+  if(langs){gain(t,2);say(NAAM[y],`Hier eindigen levert ${t.name} nog 2 oliebollen op.`)}
   else if(y==="ol"||y==="start"){gain(t,3*m);say("Oliebollenveld",`${3*m} oliebollen voor ${t.name}.`)}
   else if(y==="leeg")say("Halverwege de ladderbrug","Een leeg vakje: hier gebeurt niets.");
   else if(y==="kater"){t.stat.pech++;roep(t,"au");gain(t,-3*m);say("Katerveld",`${ww(t,"raakt","raken")} ${3*m} oliebollen kwijt.`)}
@@ -625,13 +646,13 @@ const tegen=zij=>{if(!zij)return "Ieder team voor zich";const b=zij.filter(x=>x)
 const loonMini=(id,x)=>META[id].soort==="een"?x.kant?(x.pl?2:8):(x.pl?2:5):META[id].soort?(x.pl?2:5):MINI[x.pl];
 const toonStand=l=>$("stnd").innerHTML=l.map(([x,k])=>`<b style="color:${k}">${esc(x)}</b>`).join("");
 async function mini(id,teams,kop,zij){
-  zij??=kanten(id,teams);const ZK=["#ff7a88","#6cb4ff"],kant=zij&&Object.fromEntries(teams.map((t,i)=>[t.id,zij[i]])),ik=k=>`<b style="color:${ZK[k]}">${esc(opsom(teams.filter((_,i)=>zij[i]===k)))}</b>`,wie=zij?`${ik(0)} tegen ${ik(1)}`:"Ieder team voor zich";
+  zij??=kanten(id,teams);const ZK=["#ff7a88","#6cb4ff"],kant=zij&&Object.fromEntries(teams.map((t,i)=>[t.id,zij[i]])),groep=(l,kl)=>`<span class="grp" style="color:${kl}">${l.map(t=>`<b>${esc(t.name)}${lid(t)}</b>`).join("")}</span>`,ik=k=>groep(teams.filter((_,i)=>zij[i]===k),ZK[k]),wie=zij?`${ik(0)}<i>tegen</i>${ik(1)}`:groep(teams,"inherit");
   const M=META[id],lijst=ploeg(teams);let s=null,door=true;say();
   // ongelijke teams: om de beurt staat er iemand uit het grootste team aan de kant, bij elke minigame
   const rust=SPELEN.wisselspelers(id,lijst.map(t=>t.leden.map(l=>l.id)),zij,G.rust),rn=opsom(rust.map(m=>players[m])),gelijk=SPELEN.eerlijk(id,lijst.map(t=>Math.max(1,t.leden.filter(l=>!rust.includes(l.id)).length))),langs=rust.length?`${rn} ${rust.length>1?"staan":"staat"} deze keer aan de kant.`:"";
   // oefenen: het spel draait al achter de uitleg, wie zijn telefoon gebruikt doet meteen mee
   const oefen=()=>{if(!door)return s.w;const oud=s;toonStand([]);s=SPELEN.speel({id,teams:lijst,zij,rust,oefen:true,geluid:{},stand:toonStand,naKlaar:()=>{if(door)wissel(oefen)}});s.w.cam.zoom=.74;s.w.cam.setViewOffset(16,9,0,1.75,16,9); // het spel past boven de uitleg
-    spel={invoer:s.invoer,juich:s.juich,stop(){}};if(oud)setTimeout(()=>W3.opruimen(oud.w),300);return s.w};await wissel(()=>{card();document.body.classList.add("spel");return oefen()});$("uitl").hidden=false;$("uitl").innerHTML=`<div><p class="k">${kop.startsWith("Duel")?esc(kop):wie}</p><h2>${M.n}</h2><p>${M.u}</p>${gelijk||langs?`<p class="gel">${esc([gelijk,langs].filter(Boolean).join(" "))}</p>`:""}</div><div class="knop"><i class="${M.stick?"st":""}">${M.stick?"<u></u>":""}</i>${M.a||M.lr?`<i class="kn">${M.lr?"L R":""}</i>`:""}${M.b?`<i class="kn" style="background:#ffcf3f"></i>`:""}<span>${M.s}</span><small>Oefenen mag nu al op je telefoon.</small></div>`;geluid.nieuws();muziek("spel");
+    spel={invoer:s.invoer,juich:s.juich,stop(){}};if(oud)setTimeout(()=>W3.opruimen(oud.w),300);return s.w};await wissel(()=>{card();document.body.classList.add("spel");return oefen()});$("uitl").hidden=false;$("uitl").innerHTML=`<div><p class="k vs">${kop.startsWith("Duel")?`${groep([teams[0]],teams[0].c)}<i>tegen</i>${groep([teams[1]],teams[1].c)}`:wie}</p><h2>${M.n}</h2><p>${M.u}</p>${gelijk||langs?`<p class="gel">${esc([gelijk,langs].filter(Boolean).join(" "))}</p>`:""}</div><div class="knop"><i class="${M.stick?"st":""}">${M.stick?"<u></u>":""}</i>${M.a||M.lr?`<i class="kn">${M.lr?"L R":""}</i>`:""}${M.b?`<i class="kn" style="background:#ffcf3f"></i>`:""}<span>${M.s}</span><small>Oefenen mag nu al op je telefoon.</small></div>`;geluid.nieuws();muziek("spel");
   const mee=teams.map(t=>t.id);
   const keus=await poort({txt:`${kop.startsWith("Duel")?kop:"Minigame"}: ${M.n}. ${M.u} ${langs?langs+" De rest kan":"Iedereen kan"} nu oefenen.`,mg:id,oefen:1,mee,kant,rust,knoppen:[["start","Start het echte spel"],["terug","Terug, kies een andere minigame"]]});
   door=false;if(keus==="terug"){$("uitl").hidden=true;spel=null;mini.w=s.w;kijk("Even geduld","De quizmaster kiest een andere minigame.");await terug();return null}
@@ -640,17 +661,19 @@ async function mini(id,teams,kop,zij){
 }
 // terug naar de berg
 async function terug(){grootRoep("");await wissel(()=>{card();toonStand([]);document.body.classList.remove("spel");muziek("bord");return O.w});const w=mini.w;mini.w=null;if(w)setTimeout(()=>W3.opruimen(w),300)}
-const uitslag=async(r,kop,prijs)=>{toonStand([]);card(`<h2>${kop}</h2><div class="rk ${r.length>4?"veel":""}">${r.map((x,i)=>`<div>${face(x.t.fig)}<span>${esc(x.t.name)}</span><small>${esc(x.txt||"")}</small>${prijs?`<b>+${prijs(x)} ${OB}</b>`:""}</div>`).join("")}</div>`);await wait(4200)};
+const uitslag=async(r,kop,prijs)=>{toonStand([]);card(`<h2>${kop}</h2><div class="rk ${r.length>4?"veel":""}">${r.map((x,i)=>`<div>${face(x.t.fig)}<span>${esc(x.t.name)}${lid(x.t)}</span><small>${esc(x.txt||"")}</small>${prijs?`<b>+${prijs(x)} ${OB}</b>`:""}</div>`).join("")}</div>`);await wait(4200)};
 const kanSpel=n=>Object.keys(META).filter(k=>n>1?META[k].soort!=="een"||n>2:["regen","kurk"].includes(k));
 // een losse minigame, wanneer de quizmaster maar wil: G.wil = {id: spel of "" voor het lot, lol: zonder oliebollen, alleen: het team dat alleen staat (testpagina)}
 async function losMini(){const w=G.wil;G.wil=null;bewaar();O.doel=null;await alleMini(null,w);bewaar()}
 async function alleMini(dub,los){
-  // de mand: elk spel één keer, daarna opnieuw
+  // de mand: per soort elk spel één keer, daarna opnieuw
   const kan=kanSpel(G.teams.length),cur=los?{}:G.cur;O.doel=null;
-  G.gehad=(G.gehad||[]).filter(k=>kan.includes(k));if(G.gehad.length>=kan.length)G.gehad=[];
-  // de drie soorten wisselen elkaar af: ieder voor zich, twee ploegen, één team tegen de rest
-  const soort=k=>META[k].soort||"",over=kan.filter(k=>!G.gehad.includes(k)),sn=[...new Set(kan.map(soort))],net=sn.length>1?G.gehad.slice(1-sn.length).map(soort):[],fris=over.filter(k=>!net.includes(soort(k)));
-  const keus=pick([...new Set((fris.length?fris:over).map(soort))]),bak=kan.filter(k=>soort(k)===keus);let id=pick(over.filter(k=>soort(k)===keus)),zelf=kan.includes(los?.id);if(zelf)id=los.id;const zij=kanten(id,G.teams,los?.alleen),zijVan=id;
+  const soort=k=>META[k].soort||"";G.gehad=(G.gehad||[]).filter(k=>kan.includes(k));const was=G.soorten??=G.gehad.map(soort);
+  // Meestal speelt ieder team voor zich. Pas na twee van die spellen kan er een met ploegen of één tegen de rest komen, om en om.
+  const samen=[...new Set(kan.map(soort))].filter(x=>x),toe=samen.length&&was.length>1&&!was.slice(-2).some(x=>x)&&(R()<.4||was.length>3&&!was.slice(-4).some(x=>x)),vorig=was.filter(x=>x).pop();
+  const keus=toe?pick(samen.filter(x=>x!==vorig).length?samen.filter(x=>x!==vorig):samen):"",bak=kan.filter(k=>soort(k)===keus);
+  if(bak.every(k=>G.gehad.includes(k))){const l=G.gehad.filter(k=>bak.includes(k)).pop();G.gehad=G.gehad.filter(k=>!bak.includes(k)||k===l&&bak.length>1)}
+  let id=pick(bak.filter(k=>!G.gehad.includes(k))),zelf=kan.includes(los?.id);if(zelf)id=los.id;const zij=kanten(id,G.teams,los?.alleen),zijVan=id;
   // draaiende keuze op de tv, behalve als de quizmaster het spel al koos
   const naam=k=>META[k].n+(META[k].soort==="een"?" (één team tegen de rest)":META[k].soort?" (twee ploegen)":"");
   if(!zelf){card(`<p class="k">Minigame: ${tegen(zij).toLowerCase()}</p><div class="loterij n${bak.length}">${bak.map(k=>`<div data-m="${k}"><img src="fig/mg-${k}.webp" alt=""><span>${META[k].n}</span></div>`).join("")}</div>`);kijk("Tijd voor een minigame",tegen(zij)+". Pak je telefoon erbij.");
@@ -660,7 +683,7 @@ async function alleMini(dub,los){
   for(;;){const v=zelf?id:await poort({txt:`Gekozen minigame: ${META[id].n}`,knoppen:[["ja","Speel deze"],["nee","Sla de minigame over"]],spellen:kan.map(k=>[k,naam(k)]),nu:id});
   zelf=false;cur.mini=true;cur.wed=null;if(v==="nee"){card();for(const x of inzet)if(T_(x.t))gain(T_(x.t),3);return}if(META[v])id=v;
   if(r=await mini(id,G.teams,"Minigame",id===zijVan?zij:null))break;card(`<p class="k">Andere minigame</p><h2>De quizmaster kiest</h2>`)}
-  G.gehad.push(id);const pr=los?.lol?null:x=>loonMini(id,x)*(x.t===dub?2:1);if(pr)r.forEach(x=>{if(!x.pl)x.t.stat.mini++});await uitslag(r,META[id].n,pr);await terug();if(pr)r.forEach(x=>gain(x.t,pr(x)));r.filter(x=>!x.pl).forEach(x=>{roep(x.t,"blij");sprong(x.t)});await wait(1500);
+  G.gehad.push(id);was.push(soort(id));const pr=los?.lol?null:x=>loonMini(id,x)*(x.t===dub?2:1);if(pr)r.forEach(x=>{if(!x.pl)x.t.stat.mini++});await uitslag(r,META[id].n,pr);await terug();if(pr)r.forEach(x=>gain(x.t,pr(x)));r.filter(x=>!x.pl).forEach(x=>{roep(x.t,"blij");sprong(x.t)});await wait(1500);
   for(const x of inzet){const t=T_(x.t),goed=r.some(y=>!y.pl&&y.t.id===x.op);if(!t)continue;if(goed)gain(t,5);say(goed?`${ww(t,"had","hadden")} het goed voorspeld`:`Mis voorspeld door ${t.name}`,goed?"5 oliebollen!":"Volgende keer beter.");await wait(1900);say()}
 }
 
@@ -683,7 +706,7 @@ async function beurt(extra){
   await samenGooien();
   while(G.cur.i<G.cur.ord.length){
     if(G.wil){await afrekenen();await losMini()}
-    bewaar();const t=T_(G.cur.ord[G.cur.i]);if(t){G.active=t;O.doel=t.p;hud();zendEigen();await wait(1100);if(top(t)&&opnieuw())await omlaag(t);if(top(t)){await rad(t);await wait(1500);say()}else if(N[t.at].t==="grot"&&await grot(t)){}else{const k=G.cur.keus?.[t.id];if(!await loop(t,k?await voerUit(t,k):await gooi(t)))await land(t)}t.wrp="";G.active=null;kassa(t);hud();place();await wait(250);t.ry=0}
+    bewaar();const t=T_(G.cur.ord[G.cur.i]);if(t){G.active=t;O.doel=t.p;hud();zendEigen();say(`${ww(t,"is","zijn")} aan de beurt`,wieIn(t));await wait(1800);say();if(top(t)&&opnieuw())await omlaag(t);if(top(t)){await rad(t);await wait(1500);say()}else if(N[t.at].t==="grot"&&await grot(t)){}else{const k=G.cur.keus?.[t.id];if(!await loop(t,k?await voerUit(t,k):await gooi(t)))await land(t)}t.wrp="";G.active=null;hud();place();await kassa(t);await wait(700);t.ry=0}
     G.cur={...G.cur,i:G.cur.i+1};
   }
   O.doel=null;O.dicht("ijs",0);O.dicht("brug",0);
@@ -698,14 +721,14 @@ async function finale(){
     const rijk=G.teams.filter(t=>t.ol>=RUIL);
     if(rijk.length){say("De kramen ruimen op",`Elke ${RUIL} oliebollen die je over hebt, worden nog één vuurpijl.`);kijk("De kramen ruimen op","Kijk naar de tv.");await wait(2600);for(const t of rijk){const n=t.ol/RUIL|0;gain(t,-n*RUIL);t.vp+=n;hud();geluid.winst();burst(t.p,t.c,60);roep(t,"blij");say(`${n} ${n===1?"vuurpijl":"vuurpijlen"} voor ${t.name}`);await wait(1400)}bewaar()}
     say("Eerst nog dit","Vier bonusvuurpijlen worden uitgereikt.");kijk("Bonusvuurpijlen!","Kijk naar de tv.");await wait(2600);say();
-    for(const [n,u,f] of P){const m=Math.max(...G.teams.map(f));card(`<p class="k">Bonusvuurpijl</p><h2>${n}</h2><p>Voor ${u}.</p><div class="wie" id="bw"></div>`);geluid.worp();await wait(2000);if(m<=0){$("bw").innerHTML="<b>Niemand</b>";await wait(1400);continue}const w=G.teams.filter(t=>f(t)===m);w.forEach(t=>t.vp++);$("bw").innerHTML=w.map(t=>`<div>${face(t.fig)}<b style="color:${t.c}">${esc(t.name)}</b></div>`).join("");faces($("bw"));hud();geluid.winst();await wait(2500)}
+    for(const [n,u,f] of P){const m=Math.max(...G.teams.map(f));card(`<p class="k">Bonusvuurpijl</p><h2>${n}</h2><p>Voor ${u}.</p><div class="wie" id="bw"></div>`);geluid.worp();await wait(2000);if(m<=0){$("bw").innerHTML="<b>Niemand</b>";await wait(1400);continue}const w=G.teams.filter(t=>f(t)===m);w.forEach(t=>t.vp++);$("bw").innerHTML=w.map(t=>`<div>${face(t.fig)}<b style="color:${t.c}">${esc(t.name)}</b>${lid(t)}</div>`).join("");faces($("bw"));hud();geluid.winst();await wait(2500)}
     card();G.bonus=true;bewaar();
   }
   // iedereen klimt naar de top; daar gaan de vuurpijlen de lucht in
   O.eind=1;for(const i in G.los)O.zetLos(+i,0);G.los={};if(O.podium)O.podium.visible=false;const tp=N[G.len].p,z=Math.min(2.1,11/G.teams.length);G.teams.forEach((t,i)=>{t.at=G.len;t.weg=0;t.pn=(t.pn||0)+1;t.p=vec(tp.x+(i-(G.teams.length-1)/2)*z,tp.y+.2,tp.z+(i%2)*.9);t.ry=0;t.doe=null});O.vast=[vec(tp.x,tp.y+5.2,tp.z+21),vec(tp.x,tp.y+4.4,tp.z)];
   geluid.bel();say("Middernacht!","Elk team steekt zijn vuurpijlen af.");kijk("Middernacht!","Kijk naar de tv.");await wait(2900);muziek("eind");
   const r=[...G.teams].sort((a,b)=>a.vp-b.vp||a.ol-b.ol);
-  for(const t of r){say(t.name,t.vp?`${t.vp} ${t.vp===1?"vuurpijl":"vuurpijlen"}`:"Geen vuurpijl, wel een sterretje");roep(t,"blij");t.doe="juich";for(let i=0;i<Math.max(1,t.vp);i++){geluid.fuut();fire(t.c,t.vp>0);await wait(t.vp>6?380:750)}await wait(900);t.doe=null}
+  for(const t of r){say(t.name,(wieIn(t)?wieIn(t)+": ":"")+(t.vp?`${t.vp} ${t.vp===1?"vuurpijl":"vuurpijlen"}`:"geen vuurpijl, wel een sterretje"));roep(t,"blij");t.doe="juich";for(let i=0;i<Math.max(1,t.vp);i++){geluid.fuut();fire(t.c,t.vp>0);await wait(t.vp>6?380:750)}await wait(900);t.doe=null}
   say();r.reverse();const w=r.filter(t=>t.vp===r[0].vp&&t.ol===r[0].ol);w.forEach(t=>t.doe="juich");r.filter(t=>!w.includes(t)).forEach(t=>t.doe="rust");
   // de reuzenvuurpijl naast de klokkentoren
   geluid.fuut();const y0=O.pijl.position.y;await tween(1500,p=>{O.pijl.position.y=y0+p*p*46;O.schok=.25*(1-p);for(let i=0;i<4;i++)O.vonk.een(O.pijl.position.x+(R()-.5),O.pijl.position.y,O.pijl.position.z,(R()-.5)*3,-6,(R()-.5)*3,pick(["#ffcf3f","#ff8a1f","#fff"]),.9,3)});O.pijl.visible=false;for(let i=0;i<14;i++){fire(w[i%w.length].c,true,i<3?2:1);await wait(230)}await wait(1000);geluid.winst();
@@ -822,15 +845,17 @@ function tel(){
     const kop=t?`<div class="me">${face(t.fig,84)}<span>${esc(t.name)}</span><span class="r"><span>${OB} ${sc[0]}</span><span>${VP} ${sc[1]}</span></span></div>`:"",tas=(sc[2]||[]).length?`<div class="tasje">${sc[2].map(i=>`<span>${ic(i,90)}${SPUL[i].n}</span>`).join("")}</div>`:"";
     if(!t)el.innerHTML=`<div class="grow"><h2>Het spelbord</h2><p class="mute">Je krijgt zo een team. Kijk naar de tv.</p></div>`;
     else if(aan&&p.kind==="getal"){const m=p.max[t.id]||0;el.innerHTML=kop+`<h2>${esc(p.q)}</h2><p>${esc(p.sub)}</p><p class="regel" id="gv">0</p><input type="range" id="gi" min="0" max="${m}" value="0" aria-label="${esc(p.q)}"><button class="pri mid">Bieden</button>`;$("gi").oninput=e=>$("gv").textContent=e.target.value;el.querySelector("button").onclick=()=>stuur(t,+$("gi").value,p.id)}
-    else if(aan){const g=p.kind==="gooi";el.innerHTML=kop+(g?`<div class="grow">${face(t.fig)}<h2>${t.members.length===1&&p.q.startsWith("Jullie")?"Jij bent aan de beurt":esc(p.q)}</h2><p class="mute">${esc(p.sub)}</p></div>`:`<h2>${esc(p.q)}</h2>${p.sub?`<p>${esc(p.sub)}</p>`:""}`)+p.opts.map((o,i)=>`<button data-v="${i}" class="${g&&!i?"pri mid":""}">${p.ic?.[i]?ic(p.ic[i],90):""}<span>${esc(o)}</span></button>`).join("");
+    else if(aan){const g=p.kind==="gooi";el.innerHTML=kop+(g?`<div class="grow">${face(t.fig)}<h2>${t.members.length===1&&p.q.startsWith("Jullie")?"Jij bent aan de beurt":esc(p.q)}</h2><p class="mute">${esc(p.sub)}</p></div>`:`<h2>${esc(p.q)}</h2>${p.sub?`<p>${esc(p.sub)}</p>`:""}`)+p.opts.map((o,i)=>`<button data-v="${i}" class="${g&&!i?"pri mid":""}">${p.ic?.[i]?ic(p.ic[i],90):""}<span>${esc(o)}${wieBij(o,t)}</span></button>`).join("");
       el.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>stuur(t,+b.dataset.v,p.id))}
     else{const [a,b]=kijkt?["Jij staat aan de kant",`Zo zijn de teams even groot bij ${META[p.mg].n}. Moedig je team aan, de volgende keer rust iemand anders.`]:worp&&p?.kind!=="los"?[worp,"Jullie lopen zo. Kijk naar de tv."]:klaar.has(p?.id)?["Verstuurd","Kijk naar de tv."]:p?.kind==="kijk"?[p.txt,p.sub]:p?.kind==="los"?["Tijd voor een minigame","De quizmaster kiest het spel."]:p?.kind==="klaar"?["Einde van deze beurt","De quizmaster gaat zo verder."]:p?.kind==="mini"?["Er is een duel bezig","Kijk naar de tv."]:wie?[`${ww(wie,"is","zijn")} aan de beurt`,"Kijk naar de tv."]:["Kijk naar de tv",""];
-      el.innerHTML=kop+`<div class="grow">${face((wie||t).fig)}<h2>${esc(a)}</h2><p class="mute">${esc(b)}</p></div>${tas}<div class="kreten"><button data-k="juich">Juichen</button><button data-k="boe">Boe!</button><button data-k="bal">Sneeuwbal</button></div>`;
+      el.innerHTML=kop+`<div class="grow">${face((wie||t).fig)}<h2>${esc(a)}</h2>${wieBij(a,t)}<p class="mute">${esc(b)}</p></div>${tas}<div class="kreten"><button data-k="juich">Juichen</button><button data-k="boe">Boe!</button><button data-k="bal">Sneeuwbal</button></div>`;
       el.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{navigator.vibrate?.(15);el.querySelectorAll("[data-k]").forEach(x=>{x.disabled=true;setTimeout(()=>x.disabled=false,1800)});B("roep/"+ik()).set({n:Date.now(),w:b.dataset.k}).catch(()=>{})})}
     faces(el);
   }
   veranderd.add(teken);volgBord();
 }
+// op de telefoon: staat er een ander team in de tekst, dan komen de spelers van dat team eronder
+const wieBij=(x,ik)=>(st?.teams||[]).filter(t=>t.id!==ik?.id&&x.includes(t.name)).map(lid).join("");
 // een vraag die nog van de vorige ronde is, telt niet meer
 let eigenDoc=null; // de vragen aan één team tegelijk
 function volgBord(){B("game/eigen").onSnapshot(s=>{eigenDoc=s.exists?s.data():null;sein()});let ruw=null;const kies=()=>{prompt=ruw&&ruw.r===S.r?ruw:null;sein()};db.doc("quiz/state").onSnapshot(s=>{S=s.exists?s.data():{};kies()});db.doc("quiz/setup").onSnapshot(s=>{setup=s.exists?s.data():{};sein()});B("game/state").onSnapshot(s=>{st=s.exists?s.data():null;sein()});B("game/prompt").onSnapshot(s=>{ruw=s.exists?s.data():null;kies()})}

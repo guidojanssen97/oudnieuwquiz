@@ -46,6 +46,7 @@
 .fx-santa i{display:block;aspect-ratio:1600/500;background-size:100% 400%;background-repeat:no-repeat;animation:fxRun .44s steps(4) infinite,fxSway 2.2s ease-in-out infinite alternate;filter:drop-shadow(0 10px 16px rgba(0,0,0,.4))}
 @keyframes fxRun{from{background-position:0 0}to{background-position:0 133.333%}}
 @keyframes fxSway{from{transform:translateY(3px) rotate(-.6deg)}to{transform:translateY(-3px) rotate(.6deg)}}
+.fx-leden{display:block;font:600 .8em/1.2 Archivo,system-ui,sans-serif;opacity:.8;white-space:normal;letter-spacing:0;text-transform:none}
 .fx-hide{display:none!important}
 @media(prefers-reduced-motion:reduce){.fx-garland .b,.fx-hang,.fx-town .w{animation:none}}
 `;
@@ -307,4 +308,27 @@
   }
   W.FEEST = { mode, vuurwerk, feest, scene, launch, kerstman };
   if (D.body) start(); else D.addEventListener("DOMContentLoaded", start);
+
+  // ---------- spelers bij de teamnaam ----------
+  // Staat er in een ronde alleen de naam van een vast team (zie quiz/vast), dan komen de spelers eronder.
+  // Zo hoeft geen enkele ronde daar zelf iets voor te doen. Het spelbord regelt dit zelf, in bord.js.
+  if (inRound && W.QDB && !/bord\.html$/.test(path)){
+    const db = W.QDB.db(""); let vast = [], spelers = {}, uit = false, wie = new Map();
+    const NIET = "script,style,option,button,textarea,svg,header,h1,#phTeam,#phT,.chute,.fx-leden";
+    const erbij = n => {
+      const e = n.parentElement, l = e && wie.get(n.nodeValue.trim()); if (!l || e.closest(NIET)) return;
+      const oud = e.querySelector(":scope > .fx-leden"); if (oud){ if (oud.textContent !== l) oud.textContent = l; return; }
+      n.after(Object.assign(el("small", "fx-leden"), { textContent:l }));
+    };
+    const zoek = r => { if (!wie.size) return; if (r.nodeType === 3) return erbij(r); if (r.nodeType !== 1) return;
+      const w = D.createTreeWalker(r, 4), l = []; while (w.nextNode()) l.push(w.currentNode); l.forEach(erbij); };
+    const nieuw = () => {
+      wie = new Map(uit ? [] : vast.map(t => [t.name, t.members.map(m => spelers[m]?.name).filter(Boolean)]).filter(([n, l]) => l.length && !(l.length === 1 && l[0] === n)).map(([n, l]) => [n, l.join(", ")]));
+      if (D.body) zoek(D.body);
+    };
+    db.doc("quiz/vast").onSnapshot(s => { vast = s.exists ? s.data().list || [] : []; nieuw(); });
+    db.doc("quiz/setup").onSnapshot(s => { uit = s.exists && s.data().bord === false; nieuw(); });
+    db.collection("players").onSnapshot(s => { spelers = Object.fromEntries(s.docs.map(d => [d.id, d.data()])); nieuw(); });
+    new MutationObserver(l => l.forEach(m => m.type === "characterData" ? zoek(m.target) : m.addedNodes.forEach(zoek))).observe(D.documentElement, { childList:true, characterData:true, subtree:true });
+  }
 })();

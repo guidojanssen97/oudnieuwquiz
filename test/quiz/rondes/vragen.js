@@ -32,6 +32,10 @@ const waarde = step => 10 - 2 * (step | 0);
 const chips = l => l.map(t => `<span class="chip"><i class="dot" style="background:${t.color}"></i>${esc(t.name)}${t.x ? " " + t.x : ""}</span>`).join("");
 const optie = (i, html, { cls = "", n = "", who = "" } = {}) => `<div class="opt ${cls}"><span class="l">${LET[i]}</span><span>${html}</span><span class="n">${n}</span><div class="who">${who}</div></div>`;
 
+const foto = q => `<div class="media"><img src="media/${q.beeld}" alt=""></div>`;
+const muziek = q => q?.geluid || q?.clip || q?.fragment; // geluid: bestand in media/, clip: YouTube, fragment: eigen bestand op de computer van de tv
+const plaat = () => `<div class="plaat"><div class="lp"></div><div class="eq">${[.1,.5,.25,.7,.35,.6,.15,.45,.3].map(d => `<i style="animation-delay:-${d}s;animation-duration:${.5 + d / 2}s"></i>`).join("")}</div></div>`;
+
 // Per soort: leeg() begin van het antwoord, tel() telefoonscherm, klaar() mag het verstuurd worden,
 // score() punten, zeg() antwoord in woorden, tv() en open() het beeld, goed() het antwoord voor de regie.
 const T = {
@@ -73,8 +77,8 @@ const T = {
     oordeel: (q, a, ov) => ov ?? lijkt(a.x, q.ok),
     zeg: (q, a) => `“${a.x}”`,
     goed: q => q.antwoord,
-    tv: () => `<div class="welkom"><div class="big">?</div><p>Typ het antwoord op je telefoon.</p></div>`,
-    open: (q, ans, x) => `<div class="antw in">${esc(q.antwoord)}</div><div class="gz" style="font-size:.85em">${chips(ans.map(t => ({ ...t, x:`“${esc(t.a.x)}” ${(x.pts[t.id]?.p | 0) > 0 ? "✓" : "✗"}` })))}</div>`
+    tv: q => q.beeld ? foto(q) : muziek(q) ? plaat() : `<div class="welkom"><div class="big">?</div><p>Typ het antwoord op je telefoon.</p></div>`,
+    open: (q, ans, x) => { const h = `<div class="antw in">${esc(q.antwoord)}</div><div class="gz">${chips(ans.map(t => ({ ...t, x:`“${esc(t.a.x)}” ${(x.pts[t.id]?.p | 0) > 0 ? "✓" : "✗"}` })))}</div>`; return q.beeld ? `<div class="metbeeld">${foto(q)}<div>${h}</div></div>` : h; }
   },
   inzet: {
     leeg: q => ({ v:q.opties.map(() => 0) }),
@@ -149,8 +153,9 @@ const T = {
 };
 const type = T[R.type];
 
-let db = null, S = { qi:0, qn:0, phase:"idle", step:0 }, teams = {}, answers = {}, scores = { rounds:{} };
 const mode = location.hash === "#team" ? "team" : location.hash === "#quizmaster" ? "regie" : "tv";
+if (mode !== "regie") document.body.classList.add("d-" + R.id, mode === "tv" ? "tvm" : "tel");
+let db = null, S = { qi:0, qn:0, phase:"idle", step:0 }, teams = {}, answers = {}, scores = { rounds:{} };
 addEventListener("hashchange", () => location.reload());
 const root = document.createElement("div"); root.id = { team:"ph", regie:"rg", tv:"tv" }[mode]; document.body.prepend(root);
 const $ = id => document.getElementById(id);
@@ -173,7 +178,8 @@ async function write(fn){
 
 // ---------- tv ----------
 let tvKey = "";
-function initTV(){ root.innerHTML = `<div id="stage"><div id="kop"></div><h1 id="vraag"></h1><div id="body"></div><p id="bron" class="mute"></p></div><aside id="side"></aside>`; }
+function initTV(){ document.body.insertAdjacentHTML("afterbegin", window.DECOR?.(R.id) || "");
+  root.innerHTML = `<div id="stage"><div id="kop"></div><h1 id="vraag"></h1><div id="body"></div><p id="bron"></p></div><aside id="side"></aside>`; }
 function renderTV(){
   const q = Q[S.qi], live = S.phase !== "idle" && q, ans = cur(), res = uitslag(), tot = totaal(), rev = S.phase === "reveal" && res;
   // alleen opnieuw tekenen als er iets te zien verandert, anders springen de animaties
@@ -184,40 +190,89 @@ function renderTV(){
     if (!live){ $("kop").textContent = ""; $("bron").textContent = ""; $("body").innerHTML = `<div class="welkom"><div class="big">${esc(R.naam)}</div><p style="margin-top:.8em">${esc(R.intro)}</p></div>`; }
     else {
       $("kop").textContent = `${R.naam} · vraag ${vraagNr()}`;
-      $("vraag").textContent = vraagTekst(q);
+      $("vraag").textContent = vraagTekst(q); $("vraag").classList.toggle("lang", vraagTekst(q).length > 75);
       $("body").innerHTML = rev ? type.open(q, ans, { pts:res.pts }) : type.tv(q, S);
-      $("bron").textContent = rev ? (q.uitleg || "") : "";
-      pasIn();
+      $("bron").innerHTML = rev ? esc(q.uitleg || "") + (q.maker ? `<small>${esc(q.maker)}</small>` : "") : "";
+      pasIn(); for (const i of $("body").querySelectorAll("img")) i.onload = pasIn;
     }
   }
+  hoor();
   const rows = teamList().map(t => {
     const p = rev ? res.pts[t.id] : null;
     const st = rev ? (p ? `<span class="${p.p < 0 ? "min" : p.p > 0 ? "gain" : "st"}">${plus(p.p) || 0}</span>` : `<span class="st">geen</span>`)
       : live ? `<span class="st">${answers[t.id]?.qn === S.qn ? "✓ klaar" : "denkt na"}</span>` : "<span></span>";
     return { t, st, s:rev ? -(p?.p ?? -99) : 0 };
   }).sort((a,b) => a.s - b.s);
+  $("side").style.setProperty("--n", rows.length);
   $("side").innerHTML = `<h2>Punten</h2>` + (rows.map(({ t, st }) => `<div class="trow"><i class="dot" style="background:${t.color}"></i><span>${esc(t.name)}</span>${st}<b>${String(tot[t.id] || 0).replace("-", "−")}</b></div>`).join("") || `<p class="mute">Nog geen teams.</p>`);
 }
+
+// muziekvraag: de regie start en stopt, de tv speelt af
+let klank = null, klankKey = "";
+function hoor(){
+  const q = Q[S.qi], aan = S.phase !== "idle" && S.snd?.aan, f = aan && (q?.geluid || q?.fragment), k = f ? S.qn + "|" + S.snd.n : "";
+  clip(aan && S.phase !== "reveal" ? q?.clip : null);
+  if (k !== klankKey){
+    klankKey = k; stil();
+    if (q?.geluid && f) speel(new Audio("media/" + f));
+    else if (f) FRAG.haal(f.naam).then(b => {
+      if (klankKey !== k) return;
+      if (!b) return meld("Dit fragment staat nog niet op deze computer");
+      const beeld = b.type.startsWith("video/"), el = document.createElement(beeld ? "video" : "audio");
+      el.src = URL.createObjectURL(b); el.playsInline = true; el.dataset.los = "1";
+      if (f.vanaf) el.currentTime = f.vanaf;
+      if (f.duur) el.ontimeupdate = () => { if (el.currentTime > (f.vanaf || 0) + f.duur) el.pause(); };
+      if (beeld){ $("yt")?.remove(); $("body").insertAdjacentHTML("afterend", `<div id="yt"></div>`); $("yt").append(el); $("stage").classList.add("metclip"); }
+      speel(el);
+    }).catch(() => meld("Dit fragment kan niet worden gelezen"));
+  }
+  if (S.phase === "reveal" && klank?.tagName === "VIDEO") stil(); // het antwoord heeft de ruimte nodig
+  beweeg();
+}
+function stil(){
+  if (klank){ klank.pause(); if (klank.dataset.los) URL.revokeObjectURL(klank.src); if (klank.tagName === "VIDEO"){ $("yt")?.remove(); $("stage").classList.remove("metclip"); } }
+  klank = null; $("klik")?.remove();
+}
+function meld(t){ $("klik")?.remove(); root.insertAdjacentHTML("beforeend", `<p id="klik" class="klik">${t}</p>`); }
+function speel(a){
+  klank = a; a.onplaying = a.onended = a.onpause = beweeg;
+  const start = () => a.play().then(() => $("klik")?.remove(), () => {
+    if (klank !== a || $("klik")) return;
+    meld("Klik één keer op dit scherm voor het geluid"); addEventListener("pointerdown", () => { if (klank === a) start(); }, { once:true });
+  });
+  start();
+}
+
+// officiële videoclip in de YouTube-speler, onbedekt en op de plek van het antwoordvak
+let clipKey = "";
+function clip(c){
+  const k = c ? S.qn + "|" + S.snd.n : "";
+  if (k === clipKey) return;
+  clipKey = k; $("yt")?.remove(); $("stage").classList.toggle("metclip", !!c);
+  if (c) $("body").insertAdjacentHTML("afterend", `<div id="yt"><iframe src="https://www.youtube-nocookie.com/embed/${c.id}?autoplay=1&rel=0&playsinline=1&hl=nl&start=${c.vanaf | 0}" title="Videoclip" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`);
+}
+function beweeg(){ $("body").querySelector(".plaat")?.classList.toggle("speelt", !!klank && !klank.paused && !klank.ended); }
 
 // veel teams of lange antwoorden: letters kleiner tot alles op het scherm past
 function pasIn(){
   const b = $("body");
-  for (let k = 1; k > .4; k -= .05){ b.style.setProperty("--k", k); if (b.scrollHeight <= b.clientHeight + 1 && [...b.children].reduce((s,c) => s + c.offsetHeight, 0) + parseFloat(getComputedStyle(b).rowGap) * (b.children.length - 1) <= b.clientHeight + 1) break; }
+  for (let k = 1; k > .4; k -= .05){ b.style.setProperty("--k", k); if (b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1) break; }
 }
 addEventListener("resize", () => { if (mode === "tv") pasIn(); });
 document.fonts?.ready.then(() => { if (mode === "tv") pasIn(); });
 
 // ---------- regie ----------
-const naamVan = i => `${i + 1}. ${Q[i].naam || Q[i].antwoord || Q[i].v}`;
+const naamVan = i => `${i + 1}. ${Q[i].beeld ? "🖼 " : muziek(Q[i]) ? "🔊 " : ""}${Q[i].naam || Q[i].antwoord || Q[i].v}`;
 function initRegie(){
   root.innerHTML = `<h1>${esc(R.naam)}</h1>
     <div id="ctrl"><select id="pick" aria-label="Vraag kiezen">${Q.map((q,i) => `<option value="${i}">${esc(naamVan(i))}</option>`).join("")}</select>
-      <button id="bStart">Start vraag</button>${R.type === "gok" ? `<button id="bHint">Volgende hint</button>` : ""}<button id="bStop">Stop invoer</button><button id="bReveal">Onthul</button></div>
+      <button id="bStart">Start vraag</button>${R.type === "gok" ? `<button id="bHint">Volgende hint</button>` : ""}${Q.some(muziek) ? `<button id="bSnd">Speel muziek</button>` : ""}<button id="bStop">Stop invoer</button><button id="bReveal">Onthul</button></div>
     <p id="melding" style="color:var(--no)"></p>
     <div class="vak" id="info"></div><div class="vak"><h2>Antwoorden</h2><div id="lijst"></div></div>
     <button id="wis">Ronde wissen</button>`;
   $("pick").onchange = () => { $("pick").dataset.eigen = "1"; renderRegie(); };
-  $("bStart").onclick = async () => { const qi = +$("pick").value; delete $("pick").dataset.eigen; write(() => db.doc("game/state").set({ qi, qn:(S.qn | 0) + 1, phase:"open", step:0 })); };
+  $("bStart").onclick = async () => { const qi = +$("pick").value; delete $("pick").dataset.eigen; write(() => db.doc("game/state").set({ qi, qn:(S.qn | 0) + 1, phase:"open", step:0, snd:muziek(Q[qi]) ? { n:1, aan:true } : null })); };
+  if ($("bSnd")) $("bSnd").onclick = () => write(() => db.doc("game/state").update({ snd:{ n:(S.snd?.n | 0) + 1, aan:!S.snd?.aan } }));
   if ($("bHint")) $("bHint").onclick = () => write(() => db.doc("game/state").update({ step:Math.min(4, (S.step | 0) + 1) }));
   $("bStop").onclick = () => write(() => db.doc("game/state").update({ phase:"closed" }));
   $("bReveal").onclick = async () => {
@@ -247,6 +302,7 @@ function renderRegie(){
   $("bStart").textContent = laatste ? "Speel nog eens" : rev ? "Volgende vraag" : bezig && kies !== S.qi ? "Start gekozen vraag" : bezig ? "Begin opnieuw" : "Start vraag";
   $("bStart").className = bezig || laatste ? "" : "pri";
   $("bStop").disabled = S.phase !== "open"; $("bReveal").disabled = !bezig; $("bReveal").className = bezig ? "pri" : "";
+  if ($("bSnd")){ $("bSnd").classList.toggle("hide", !live || !muziek(Q[S.qi]) || rev && !!Q[S.qi].clip); $("bSnd").textContent = S.snd?.aan ? "Stop muziek" : "Speel muziek"; }
   if ($("bHint")) $("bHint").disabled = S.phase !== "open" || (S.step | 0) >= 4;
   const toon = $("pick").dataset.eigen || !live ? kies : S.qi, q = Q[toon];
   $("info").innerHTML = `<h2>${toon === S.qi && live ? (rev ? "Onthuld" : S.phase === "closed" ? "Invoer gesloten" : "Nu bezig") : "Klaar om te starten"}: vraag ${toon + 1}</h2><p>${esc(vraagTekst(q))}</p><p class="goed" style="margin:6px 0">${esc(type.goed(q))}</p>${q.uitleg ? `<p class="mute">${esc(q.uitleg)}</p>` : ""}${q.tip ? `<p class="mute">${esc(q.tip)}</p>` : ""}`;
@@ -296,7 +352,7 @@ function renderTel(){
     if (vast) return wacht("Je gok staat vast", `<p>${esc(type.zeg(q, mijn))}</p><p class="mute">Nu maar hopen.</p>`);
     a = type.leeg(q); gestuurd = !!mijn;
     if (mijn){ a = JSON.parse(JSON.stringify(mijn)); if (type.stuur) for (const k in a) if (typeof a[k] === "number") a[k] = String(a[k]).replace(".", ","); }
-    root.innerHTML = `${kop}<p class="q">${esc(vraagTekst(q))}</p><div id="invoer"></div><button class="pri" id="stuur"></button><p id="melding" class="mute" style="text-align:center"></p>`;
+    root.innerHTML = `${kop}<p class="q">${esc(vraagTekst(q))}</p>${q.beeld ? `<img class="foto" src="media/${q.beeld}" alt="">` : ""}<div id="invoer"></div><button class="pri" id="stuur"></button><p id="melding" class="mute" style="text-align:center"></p>`;
     $("invoer").innerHTML = type.tel(q, a, S); knop();
     $("stuur").onclick = stuur;
   } else if (S.phase === "reveal" && res){
