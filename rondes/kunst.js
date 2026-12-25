@@ -6,7 +6,7 @@ const glad=(a,b,t)=>{t=clamp((t-a)/(b-a),0,1);return t*t*(3-2*t)},tussen=(a,b,t)
 // een lijn door punten [tijd, waarde], met een zachte overgang per stuk
 const lijn=(t,...p)=>{if(t<=p[0][0])return p[0][1];for(let i=1;i<p.length;i++)if(t<p[i][0])return mix(p[i-1][1],p[i][1],glad(p[i-1][0],p[i][0],t));return p.at(-1)[1]};
 // een sprong: van tijd a tot b, h hoog; en het natrillen na een landing
-const boog=(a,b,h,t)=>{const p=tussen(a,b,t);return 4*h*p*(1-p)},veer=(a,t,k=.28)=>t<a?0:-k*Math.exp(-(t-a)*7)*cos((t-a)*17);
+const boog=(a,b,h,t)=>{const p=tussen(a,b,t);return 4*h*p*(1-p)},veer=(a,t,k=.28)=>t<a?0:-k*glad(0,.07,t-a)*Math.exp(-(t-a)*7)*cos((t-a)*17);
 
 // ---------- losse delen: hoofd of takken bewegen apart van de romp ----------
 const NEK={pip:1.36,sne:1.36,kur:1.16,ren:1.32};
@@ -60,14 +60,13 @@ const KUNSTJES={
    const op=glad(.2,.9,h);P.h=h+fl*Math.abs(w)*.05;P.lz=-mix(mix(.3,.85,glad(0,.6,a)),1.6,op)-w*mix(.3,.75,op)*fl;P.rz=-P.lz;
    P.bx=sin(a*19)*.8*op*fl;P.by=-P.bx;P.kz=sin(a*4.3)*.13*op*fl;P.kx=mix(0,.16,op)*fl-.12*glad(0,.4,a)*(1-glad(.9,1.2,a));
    P.kop.rx=lijn(a,[0,0],[.45,-.38],[1.2,-.3],[2.7,-.22],[3,.1],[3.15,.32],[3.5,0]);P.sy=1+lijn(a,[.8,0],[1.05,-.16],[1.25,.1],[1.6,0])+(a>3.56?veer(3.56,a,.34):0);
-   if(a>2.95&&a<3.2){P.lz=-1.55;P.rz=1.55;P.bx=P.by=-.35}
-   if(a>3.2&&a<3.56){P.lz=-2.7;P.rz=2.7;P.bx=-.6;P.by=.4}
+   if(a>2.8){const w=glad(2.8,3,a),z=lijn(a,[2.9,1.6],[3.15,1.55],[3.38,2.75],[3.56,2.6],[3.74,.6],[3.95,.22]);P.lz=mix(P.lz,-z,w);P.rz=-P.lz;P.bx=mix(P.bx,lijn(a,[3.1,-.35],[3.35,-.6],[3.56,-.3],[3.7,0]),w);P.by=mix(P.by,lijn(a,[3.1,-.35],[3.35,.4],[3.56,-.3],[3.7,0]),w)}
    // geschrokken, even schudden en dan de schouders ophalen
-   if(a>3.56){const s=glad(3.65,3.8,a)*(1-glad(4.05,4.2,a));P.kop.ry=sin(a*24)*.3*s;P.kz=sin(a*24+1)*.05*s;const o=glad(4.1,4.3,a)*(1-glad(4.65,4.9,a));P.lz=-.22-.72*o;P.rz=.22+.72*o;P.lx=P.rx=-.55*o;P.kop.rz=.2*o;P.h=.03*o}
+   if(a>3.56){const s=glad(3.65,3.8,a)*(1-glad(4.05,4.2,a));P.kop.ry=sin(a*24)*.3*s;P.kz=sin(a*24+1)*.05*s;const o=glad(4.1,4.3,a)*(1-glad(4.65,4.9,a));P.lz-=.72*o;P.rz+=.72*o;P.lx=P.rx=-.55*o;P.kop.rz=.2*o;P.h=.03*o}
    if(fl>.5)keer(k,dt,h>.6?16:26,()=>{const p=wereld(f,(R()-.5)*1.6,.1,(R()-.5)*.8);env.wolk.een(p.x,p.y,p.z,(R()-.5)*3,h>.6?-1:.8,(R()-.5)*3,"#ffffff",.5,4)});
    een(k,.55,a,()=>env.geluid.fladder());een(k,3.02,a,()=>env.geluid.oei());een(k,3.56,a,()=>{ringSneeuw(f,env,26,3.6);env.geluid.plof()})}},
  // sneeuwpop: gooit zijn eigen hoofd op en vangt het verkeerd om
- sne:{roep:"Let op, los!",d:5.2,f(P,a,k,f,env){
+ sne:{roep:"Hoofd omhoog!",d:5.2,f(P,a,k,f,env){
    const lucht=a>.85&&a<2.05,vang=glad(0,.4,a)*(1-glad(2.45,2.7,a)),u=lijn(a,[0,0],[.4,2.62],[.66,2.5],[.84,3.0],[1.25,2.75],[1.8,2.75],[2.05,2.62],[2.45,2.55]);
    P.lz=-mix(.22,Math.max(u,.22),vang);P.rz=-P.lz;P.sy=1+lijn(a,[.4,0],[.68,-.15],[.85,.08],[1.1,0])+(a>2.05?veer(2.05,a,.2):0);
    if(lucht){const p=(a-.85)/1.2,s=sin(a*21);P.bx=s*.5;P.by=-s*.5;P.x=sin(p*TAU)*.13;P.kz=-sin(p*TAU)*.08;P.kop.y=4*2.15*p*(1-p)+.1*sin(p*PI);P.kop.rx=-TAU*glad(.04,.94,p);P.kop.ry=PI*glad(0,1,p);P.kop.x=-P.x*.8*(p<.9?1:(1-p)*10)}
@@ -79,8 +78,8 @@ const KUNSTJES={
  // kurk: schudden, en dan met een plop de lucht in op een straal schuim
  kur:{roep:"Pas op, onder druk!",d:4.1,f(P,a,k,f,env,dt){
    const s=glad(.1,1.25,a)*(a<1.35?1:0),A=1.35,B=2.65,p=tussen(A,B,a);P.kz=sin(a*47)*.055*s;P.zw=sin(a*39)*.12*s;P.sy=1-.2*s;P.lz=-mix(.22,.06,s);P.rz=-P.lz;P.lx=P.rx=-.35*s;P.kop.y=.025*s*Math.abs(sin(a*30));
-   if(a>=A&&a<B){P.h=boog(A,B,4.1,a);P.ky=TAU*2*glad(0,.94,p);P.kz=sin(p*PI)*.22*cos(p*TAU*2);P.kx=sin(p*PI)*.22*sin(p*TAU*2);P.sy=1+.24*(1-glad(0,.45,p))+.08*glad(.75,1,p);P.lz=-lijn(p,[0,.1],[.25,.5],[.55,2.4],[1,2.7]);P.rz=-P.lz;P.bx=sin(a*13)*.35*sin(p*PI);P.by=-P.bx;P.kop.y=.16*(1-glad(0,.3,p))}
-   if(a>=B){P.sy=1+veer(B,a,.36);P.h=boog(B+.12,B+.5,.38,a);P.ky=0;const b=glad(B,B+.12,a)*(1-glad(3.75,4.05,a));P.lz=-mix(.22,lijn(a,[B,2.7],[3,.75],[3.3,2.5]),b);P.rz=-P.lz}
+   if(a>=A&&a<B){P.h=boog(A,B,4.1,a);P.ky=TAU*2*glad(0,.94,p);P.lx=P.rx=-.35*(1-glad(0,.2,p));P.zw=0;P.kz=sin(p*PI)*.22*cos(p*TAU*2);P.kx=sin(p*PI)*.22*sin(p*TAU*2);P.sy=1-.2*(1-glad(0,.05,p))+.24*glad(0,.05,p)*(1-glad(.05,.45,p))+.08*glad(.75,1,p);P.lz=-lijn(p,[0,.06],[.25,.5],[.55,2.4],[1,2.7]);P.rz=-P.lz;P.bx=sin(a*13)*.35*sin(p*PI);P.by=-P.bx;P.kop.y=.16*(1-glad(0,.3,p))}
+   if(a>=B){P.sy=1+.08*(1-glad(B,B+.05,a))+veer(B,a,.36);P.h=boog(B+.12,B+.5,.38,a);P.ky=0;const b=1-glad(3.75,4.05,a);P.lz=-mix(.22,lijn(a,[B,2.7],[3,.75],[3.3,2.5]),b);P.rz=-P.lz}
    if(s>.35)keer(k,dt,34*s,()=>{const h=R()*TAU,p=wereld(f,sin(h)*.5,.3+R()*.3,cos(h)*.5);env.wolk.een(p.x,p.y,p.z,sin(h)*.7,.8+R(),cos(h)*.7,R()<.4?"#fff0c2":"#ffffff",.5,3)});
    if(a>=A&&a<A+.62)keer(k,dt,420,()=>{const h=R()*TAU,q=R()**.5,p=wereld(f,sin(h)*.18,.25,cos(h)*.18);env.wolk.een(p.x,p.y,p.z,sin(h)*q*2.2,(8.5+R()*4)*(1-(a-A)),cos(h)*q*2.2,R()<.35?"#ffe9a8":"#ffffff",.7+R()*.5,11)});
    if(a>=A&&a<B-.25)keer(k.t??={},dt,42,()=>{const p=wereld(f.delen.alles,(R()-.5)*.6,.3,(R()-.5)*.6);env.wolk.een(p.x,p.y,p.z,(R()-.5),-1,(R()-.5),"#fff4d0",.45,3)});
@@ -97,9 +96,9 @@ const KUNSTJES={
    const A=1.75,B=3.05,p=tussen(A,B,a),pols=a<1.5?.55+.45*sin(a*TAU*2-PI/2):1,g=glad(.1,.4,a)*(1-glad(4.2,4.6,a))*(a>B+.3?.6+.4*sin(a*TAU*2):pols);k.n.material.opacity=g*.95;k.g.scale.setScalar(.01+g*1.35);k.g.material.opacity=.62*g;k.w.scale.setScalar(.01+g*.34);
    P.kop.rz=sin(a*17)*.09*glad(.2,.5,a)*(1-glad(1.2,1.45,a));const s=glad(.3,.6,a)*(1-glad(1.3,1.5,a));P.by=-Math.max(0,sin(a*13))*.75*s;P.kx=.1*s;P.lx=P.rx=-.5*s;
    P.sy=1+lijn(a,[1.45,0],[1.7,-.2],[1.8,.12],[2.1,0])+(a>B?veer(B,a,.3):0);if(a>1.4&&a<A){const q=glad(1.4,1.7,a);P.lx=P.rx=.9*q;P.kx=.22*q}
-   if(a>=A&&a<B){P.h=boog(A,B,3.7,a);P.salto=-TAU*glad(.2,.8,p);const q=sin(PI*tussen(.12,.88,p));P.bx=P.by=-1.15*q;P.lx=P.rx=-1.35*q;P.lz=-mix(2.5,.15,q);P.rz=-P.lz;P.kop.rx=.18*q;
+   if(a>=A&&a<B){P.h=boog(A,B,3.7,a);P.salto=-TAU*glad(.2,.8,p);const q=sin(PI*tussen(.12,.88,p));P.bx=P.by=-1.15*q;P.lx=P.rx=.9*(1-glad(0,.1,p))-1.35*q;P.kx=.22*(1-glad(0,.12,p));P.lz=-lijn(p,[0,.22],[.14,2.5],[.36,.15],[.66,.15],[.9,2.5]);P.rz=-P.lz;P.kop.rx=.18*q;
      keer(k,dt,95,()=>{const v=wereld(f.delen.alles,(R()-.5)*.7,R()*.6,(R()-.5)*.5);(R()<.6?env.fijn:env.vonk).een(v.x,v.y,v.z,(R()-.5)*1.2,-.4,(R()-.5)*1.2,["#ffcf3f","#ffffff","#ff9a5a"][R()*3|0],.95,1.4)})}
-   if(a>=B){const q=glad(B+.2,B+.45,a)*(1-glad(4.3,4.65,a));P.lz=-mix(.22,2.5,q)-sin(a*9)*.1*q;P.rz=-P.lz;P.kop.rx=-.16*q;P.kx=-.07*q}
+   if(a>=B){const q=1-glad(4.3,4.65,a);P.lz=-mix(.22,lijn(a,[B,2.5],[B+.18,.6],[B+.5,2.5]),q)-sin(a*9)*.1*q*glad(B+.3,B+.6,a);P.rz=-P.lz;P.kop.rx=-.16*q;P.kx=-.07*q}
    een(k,.12,a,()=>env.geluid.neus());een(k,A,a,()=>{env.geluid.fuutje();ringSneeuw(f,env,16,2.6)});een(k,B,a,()=>{ringSneeuw(f,env,24,3.4);env.geluid.plof()})}},
  // kerstbal: verandert in een discobal, met lichtvlekken over de sneeuw
  bal:{roep:"Disco!",d:6.4,op(f,k,env){k.s=new T.Mesh(spiegels(),MAT.goud);k.s.position.y=1.18;k.s.castShadow=true;k.s.scale.setScalar(.9);k.v=vlekken(env,f.parent.position);k.g=gloei("#e7c8ff",.01);k.g.position.set(0,1.25,-.2);f.delen.alles.add(k.s,k.g);f.add(k.v)},af(f,k){k.s.removeFromParent();for(const o of [k.v,k.g]){o.removeFromParent();o.material.dispose()}k.v.dispose()},f(P,a,k,f,env,dt){
@@ -119,16 +118,16 @@ const DANS={
  kur(P,b){const s=sin(b*PI),d=.5-.5*cos(b*PI/4);P.zw=.62*s;P.kop.ry=-.72*s;P.sy=1-.16*d+.03*cos(b*TAU);P.kz=.07*s;P.lx=-.75+.7*s;P.rx=-.75-.7*s;P.lz=-.3;P.rz=.3;P.bx=.25*s;P.by=-.25*s},
  den(P,b,f){const s=sin(b*PI);f.los.lagen?.forEach((m,i)=>{const q=sin(b*PI-i*.85);P.lagen[i].x=.075*i*q+.03*q;P.lagen[i].rz=-.07*q;P.lagen[i].ry=.3*sin(b*PI/2-i*.7);P.lagen[i].y=.03*Math.max(0,sin(b*TAU-i*.8))});P.h=.09*Math.abs(cos(b*PI));P.lz=-.5-.3*s;P.rz=.5-.3*s;P.lx=P.rx=-.35;P.bx=.25*s;P.by=-.25*s;P.zw=.3*sin(b*PI/4)},
  ren(P,b){const i=Math.floor(b),t=b-i,q=sin(PI*tussen(0,.8,t));P.h=.2*sin(PI*tussen(0,.7,t));if(i%2)P.by=-1.45*q;else P.bx=-1.45*q;P.kx=-.1*q;P.lz=-.75;P.rz=.75;P.lx=P.rx=.45;P.kop.rx=.14*cos(b*TAU);P.kop.rz=.1*klap(b);P.kz=(i%2?.05:-.05)*q;P.sy=1-.05*(1-q)},
- bal(P,b){const k=klap(b),u=(k+1)/2,h=Math.floor(b/4)%2,op=mix(.35,2.55,u);P.kz=-.11*k*(h?-1:1);P.x=.09*k*(h?-1:1);P.sy=1+.06*cos(b*TAU);P.h=.05*Math.abs(sin(b*PI));if(h){P.lz=-op;P.lx=-.7*(1-u);P.rz=.55;P.rx=.3}else{P.rz=op;P.rx=-.7*(1-u);P.lz=-.55;P.lx=.3}P.bx=-.2*u;P.zw=.22*k*(h?1:-1)}
+ bal(P,b){const k=klap(b),u=(k+1)/2,q=b/4,n=Math.floor(q),w=glad(.86,1,q-n),h=n%2?1-w:w,op=mix(.35,2.55,u),r=1-2*h;P.kz=-.11*k*r;P.x=.09*k*r;P.sy=1+.06*cos(b*TAU);P.h=.05*Math.abs(sin(b*PI));P.rz=mix(op,.55,h);P.rx=mix(-.7*(1-u),.3,h);P.lz=-mix(.55,op,h);P.lx=mix(.3,-.7*(1-u),h);P.bx=-.2*u;P.zw=-.22*k*r}
 };
 const TEL=2.05; // tellen per seconde
-const DUUR=6.4,ster={roep:"Kijk, een sterretje!",d:8.2,op(f,k){k.s=sterretje();const l=.42;k.s.position.set(0,-l-.12,.06);k.s.rotation.x=PI;k.s.scale.setScalar(.01);f.delen.aR.add(k.s)},af(f,k){k.s.removeFromParent();for(const o of [k.s.kool,k.s.gl,k.s.wit])o.material.dispose()},
+const DUUR=6.4,ster={roep:"Sterretje!",d:8.2,op(f,k){k.s=sterretje();const l=.42;k.s.position.set(0,-l-.12,.06);k.s.rotation.x=PI;k.s.scale.setScalar(.01);f.delen.aR.add(k.s)},af(f,k){k.s.removeFromParent();for(const o of [k.s.kool,k.s.gl,k.s.wit])o.material.dispose()},
  f(P,a,k,f,env,dt){
    const A=.95,B=7.1,aan=a>A&&a<B?1:0,brand=tussen(A,B,a),s=k.s,v0=k.nauw.v,z=glad(.05+.4*v0,.35+.35*v0,a)*(1-glad(7.75-.6*v0,8.05-.65*v0,a));s.scale.setScalar(Math.max(.01,z));
    const top=mix(.86,.08,brand);s.staaf.scale.set(1,top,1);s.staaf.position.y=.06;const y=.06+top;
    const zw=glad(1.5,2,a)*(1-glad(6.6,7.1,a)),w=a*3.6;
    // eerst voorzichtig aansteken, dan rondjes en achten schrijven
-   P.rx=lijn(a,[0,0],[.5,-1.25],[1.2,-1.35],[1.7,-2.15],[7,-2.1],[7.7,-.3],[8.1,0])+zw*.42*sin(w);P.rz=lijn(a,[0,.22],[.5,.1],[1.2,.1],[1.7,.3],[7,.3],[7.8,.22])+zw*.42*sin(a>4.2?w*.5:w+PI/2)*.9;
+   P.rx=lijn(a,[0,0],[.5,-1.25],[1.2,-1.35],[1.7,-2.15],[7,-2.1],[7.7,-.3],[8.1,0])+zw*.42*sin(w);P.rz=lijn(a,[0,.22],[.5,.1],[1.2,.1],[1.7,.3],[7,.3],[7.8,.22])+zw*.38*mix(sin(w+PI/2),sin(w*.5),glad(3.9,4.7,a));
    const nr=k.nauw.r,nv=k.nauw.v;P.rz=mix(P.rz,P.rz*.5-.12,nr);P.rx=mix(P.rx,Math.min(P.rx,-2.95*glad(.05,.5,a)*(1-glad(7.2,8,a))+P.rx*.02),nv);
    P.lz=-lijn(a,[0,.22],[1.6,.22],[1.9,.75],[6.8,.75],[7.4,.22]);P.kz=zw*.07*sin(w*.5);P.kop.rx=lijn(a,[.3,0],[.7,.16],[1.2,.12],[1.6,-.14],[6.8,-.14],[7.3,.12],[7.9,0]);P.kop.ry=zw*.14*sin(w)+.2*glad(.3,.6,a)*(1-glad(7,7.6,a));P.h=zw*.06*Math.abs(sin(w));
    const fl=.8+R()*.4;s.kool.visible=s.gl.visible=s.wit.visible=!!aan;s.kool.position.set(0,y,0);s.gl.position.set(0,y,0);s.wit.position.set(0,y,0);s.kool.scale.setScalar(.07*fl);s.gl.scale.setScalar(1.25*fl);s.gl.material.opacity=.5;s.wit.scale.setScalar(.5*fl);
@@ -143,11 +142,11 @@ const leeg=()=>({lx:0,rx:0,lz:-.22,rz:.22,bx:0,by:0,kx:0,kz:0,ky:0,zw:0,salto:0,
 const keuze=(wat,f)=>wat==="ster"?ster:wat==="dans"?{d:DUUR,roep:"Dansen!",f(P,a,k,f,env){DANS[f.fig](P,env.t*TEL,f)}}:KUNSTJES[f.fig];
 function begin(f,wat,env,{d}={}){stop(f);const s=keuze(wat,f);if(!s)return false;const k=f.kunst={wat,def:s,a:0,d:d||s.d};k.los=splits(f);s.op?.(f,k,env);return s}
 // ophouden kan altijd, ook halverwege: de spullen verdwijnen en alles veert zacht terug
-function stop(f){const k=f.kunst;if(!k)return;f.kunst=null;f.hoog=0;k.def.af?.(f,k);const r=f.delen.alles.rotation;r.x-=Math.round(r.x/TAU)*TAU;r.y-=Math.round(r.y/TAU)*TAU;f.na_=.5}
+function stop(f){const k=f.kunst;if(!k)return;f.kunst=null;f.hoog=0;k.def.af?.(f,k);const r=f.delen.alles.rotation;r.x-=Math.round(r.x/TAU)*TAU;r.y-=Math.round(r.y/TAU)*TAU;f.na_=.5;f.van={p:f.delen.alles.position.clone(),r:[r.x,r.y,r.z]}}
 const zetDeel=(m,q)=>{m.position.set(q.x,m.rust+q.y,0);m.rotation.set(q.rx||0,q.ry,q.rz)};
 function beeld(f,dt,env){
   const k=f.kunst,{alles,aL,aR,bL,bR}=f.delen;
-  if(!k){if(!f.na_)return;f.na_=Math.max(0,f.na_-dt);const q=zacht(13,dt),n=o=>{for(const a of ["x","y","z"]){o.rotation[a]-=Math.round(o.rotation[a]/TAU)*TAU;o.rotation[a]*=1-q}};alles.position.x*=1-q;alles.position.z*=1-q;aL.rotation.y*=1-q;aR.rotation.y*=1-q;
+  if(!k){if(!f.na_)return;f.na_=Math.max(0,f.na_-dt);const q=zacht(13,dt),n=o=>{for(const a of ["x","y","z"]){o.rotation[a]-=Math.round(o.rotation[a]/TAU)*TAU;o.rotation[a]*=1-q}};const g=1-glad(0,.42,.5-f.na_);alles.position.set(f.van.p.x*g,f.van.p.y*g,f.van.p.z*g);alles.rotation.set(...f.van.r.map(x=>x*g));aL.rotation.y*=1-q;aR.rotation.y*=1-q;
     for(const m of f.los?.delen||[]){n(m);m.position.x*=1-q;m.position.y+=(m.rust-m.position.y)*q}if(!f.na_){alles.position.x=alles.position.z=aL.rotation.y=aR.rotation.y=0;heel(f)}return}
   k.a+=dt;if(k.a>=k.d)return stop(f);
   const P=leeg(),a=k.a;
@@ -156,7 +155,7 @@ function beeld(f,dt,env){
   const e=glad(0,.22,a)*(1-glad(k.d-.26,k.d,a)),m=(v,r=0)=>r+(v-r)*e;P.lz=m(P.lz,-.22);P.rz=m(P.rz,.22);const zij=Math.max(n.l,n.r);P.x*=1-.75*zij;P.kz*=1-.5*zij;
   const draai=(rz,w)=>{const u=.62*Math.abs(sin(rz));return Math.acos(clamp((Math.max(.97,L+.34)-L-.2)/Math.max(u,.14),0,1))*w*vrij*.94};aL.rotation.y=draai(P.lz,n.l);aR.rotation.y=-draai(P.rz,k.wat==="ster"?0:n.r);
   aL.rotation.x=m(P.lx);if(!(f.gooi>0))aR.rotation.x=m(P.rx);aL.rotation.z=P.lz;if(!(f.gooi>0))aR.rotation.z=P.rz;bL.rotation.x=m(P.bx);bR.rotation.x=m(P.by);
-  const s=P.salto,c=1.2,h=m(P.h+(P.h<.5?.36*Math.abs(sin(P.kz)):0));alles.rotation.set(m(P.kx)+s,P.ky+m(P.zw),m(P.kz));alles.position.set(m(P.x),h+(s?c*(1-cos(s)):0),s?-c*sin(s):0);f.hoog=h;
+  const s=P.salto,c=1.2,h=m(P.h+(P.h<.5?.36*Math.abs(sin(P.kz)):0));alles.rotation.set(m(P.kx)+s,P.ky+m(P.zw),m(P.kz));alles.position.set(m(P.x),h+(s?c*(1-cos(s)):0),s?-c*sin(s):0);f.hoog=h+(k.los.kop?Math.max(0,m(P.kop.y)-.12):0);
   const y=m(P.sy,1);alles.scale.set(1/Math.sqrt(y),y,1/Math.sqrt(y));
   const l=k.los,d=q=>({x:m(q.x),y:m(q.y),rx:m(q.rx||0),ry:q.ry>PI*.9?q.ry:m(q.ry),rz:m(q.rz)});if(l.kop)zetDeel(l.kop,d(P.kop));l.lagen?.forEach((o,i)=>zetDeel(o,d(P.lagen[i])))}
 // alles één keer aanmaken voordat het bord in beeld komt, zodat het eerste kunstje niet hapert
