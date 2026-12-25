@@ -121,6 +121,7 @@ button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:
 .zw.getal .ob,.zw.getal .vp{-webkit-text-stroke:0}
 .zw.getal::before{content:"";display:none}.zw.getal{animation:zop 1.5s ease-out both}@keyframes zop{0%{margin-top:3cqw;opacity:0}15%{opacity:1}75%{opacity:1}100%{margin-top:-6cqw;opacity:0}}
 .zw.rest{font-size:6.4cqw;color:var(--gold);-webkit-text-stroke-width:1.2cqw;animation:pop .22s}
+.zw.noot{font:400 3.6cqw/1 "Archivo Black","Segoe UI Symbol",sans-serif;-webkit-text-stroke:.35cqw #0b1630;paint-order:stroke fill;animation:noot 1.5s linear both}@keyframes noot{0%{opacity:0}15%,60%{opacity:1}100%{opacity:0}}
 .zw.bel{background:#fff7ea;color:#0b1630;font:400 1.9cqw/1 "Archivo Black",sans-serif;padding:.8cqw 1.4cqw;border-radius:1.6cqw;margin-top:-1cqw;animation:pop .25s}
 .zw.bel::after{content:"";position:absolute;left:50%;bottom:-.8cqw;border:.9cqw solid transparent;border-top-color:#fff7ea;border-bottom:0;margin-left:-.9cqw}
 @keyframes pop{0%{scale:.3}70%{scale:1.18}100%{scale:1}}
@@ -188,7 +189,7 @@ body:has(#card.zij:not([hidden])) :is(#hud,#rail,#turn){display:none}#card.zij .
 <script>
 // laadt de onderdelen na elkaar; op de tv ook de 3D. Lukt iets niet, dan staat er op de tv wat er mis is.
 {
-const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=7","berg.js?v=11"]:[]),"spelen.js?v=11",...(tv?["samen.js?v=5"]:[]),"extra.js?v=2","bord.js?v=28"];
+const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=8","kunst.js?v=1","berg.js?v=11"]:[]),"spelen.js?v=11",...(tv?["samen.js?v=5"]:[]),"extra.js?v=2","bord.js?v=29"];
 el.hidden=!tv;let mis=false;
 const meld=(kop,uitleg,klein="")=>{if(!tv)return;mis=true;el.hidden=false;el.className="mis";el.replaceChildren(...[["h2",kop],["p",uitleg],["small",klein]].map(([t,x])=>Object.assign(document.createElement(t),{textContent:x})))};
 window.LAAD={meld,stap(t){if(!mis)el.querySelector("p").textContent=t},klaar(){if(!mis)el.hidden=true}};

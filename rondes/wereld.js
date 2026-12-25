@@ -10,7 +10,7 @@ const M4=new T.Matrix4(),Q4=new T.Quaternion(),E3=new T.Euler(),V1=new T.Vector3
 class Bouw{
   constructor(){this.d=[]}
   add(g,kleur,x=0,y=0,z=0,o={}){const s=o.s??1;E3.set(o.rx||0,o.ry||0,o.rz||0);M4.compose(V1.set(x,y,z),Q4.setFromEuler(E3),V2.set((o.sx??1)*s,(o.sy??1)*s,(o.sz??1)*s));
-    const h=(g.index?g.toNonIndexed():g.clone()).applyMatrix4(M4);C1.set(kleur);this.d.push([h,C1.r,C1.g,C1.b,o.top?new T.Color(o.top):null]);return this}
+    const h=(g.index?g.toNonIndexed():g.clone()).applyMatrix4(M4);C1.set(kleur);this.d.push([h,C1.r,C1.g,C1.b,o.top?new T.Color(o.top):null,this.deel]);return this}
   geo(){let n=0;for(const [g] of this.d)n+=g.attributes.position.count;const p=new Float32Array(n*3),m=new Float32Array(n*3),c=new Float32Array(n*3);let i=0;
     for(const [g,r,gg,b,top] of this.d){const a=g.attributes.position,k=a.count;p.set(a.array,i*3);m.set(g.attributes.normal.array,i*3);let lo=1e9,hi=-1e9;if(top)for(let j=0;j<k;j++){lo=Math.min(lo,a.getY(j));hi=Math.max(hi,a.getY(j))}
       for(let j=0;j<k;j++){const t=top?(a.getY(j)-lo)/(hi-lo||1):0;c[(i+j)*3]=top?mix(r,top.r,t):r;c[(i+j)*3+1]=top?mix(gg,top.g,t):gg;c[(i+j)*3+2]=top?mix(b,top.b,t):b}i+=k}
@@ -35,25 +35,27 @@ const mond=(b,y,z,r=.16,k="#7a1f2e")=>b.add(new T.TorusGeometry(r,.032,6,14,Math
 const arm=(mouw,hand,l=.42)=>()=>new Bouw().add(pil(.12,l),mouw,0,-l*.45,0).add(bol(.2),hand,0,-l-.08,.02).add(bol(.08),hand,.13,-l+.02,.1);
 const been=(broek,schoen,h=.3)=>()=>new Bouw().add(cil(.12,.13,h,10),broek,0,-h/2,0).add(bol(),schoen,0,-h+.02,.09,{sx:.21,sy:.15,sz:.31});
 const lijven={
- pip(b){b.add(bol(1,24,16),"#22407f",0,.98,0,{sx:.72,sy:.84,sz:.64});b.add(bol(1,32,24),"#ffffff",0,.92,.24,{sx:.54,sy:.68,sz:.5});b.add(bol(1,24,16),"#22407f",0,1.78,0,{sx:.6,sy:.54,sz:.55});
-  for(const k of [-1,1])b.add(bol(),"#ffffff",k*.2,1.76,.27,{sx:.27,sy:.31,sz:.3});ogen(b,1.81,.51,.2,.145,false);b.add(kegel(.17,.34,14),"#ff9a1f",0,1.63,.64,{rx:Math.PI/2,sx:1.25,sz:.75});
+ pip(b){b.add(bol(1,24,16),"#22407f",0,.98,0,{sx:.72,sy:.84,sz:.64});b.add(bol(1,32,24),"#ffffff",0,.92,.24,{sx:.54,sy:.68,sz:.5});b.deel="kop";b.add(bol(1,24,16),"#22407f",0,1.78,0,{sx:.6,sy:.54,sz:.55});
+  for(const k of [-1,1])b.add(bol(),"#ffffff",k*.2,1.76,.27,{sx:.27,sy:.31,sz:.3});ogen(b,1.81,.51,.2,.145,false);b.add(kegel(.17,.34,14),"#ff9a1f",0,1.63,.64,{rx:Math.PI/2,sx:1.25,sz:.75});b.deel="";
   b.add(ring(.56,.13),"#38bdf8",0,1.36,.04,{rx:Math.PI/2,sy:.95});b.add(blok(.24,.55,.13,.05),"#38bdf8",.28,1.1,.55,{rz:-.12,rx:-.1});b.add(blok(.25,.09,.14,.04),"#ffffff",.3,.95,.565,{rz:-.12});
-  b.add(halve(.57),"#38bdf8",0,1.93,-.02,{sy:.86});b.add(ring(.55,.1),"#ffffff",0,1.96,-.02,{rx:Math.PI/2,sy:.95});b.add(bol(.17),"#ffffff",0,2.47,-.02)},
- sne(b){b.add(bol(1,24,16),"#ffffff",0,.86,0,{sx:.76,sy:.72,sz:.72});b.add(bol(1,24,16),"#ffffff",0,1.72,0,{sx:.59,sy:.54,sz:.56});for(const y of [.7,.98])b.add(bol(.075),"#1c2440",0,y,.71);ogen(b,1.84,.48,.2,.12);b.add(kegel(.1,.56,12),"#ff8a1f",0,1.68,.78,{rx:Math.PI/2});mond(b,1.62,.52,.2,"#1c2440");
+  b.deel="kop";b.add(halve(.57),"#38bdf8",0,1.93,-.02,{sy:.86});b.add(ring(.55,.1),"#ffffff",0,1.96,-.02,{rx:Math.PI/2,sy:.95});b.add(bol(.17),"#ffffff",0,2.47,-.02)},
+ sne(b){b.add(bol(1,24,16),"#ffffff",0,.86,0,{sx:.76,sy:.72,sz:.72});for(const y of [.7,.98])b.add(bol(.075),"#1c2440",0,y,.71);b.deel="kop";b.add(bol(1,24,16),"#ffffff",0,1.72,0,{sx:.59,sy:.54,sz:.56});ogen(b,1.84,.48,.2,.12);b.add(kegel(.1,.56,12),"#ff8a1f",0,1.68,.78,{rx:Math.PI/2});mond(b,1.62,.52,.2,"#1c2440");b.deel="";
   b.add(ring(.5,.13),"#e5344a",0,1.32,0,{rx:Math.PI/2,sy:.95});b.add(blok(.25,.6,.14,.05),"#e5344a",-.28,1.04,.6,{rz:.14,rx:-.12});b.add(blok(.26,.1,.15,.04),"#ffffff",-.31,.86,.63,{rz:.14});
-  b.add(cil(.62,.62,.07,26),"#27304f",0,2.13,-.02,{rx:-.08});b.add(cil(.44,.4,.55,24),"#27304f",0,2.42,-.05,{rx:-.08});b.add(cil(.425,.415,.13,24),"#e5344a",0,2.23,-.03,{rx:-.08})},
+  b.deel="kop";b.add(cil(.62,.62,.07,26),"#27304f",0,2.13,-.02,{rx:-.08});b.add(cil(.44,.4,.55,24),"#27304f",0,2.42,-.05,{rx:-.08});b.add(cil(.425,.415,.13,24),"#e5344a",0,2.23,-.03,{rx:-.08})},
  kur(b){b.add(cil(.52,.55,.8,24),"#c9955c",0,.74,0,{top:"#e8bf87"});b.add(cil(.55,.5,.09,24),"#b57f47",0,.38,0);for(const [x,y,z] of [[-.3,.6,.43],[.34,.9,.4],[.1,.52,.53],[-.42,1,.3]])b.add(bol(.05),"#9c6a37",x,y,z);
-  b.add(cil(.58,.58,.12,24),"#c98f1a",0,1.18,0);b.add(bol(1,26,18),"#ffc933",0,1.68,0,{sx:.76,sy:.62,sz:.7});ogen(b,1.76,.6,.23,.15);mond(b,1.6,.67,.2);for(const k of [-1,1])b.add(bol(),"#ff9d5c",k*.46,1.56,.5,{sx:.12,sy:.08,sz:.06});
+  b.deel="kop";b.add(cil(.58,.58,.12,24),"#c98f1a",0,1.18,0);b.add(bol(1,26,18),"#ffc933",0,1.68,0,{sx:.76,sy:.62,sz:.7});ogen(b,1.76,.6,.23,.15);mond(b,1.6,.67,.2);for(const k of [-1,1])b.add(bol(),"#ff9d5c",k*.46,1.56,.5,{sx:.12,sy:.08,sz:.06});
   for(let i=0;i<4;i++)b.add(ring(.7,.022,Math.PI),"#eef2ff",0,1.7,0,{ry:i*Math.PI/4+.39,sy:.94});b.add(cil(.24,.24,.06,18),"#e5344a",0,2.31,0)},
- den(b){b.add(cil(.22,.26,.4,12),"#7a4a26",0,.45,0);[[.98,.95,.86],[.8,.9,1.34],[.58,.85,1.84]].forEach(([r,h,y],i)=>{b.add(kegel(r,h,22),"#1d8a55",0,y,0,{top:"#4fd58f"});b.add(new T.ConeGeometry(r*.5,h*.5,22,1),"#f4fbff",0,y+h*.262,0,{s:1})});
-  ogen(b,1.36,.56,.2,.15);mond(b,1.2,.63,.17);const k=["#ff4d5e","#ffcf3f","#4cc9ff","#ff8fd0"];for(let i=0;i<8;i++){const a=i*TAU/8+.4;b.add(bol(.1),k[i%4],Math.sin(a)*.86,.52,Math.cos(a)*.86)}for(let i=0;i<5;i++){const a=i*TAU/5+.65;b.add(bol(.085),k[(i+1)%4],Math.sin(a)*.68,1.02,Math.cos(a)*.68)}
-  b.add(ster(.3,.12),"#ffd23f",0,2.48,0)},
- ren(b){b.add(bol(1,24,16),"#9a6238",0,.92,0,{sx:.64,sy:.72,sz:.6});b.add(bol(1,32,24),"#e0bb8e",0,.84,.22,{sx:.42,sy:.53,sz:.45});b.add(bol(1,24,16),"#a86d40",0,1.72,0,{sx:.56,sy:.55,sz:.52});b.add(bol(),"#e6c49a",0,1.55,.4,{sx:.36,sy:.27,sz:.3});b.add(bol(.15),"#ff3344",0,1.64,.73);ogen(b,1.86,.45,.2,.14);
+ den(b){b.add(cil(.22,.26,.4,12),"#7a4a26",0,.45,0);[[.98,.95,.86],[.8,.9,1.34],[.58,.85,1.84]].forEach(([r,h,y],i)=>{b.deel="laag"+i;b.add(kegel(r,h,22),"#1d8a55",0,y,0,{top:"#4fd58f"});b.add(new T.ConeGeometry(r*.5,h*.5,22,1),"#f4fbff",0,y+h*.262,0,{s:1})});
+  b.deel="laag1";ogen(b,1.36,.56,.2,.15);mond(b,1.2,.63,.17);const k=["#ff4d5e","#ffcf3f","#4cc9ff","#ff8fd0"];for(let i=0;i<8;i++){const a=i*TAU/8+.4;b.deel="laag0";b.add(bol(.1),k[i%4],Math.sin(a)*.86,.52,Math.cos(a)*.86)}for(let i=0;i<5;i++){const a=i*TAU/5+.65;b.deel="laag1";b.add(bol(.085),k[(i+1)%4],Math.sin(a)*.68,1.02,Math.cos(a)*.68)}
+  b.deel="laag2";b.add(ster(.3,.12),"#ffd23f",0,2.48,0)},
+ ren(b){b.add(bol(1,24,16),"#9a6238",0,.92,0,{sx:.64,sy:.72,sz:.6});b.add(bol(1,32,24),"#e0bb8e",0,.84,.22,{sx:.42,sy:.53,sz:.45});b.deel="kop";b.add(bol(1,24,16),"#a86d40",0,1.72,0,{sx:.56,sy:.55,sz:.52});b.add(bol(),"#e6c49a",0,1.55,.4,{sx:.36,sy:.27,sz:.3});b.add(bol(.15),"#ff3344",0,1.64,.73);ogen(b,1.86,.45,.2,.14);
   for(const k of [-1,1]){b.add(bol(),"#a86d40",k*.6,1.92,-.05,{sx:.28,sy:.13,sz:.1,rz:k*.45});b.add(pil(.06,.55),"#6d4527",k*.3,2.42,-.05,{rz:-k*.4});b.add(pil(.05,.28),"#6d4527",k*.56,2.55,-.05,{rz:-k*1.1});b.add(pil(.05,.2),"#6d4527",k*.24,2.62,-.05,{rz:k*.5})}
-  b.add(ring(.45,.12),"#1fa866",0,1.31,0,{rx:Math.PI/2});b.add(bol(.12),"#ffcf3f",0,1.16,.52)},
+  b.deel="";b.add(ring(.45,.12),"#1fa866",0,1.31,0,{rx:Math.PI/2});b.add(bol(.12),"#ffcf3f",0,1.16,.52)},
  bal(b){b.add(bol(1,30,22),"#8f4fe0",0,1.18,0,{sx:.86,sy:.84,sz:.82});for(const [y,r] of [[1.55,.74],[.72,.68]])b.add(ring(r,.05),"#ffcf3f",0,y,0,{rx:Math.PI/2,sy:.95});ogen(b,1.32,.74,.25,.17);mond(b,1.08,.82,.2);b.add(cil(.24,.28,.2,18),"#ffcf3f",0,2.07,0);b.add(ring(.16,.045),"#ffcf3f",0,2.28,0);for(const k of [-1,1])b.add(bol(),"#ff8fd0",k*.5,1.08,.64,{sx:.12,sy:.08,sz:.06})}};
 const LEDEN={pip:[.66,1.18,"#22407f","#22407f","#ff9a1f","#ff9a1f",-.5],sne:[.7,1.12,"#7a4b2a","#e5344a","#27304f","#27304f"],kur:[.55,1.02,"#c9955c","#ffffff","#9c6a37","#e5344a"],den:[.72,.98,"#1d8a55","#e5344a","#7a4a26","#7a4a26"],ren:[.56,1.16,"#9a6238","#6d4527","#6d4527","#3f2716"],bal:[.82,1.12,"#8f4fe0","#ffffff","#5a2f9e","#ffcf3f"]};
 const vorm=memo(id=>{const b=new Bouw();lijven[id](b);const L=LEDEN[id];return {lijf:b.geo(),arm:arm(L[2],L[3])().geo(),been:been(L[4],L[5])().geo()}});
+// een los deel van een figuur, met het draaipunt op hoogte y; "" is de romp
+const deelVan=memo((id,deel,y=0)=>{const b=new Bouw();lijven[id](b);b.d=b.d.filter(d=>(d[5]||"")===deel);return b.geo().translate(0,-y,0)});
 function figuur(id,{glans=id==="bal"||id==="kur"}={}){
   const v=vorm(id),L=LEDEN[id],g=new T.Group(),alles=new T.Group(),mat=glans?MAT.figglans:MAT.fig,me=(q,x,y,o=alles)=>{const m=new T.Mesh(q,mat);m.castShadow=true;m.receiveShadow=true;m.position.set(x,y,0);o.add(m);return m};
   const lijf=me(v.lijf,0,0),aL=me(v.arm,-L[0],L[1]),aR=me(v.arm,L[0],L[1]),bL=me(v.been,-.25,.34),bR=me(v.been,.25,.34);g.add(alles);
@@ -128,7 +130,7 @@ function deeltjes(scene,n=1400,opt=T.AdditiveBlending){
   const p=new Float32Array(n*3).fill(-999),c=new Float32Array(n*3),v=new Float32Array(n*3),a=new Float32Array(n),d=new Float32Array(n).fill(1),z=new Float32Array(n),kl=new Float32Array(n*3),g=new T.BufferGeometry();
   g.setAttribute("position",new T.BufferAttribute(p,3));g.setAttribute("color",new T.BufferAttribute(c,3));
   const m=new T.Points(g,new T.PointsMaterial({size:opt===T.AdditiveBlending?.75:.5,map:opt===T.AdditiveBlending?gloed:vlok,vertexColors:true,transparent:true,depthWrite:false,blending:opt}));m.frustumCulled=false;scene.add(m);let i=0;
-  m.een=(x,y,q,vx,vy,vz,k,duur=1,zw=6)=>{p[i*3]=x;p[i*3+1]=y;p[i*3+2]=q;v[i*3]=vx;v[i*3+1]=vy;v[i*3+2]=vz;C1.set(k);kl[i*3]=C1.r;kl[i*3+1]=C1.g;kl[i*3+2]=C1.b;a[i]=0;d[i]=duur;z[i]=zw;i=(i+1)%n};
+  m.een=(x,y,q,vx,vy,vz,k,duur=1,zw=6)=>{p[i*3]=x;p[i*3+1]=y;p[i*3+2]=q;v[i*3]=vx;v[i*3+1]=vy;v[i*3+2]=vz;C1.set(k);c[i*3]=kl[i*3]=C1.r;c[i*3+1]=kl[i*3+1]=C1.g;c[i*3+2]=kl[i*3+2]=C1.b;a[i]=0;d[i]=duur;z[i]=zw;i=(i+1)%n};
   m.knal=(x,y,q,k,aantal=40,kracht=7,duur=1,zw=6)=>{for(let j=0;j<aantal;j++){const h=R()*TAU,w=Math.acos(2*R()-1),s=kracht*(.55+R()*.45);m.een(x,y,q,Math.sin(w)*Math.cos(h)*s,Math.cos(w)*s,Math.sin(w)*Math.sin(h)*s,Array.isArray(k)?k[j%k.length]:k,duur*(.7+R()*.5),zw)}};
   m.stap=dt=>{for(let j=0;j<n;j++){if(p[j*3+1]<-900)continue;a[j]+=dt;const q=a[j]/d[j];if(q>=1){p[j*3+1]=-999;continue}const w=Math.exp(-1.6*dt);v[j*3]*=w;v[j*3+1]=v[j*3+1]*w-z[j]*dt;v[j*3+2]*=w;p[j*3]+=v[j*3]*dt;p[j*3+1]+=v[j*3+1]*dt;p[j*3+2]+=v[j*3+2]*dt;const f=opt===T.AdditiveBlending?(1-q)**1.5*1.6:1;c[j*3]=kl[j*3]*f;c[j*3+1]=kl[j*3+1]*f;c[j*3+2]=kl[j*3+2]*f}g.attributes.position.needsUpdate=true;g.attributes.color.needsUpdate=true};return m}
 
@@ -169,5 +171,5 @@ const toon=w=>{nu=w;if(w){w.cam.aspect=vw/vh;w.cam.updateProjectionMatrix()}};
 // waardoor niets vrijkwam en de poppetjes, die beide spellen delen, op sommige computers uit het echte spel verdwenen.
 const opruimen=w=>{if(w===nu||pauze)return void setTimeout(()=>opruimen(w),300);w.scene.traverse(o=>{if(o.isInstancedMesh||o.isLight)o.dispose?.();if(o.geometry&&!o.isSprite&&!o.geometry.bewaar)o.geometry.dispose();for(const m of [o.material].flat())if(m&&!Object.values(MAT).includes(m)&&m!==RAAM){if(m.map&&m.map!==vlok&&m.map!==gloed&&!m.map.bewaar)m.map.dispose();m.dispose()}})};
 const scherm=(v,cam)=>{const p=v.clone().project(cam);return [(p.x*.5+.5)*vw,(-p.y*.5+.5)*vh,p.z<1]};
-return {T,TAU,R,clamp,mix,zacht,sr,herzaad,Bouw,bol,halve,cil,kegel,ring,pil,doos,blok,ster,MAT,P,figuur,beweeg,ramen,lampjes,boog,doek,bordje,lucht,licht,sneeuw,deeltjes,vlok,gloed,RAAM,begin,warm,wereld,toon,opruimen,scherm,elke,get actief(){return nu},get rd(){return rd}};
+return {T,TAU,R,clamp,mix,zacht,sr,herzaad,Bouw,bol,halve,cil,kegel,ring,pil,doos,blok,ster,MAT,P,figuur,deelVan,LEDEN,beweeg,ramen,lampjes,boog,doek,bordje,lucht,licht,sneeuw,deeltjes,vlok,gloed,RAAM,begin,warm,wereld,toon,opruimen,scherm,elke,get actief(){return nu},get rd(){return rd}};
 })();
