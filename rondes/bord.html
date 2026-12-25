@@ -140,8 +140,7 @@ body.spel #waar{display:none}
 #wis::before{content:"";position:absolute;left:50%;top:50%;width:0;height:0;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 0 #0b1630}
 #wis.dicht::before{box-shadow:0 0 0 130cqw #0b1630;animation:dicht .4s ease-in both}#wis.open::before{box-shadow:0 0 0 130cqw #0b1630;animation:open .42s ease-out both}@keyframes dicht{from{width:130cqw;height:130cqw}to{width:0;height:0}}@keyframes open{from{width:0;height:0}to{width:130cqw;height:130cqw}}#uitl .gel{font-size:1.6cqw;color:#bfe3ff;margin-top:.5cqw}.cijfer{font-size:3.4cqw!important}
 #vak div{position:absolute;top:0;bottom:0;border:.35cqw solid;border-width:.35cqw .2cqw}
-#vak span{position:absolute;left:50%;bottom:11.6cqw;transform:translateX(-50%);white-space:nowrap;background:rgba(8,17,38,.86);border-radius:99cqw;padding:.45cqw 1.1cqw;font:800 1.35cqw/1.2 Archivo,sans-serif}
-body.vakken #rail,body.vakken #turn{display:none}body.vakken #say{top:2.6cqw;font-size:2cqw;padding:.6cqw 1.6cqw}body.vakken #say small{font-size:1.4cqw}
+body.vakken #tv #zw{z-index:2}body.vakken #rail,body.vakken #turn{display:none}@keyframes gaweg{to{opacity:0;visibility:hidden}}body.vakken #say{animation:plop .28s cubic-bezier(.3,1.6,.5,1),gaweg .6s 6s forwards;top:2.6cqw;font-size:2cqw;padding:.6cqw 1.6cqw}body.vakken #say small{font-size:1.4cqw}
 body.spel #vak{display:none}
 #rail{position:absolute;right:1.2cqw;top:3.2cqw;bottom:11cqw;width:7.4cqw;border-radius:2cqw;background:rgba(8,17,38,.72)}
 #rail::before{content:"";position:absolute;left:50%;top:3.6cqw;bottom:3.4cqw;width:.8cqw;margin-left:-.4cqw;border-radius:1cqw;background:linear-gradient(#ffcf3f,#7cc6fe 60%,#fff)}
@@ -202,7 +201,7 @@ body:has(#card.zij:not([hidden])) :is(#hud,#rail,#turn){display:none}#card.zij .
 <script>
 // laadt de onderdelen na elkaar; op de tv ook de 3D. Lukt iets niet, dan staat er op de tv wat er mis is.
 {
-const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=10","kunst.js?v=2","berg.js?v=13"]:[]),"geluid.js?v=1","spelen.js?v=11",...(tv?["samen.js?v=5"]:[]),"extra.js?v=2","bord.js?v=33"];
+const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=10","kunst.js?v=2","berg.js?v=13"]:[]),"geluid.js?v=1","spelen.js?v=11",...(tv?["samen.js?v=5"]:[]),"extra.js?v=2","bord.js?v=34"];
 el.hidden=!tv;let mis=false;
 const meld=(kop,uitleg,klein="")=>{if(!tv)return;mis=true;el.hidden=false;el.className="mis";el.replaceChildren(...[["h2",kop],["p",uitleg],["small",klein]].map(([t,x])=>Object.assign(document.createElement(t),{textContent:x})))};
 window.LAAD={meld,stap(t){if(!mis)el.querySelector("p").textContent=t},klaar(){if(!mis)el.hidden=true}};
