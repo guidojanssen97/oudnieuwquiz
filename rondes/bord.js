@@ -233,9 +233,9 @@ const inVakken=()=>!!O?.w.vakken;
 async function vakken(aan){if(!O||aan===inVakken())return;await wissel(()=>{const e=$("vak"),n=G.teams.length;if(aan)for(const t of G.teams)if(t.mee&&t.a?.f.kunst)KUNST.stop(t.a.f);document.body.classList.toggle("vakken",aan);
   if(!aan){O.w.vakken=null;e.innerHTML="";return O.w}
   place(true);const b=(97.6-(n-1)*.9)/n,x=i=>i<=0?0:i>=n?1:(1.2+i*(b+.9)-.45)/100;
-  O.w.vakken=G.teams.map((t,i)=>({t,x:x(i),b:x(i+1)-x(i),px:0,pb:1,cam:new T3.PerspectiveCamera(30,1,.5,900),volg:()=>t.p,voor:()=>{for(const o of G.teams)if(o.a)o.a.visible=o===t}})); // staan er twee op één vakje, dan ziet elk vak alleen het eigen poppetje
-  O.w.vakken.na=()=>{for(const o of G.teams)if(o.a)o.a.visible=true};
-  e.innerHTML=O.w.vakken.map(({t,x,b})=>{const v=G.len-hoogte(t);return `<div style="left:${x*100}%;width:${b*100}%;border-color:${t.c}"><span>${top(t)?"Op de top!":`Nog ${v} ${v===1?"stap":"stappen"}${n>4?"":" tot de top"}`}</span></div>`}).join("");return O.w})}
+  O.w.vakken=G.teams.map((t,i)=>({t,x:x(i),b:x(i+1)-x(i),px:0,pb:1,cam:new T3.PerspectiveCamera(30,1,.5,900),volg:()=>{const h=(t.a?.f.hoog||0)-1.8;return h>0?t.p.clone().setY(t.p.y+h*.9):t.p},voor:()=>{for(const o of G.teams)if(o.a)o.a.visible=o===t;for(const m of SB.vlucht)m.visible=m.bij===t}})); // staan er twee op één vakje, dan ziet elk vak alleen het eigen poppetje
+  O.w.vakken.na=()=>{for(const o of G.teams)if(o.a)o.a.visible=true;for(const m of SB.vlucht)m.visible=true};
+  e.innerHTML=O.w.vakken.map(({t,x,b})=>`<div style="left:${x*100}%;width:${b*100}%;border-color:${t.c}"></div>`).join("");return O.w})}
 // een plek op de berg hoort bij het vak van het team dat er het dichtst bij staat
 const opTv=v=>{if(!inVakken())return W3.scherm(v,O.w.cam);let k=null,m=1e9;for(const q of O.w.vakken){const d=q.t.p.distanceTo(v);if(d<m){m=d;k=q}}const [x,y,z]=W3.scherm(v,k.cam,k);return [x,y,z&&x>k.px&&x<k.px+k.pb]};
 // losse teksten die aan iets op het bord hangen
@@ -507,7 +507,7 @@ async function sleeRit(t,to){const s=BERG.sleeBouw(1).mesh();O.w.scene.add(s);t.
 // ---------- sneeuwballen ----------
 // De bal vertrekt uit de hand, volgt het poppetje ook als dat beweegt, en spat uiteen op de buitenkant van het lijf.
 // Wie geraakt is, wankelt en houdt een poosje sneeuw op zich; na een paar ballen kort na elkaar valt een wachtend poppetje om.
-const SB={lucht:0,vrij:[],straal:null},midden=(t,h)=>{const q=t.a?.position||t.p;return vec(q.x,q.y+(t.h||0)+h,q.z)};
+const SB={lucht:0,vlucht:new Set(),vrij:[],straal:null},midden=(t,h)=>{const q=t.a?.position||t.p;return vec(q.x,q.y+(t.h||0)+h,q.z)};
 const sneeuwMat=()=>SB.mat??=new T3.MeshStandardMaterial({color:"#ffffff",roughness:.9,emissive:"#9fb4e0",emissiveIntensity:.18});
 function balMesh(){let m=SB.vrij.pop();if(!m){if(!SB.geo){const b=new Bouw();b.add(W3.bol(.36,14,10),"#ffffff");for(let i=0;i<7;i++){const a=i*2.4,y=1-(i+.5)/3.5,q=Math.sqrt(1-y*y);b.add(W3.bol(.15,8,6),i%2?"#e6eeff":"#ffffff",Math.cos(a)*q*.27,y*.27,Math.sin(a)*q*.27)}SB.geo=b.geo();SB.geo.bewaar=1}m=new T3.Mesh(SB.geo,W3.MAT.stof);m.castShadow=true}O.w.scene.add(m);return m}
 // waar raakt een bal die uit richting `v` (plat) komt het lijf, op hoogte h? Geeft de afstand tot het midden
@@ -526,13 +526,15 @@ function sneeuwBeeld(m,dt){const f=m.a.f;
   else{k=w.k*Math.exp(-w.a*4.2)*Math.cos(w.a*13);if(w.a>1.3)m.stoot=null}
   f.rotation.x=w.v.z*k;f.rotation.z=-w.v.x*k;const d=w.om?0:Math.max(0,k)*.35;f.position.x=w.v.x*d;f.position.z=w.v.z*d;f.position.y+=Math.sin(clamp(Math.abs(k),0,1.5))*(w.om?.5:.06)}
 const worp=(t,w,{hard=0}={})=>new Promise(ok=>{
-  SB.lucht++;const speelt=t===G.active,van=midden(t,1.9),hh=1.05+R()*1.15,v=midden(w,hh).sub(van).setY(0);if(v.length()<.05)v.set(1,0,0);v.normalize();
+  SB.lucht++;const speelt=t===G.active,van=midden(t,1.9),hh=1.05+R()*1.15,v=midden(w,hh).sub(van).setY(0),
+    // in de vakken vliegt de bal aan de zijkant het vak uit en bij het andere team weer naar binnen, zodat niemand met de rug naar het scherm staat
+    kant=inVakken()?Math.sign(G.teams.indexOf(w)-G.teams.indexOf(t)):0;if(kant)v.set(kant,0,-.45);if(v.length()<.05)v.set(1,0,0);v.normalize();
   // de gooier draait zich om en haalt uit, tenzij die net aan het lopen is
-  const f=t.a?.f;if(!t.doe&&!t.weg){const ry=t.ry=Math.atan2(v.x,v.z);setTimeout(()=>{if(t.ry===ry&&!t.doe)t.ry=0},D(1300))}if(f)f.gooi=1;
+  const f=t.a?.f;if(!t.doe&&!t.weg){const ry=t.ry=kant?kant*1.05:Math.atan2(v.x,v.z);setTimeout(()=>{if(t.ry===ry&&!t.doe)t.ry=0},D(1300))}if(f)f.gooi=1;
   setTimeout(()=>{if(!O||!G.teams.includes(w)||!w.a){SB.lucht--;return ok()}
-    geluid.gooi();const m=balMesh(),a=midden(t,2.15).add(vec(v.x*.7,0,v.z*.7)),r=buik(w,v,hh)+.12,doel=()=>midden(w,hh).addScaledVector(v,-r),ver=a.distanceTo(doel()),top=1+ver*.16,dr=R()*9;let vorig=0;
-    tween(clamp(260+ver*30,380,1200),p=>{const b=doel();m.position.lerpVectors(a,b,p);m.position.y+=4*p*(1-p)*top;m.rotation.set(dr+p*9,p*5,0);if(p-vorig>.07){vorig=p;O.pluis.een(m.position.x,m.position.y,m.position.z,(R()-.5)*.6,.3,(R()-.5)*.6,"#ffffff",.45,2)}if(speelt)O.doel=m.position}).then(()=>{
-      const b=m.position.clone();O.w.scene.remove(m);SB.vrij.push(m);SB.lucht--;geluid.plof();
+    geluid.gooi();const m=balMesh(),a=midden(t,2.15).add(kant?vec(kant*.6,0,.45):vec(v.x*.7,0,v.z*.7)),r=buik(w,v,hh)+.12,doel=()=>midden(w,hh).addScaledVector(v,-r),ver=kant?7:a.distanceTo(doel()),top=1+ver*.16,dr=R()*9;let vorig=0;SB.vlucht.add(m);m.bij=t;
+    tween(clamp(260+ver*30,380,1200),p=>{const b=doel();if(kant){const q=p*2;if(q<1)m.position.set(a.x+kant*3.6*q,a.y+1.1*q,a.z+.3*q);else{m.bij=w;const e=q-1;m.position.set(b.x-kant*3.6*(1-e),b.y+1.5*(1-e*e),b.z+1.6*(1-e))}}else{m.position.lerpVectors(a,b,p);m.position.y+=4*p*(1-p)*top}m.rotation.set(dr+p*9,p*5,0);if(p-vorig>.07){vorig=p;O.pluis.een(m.position.x,m.position.y,m.position.z,(R()-.5)*.6,.3,(R()-.5)*.6,"#ffffff",.45,2)}if(speelt)O.doel=m.position}).then(()=>{
+      const b=m.position.clone();O.w.scene.remove(m);SB.vlucht.delete(m);m.visible=true;SB.vrij.push(m);SB.lucht--;geluid.plof();
       // de sneeuw spat terug, naar de kant waar de bal vandaan kwam
       for(let i=0;i<(SB.lucht>6?14:26);i++){const h=R()*TAU,q=1.5+R()*3;O.pluis.een(b.x,b.y,b.z,-v.x*q*.8+Math.cos(h)*q*.75,1+R()*3.2,-v.z*q*.8+Math.sin(h)*q*.75,i%3?"#ffffff":"#dce9ff",.45+R()*.4,9)}
       if(!w.weg){plak(w,b,v,hard?.38:.3);const nu=performance.now();w.raak=(w.raak||[]).filter(x=>nu-x<4500);w.raak.push(nu);
@@ -866,7 +868,8 @@ function beeld(dt,t){
   for(const m of G.teams){if(!m.a||!m.p)continue;m.a.position.set(m.p.x+(m.u?.x||0),m.p.y,m.p.z+(m.u?.z||0));m.a.f.position.y=m.h||0;let d=((m.ry-m.a.f.rotation.y+Math.PI)%TAU+TAU)%TAU-Math.PI;m.a.f.rotation.y+=d*W3.zacht(13,dt);m.a.f.doe=m.doe||"rust";W3.beweeg(m.a.f,dt,t,1);kunstBeeld(m,dt,t);sneeuwBeeld(m,dt);m.a.kring.scale.setScalar(m===G.active?1.12+Math.sin(t*5)*.1:1);m.a.naam.position.y=3.15+(m.h||0)+(m.a.f.hoog||0);m.a.naam.visible=!inVakken()&&m!==G.active&&G.ph!=="eind"&&!G.teams.some(q=>q!==m&&q.p&&Math.abs(q.p.x-m.p.x)+Math.abs(q.p.z-m.p.z)<2.6)}
   O.vw?.stap(dt);
   for(const o of [...losse]){o.a+=dt;o.v.y-=16*dt;o.m.position.addScaledVector(o.v,dt);o.m.rotation.x+=dt*5;o.m.scale.setScalar(clamp((o.ms-o.a)*4,0,1));if(o.a>o.ms){O.w.scene.remove(o.m);losse.splice(losse.indexOf(o),1)}}
-  const bz=W3.actief===O.w&&$("card").hidden;$("zw").hidden=!bz;if(bz)for(const z of zwevers){const [x,y,v]=opTv(z.p());z.e.style.translate=`calc(${x}px - 50%) calc(${y}px - 100%)`;z.e.style.visibility=v?"":"hidden"}
+  const bz=W3.actief===O.w&&$("card").hidden;$("zw").hidden=!bz;const vk=inVakken(),hoog=innerWidth*.078; // in een vak blijft een ballonnetje ook bij een hoge sprong in beeld
+  if(bz)for(const z of zwevers){let [x,y,v]=opTv(z.p());if(vk&&z.e.classList.contains("bel"))y=Math.max(y,hoog);z.e.style.translate=`calc(${x}px - 50%) calc(${y}px - 100%)`;z.e.style.visibility=v?"":"hidden"}
   // de hoogtemeter rechts
   const r=$("rail");if(r.dataset.s!==G.teams.map(q=>q.id+q.fig).join()){r.dataset.s=G.teams.map(q=>q.id+q.fig).join();r.innerHTML=`<i>Top</i>${G.teams.map(q=>`<div data-r="${q.id}" style="border-color:${q.c}">${face(q.fig,90)}</div>`).join("")}<i>Start</i>`;faces(r)}
   G.teams.forEach((q,i)=>{const e=r.querySelector(`[data-r="${q.id}"]`),h=x=>hoogte(x)/G.len,v=h(q),k=G.teams.slice(0,i).filter(x=>Math.abs(h(x)-v)<.07).length;if(e){e.style.bottom=Math.min(82,6+v*76+(k>>1)*8)+"%";e.style.left=(k%2)*46+"%";e.style.zIndex=q===G.active?9:i}})
