@@ -9,7 +9,7 @@
 
   // ---------- welke weergave? ----------
   let mode = "tv";
-  if (q.get("v") === "regie" || /quizmaster/.test(hash)) mode = "qm";
+  if (q.get("v") === "regie" || /quizmaster|vragen/.test(hash)) mode = "qm";
   else if (/speel\.html$/.test(path) || /team/.test(hash)) mode = "phone";
   else if (W.parent !== W){
     try { if (/speel\.html$/.test(W.parent.location.pathname)) mode = "phone"; else if (/v=regie/.test(W.parent.location.search)) mode = "qm"; } catch {}

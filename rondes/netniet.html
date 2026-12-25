@@ -278,7 +278,7 @@ let QT=null;const K=i=>QT?QT[i].id:i,TN=()=>QT?QT.map(t=>t.name):S.teams;
 const seen=(qi,v)=>!QT||(S.rev[qi]||[]).includes(v);
 function total(t){let s=0;for(const qi in S.ans){const v=S.ans[qi]?.[t];if(S.qs[qi]&&!S.qs[qi].uit&&seen(qi,v))s+=ptsOf(qi,v)}return s}
 // in de quiz begint er pas een lijst als de quizmaster die kiest en start
-const QMR=!!window.QDB?.room&&location.hash==="#quizmaster",INQ=!!window.QDB?.room;
+const VRG=!!window.QDB?.room&&location.hash==="#vragen",QMR=VRG||!!window.QDB?.room&&location.hash==="#quizmaster",INQ=!!window.QDB?.room;
 const begonnen=()=>!INQ||!!S.begonnen;
 const gespeeld=i=>(S.rev[i]||[]).length>0||(begonnen()&&i===S.cur);
 // de lijst die klaarstaat: zelf gekozen, anders de eerstvolgende die nog niet gespeeld is
@@ -389,8 +389,8 @@ $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("json").va
 $("imp").onclick=()=>{try{const a=JSON.parse($("json").value);if(!Array.isArray(a)||!a.length)throw 0;
   S.qs=a.map(q=>({titel:String(q.titel||""),vraag:String(q.vraag||""),lijst:(q.lijst||[]).map(String),netniet:(q.netniet||[]).map(String),min:Math.abs(+q.min||0),bron:String(q.bron||""),...(q.id?{id:String(q.id)}:{}),...(q.uit?{uit:true}:{})}));
   S.rev={};S.ans={};S.cur=0;drawEd();save();$("msg").textContent=`${S.qs.length} vragen geladen.`}catch(e){$("msg").textContent="Dit is geen geldige back-up."}};
-function closeEd(){if(!$("ed").classList.contains("on"))return;$("ed").classList.remove("on");rarmed=false;$("reset").textContent="Terug naar voorbeeldvragen";render()}
-$("edb").onclick=()=>{drawEd();$("msg").textContent="";$("ed").classList.add("on");$("edclose").focus()};
+function closeEd(){if(!$("ed").classList.contains("on"))return;$("ed").classList.remove("on");rarmed=false;$("reset").textContent="Terug naar voorbeeldvragen";render();if(VRG)setTimeout(()=>parent.VRAGEN_KLAAR?.(),250)}
+const openEd=$("edb").onclick=()=>{drawEd();$("msg").textContent="";$("ed").classList.add("on");$("edclose").focus()};
 $("edclose").onclick=closeEd;
 // boot
 function wis(i){S.qs.splice(i,1);
@@ -403,7 +403,7 @@ window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 {
 // Alleen in de samengevoegde quiz: teams komen van de telefoons, antwoorden ook, punten gaan naar de tussenstand
-const PHONE=location.hash==="#team",QM=location.hash==="#quizmaster";
+const PHONE=location.hash==="#team",QM=VRG||location.hash==="#quizmaster";
 let syncDoc=null,lastSync=null,sendT=0;
 const strip=()=>{const o={...S};delete o.tv;return JSON.stringify(o)};
 window.syncHook=()=>{if(!syncDoc)return;const j=strip();if(j===lastSync)return;lastSync=j;clearTimeout(sendT);sendT=setTimeout(()=>syncDoc.set({s:j,at:Date.now()}).catch(()=>{lastSync=null}),120)};
@@ -498,11 +498,11 @@ if(QDB.room){
     sd.onSnapshot(d=>{
       const j=d.exists?d.data()?.s:null;
       if(!syncDoc){syncDoc=sd;if(!j){ // nieuwe quiz: eigen lijsten blijven, de stand van een vorige quiz in deze browser niet
-        Object.assign(S,{cur:0,rev:{},ans:{},man:{},qph:{},pend:null,begonnen:false});lastSync=null;render();window.syncHook();return}}
+        Object.assign(S,{cur:0,rev:{},ans:{},man:{},qph:{},pend:null,begonnen:false});lastSync=null;render();window.syncHook();if(VRG)openEd();return}}
       if(!j||j===lastSync)return;
       let n;try{n=JSON.parse(j)}catch(e){return}if(!n||!Array.isArray(n.qs)||!n.qs.length)return;
       if(n.begonnen==null)n.begonnen=Object.values(n.rev||{}).some(x=>x.length);
-      lastSync=j;const tv=S.tv;S=n;S.tv=tv;render()});
+      lastSync=j;const tv=S.tv;S=n;S.tv=tv;render();if(VRG&&!$("ed").classList.contains("on"))openEd()});
     db.collection("teams").onSnapshot(s=>{
       QT=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0)).map(t=>({id:t.id,name:String(t.name||"Team"),color:/^#[0-9a-f]{6}$/i.test(t.color)?t.color:"#ffffff"}));
       if(!QT.length)QT=null;

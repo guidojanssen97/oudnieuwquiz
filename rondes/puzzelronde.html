@@ -205,7 +205,7 @@ function play(){let p=S.play[S.cur];if(!p||!Array.isArray(p.order)||p.order.leng
 const pz=()=>S.puzzles[S.cur];
 let timer=null;
 // tijd: S.run={cur,at,left} zolang de klok loopt, zodat tv en regie dezelfde tijd tonen
-const QM=location.hash==="#quizmaster";
+const VRG=location.hash==="#vragen",QM=VRG||location.hash==="#quizmaster";
 function leftNow(){const p=play();return S.run&&S.run.cur===S.cur?Math.max(0,S.run.left-(Date.now()-S.run.at)/1000):p.left}
 function ensureTicker(){
   if(S.run&&!timer){let prev=Math.ceil(leftNow());timer=setInterval(()=>{if(!S.run){clearInterval(timer);timer=null;drawTime();return}
@@ -293,7 +293,7 @@ function drawEditor(){
   $("json").value=JSON.stringify({secs:S.secs,pts:S.pts,puzzles:S.puzzles},null,1);
 }
 function openEd(){stop();drawEditor();$("ed").classList.add("on");$("edclose").focus()}
-function closeEd(){$("ed").classList.remove("on");if(S.cur>=S.puzzles.length)S.cur=0;draw(false)}
+function closeEd(){$("ed").classList.remove("on");if(S.cur>=S.puzzles.length)S.cur=0;draw(false);if(VRG)setTimeout(()=>parent.VRAGEN_KLAAR?.(),250)}
 $("pzs").addEventListener("input",e=>{
   const t=e.target,box=t.closest(".pz");if(!box)return;const P=S.puzzles[+box.dataset.i];
   if(t.dataset.f==="name")P.name=t.value;
@@ -385,11 +385,11 @@ function joinQuiz(){
     db.collection("players").onSnapshot(x=>{PL={};for(const r of x.docs)PL[r.id]=r.data();draw(false)});
     db.collection("teams").onSnapshot(x=>{PT={};for(const r of x.docs)PT[r.id]=r.data();draw(false)});
     d.onSnapshot(x=>{const j=x.exists?x.data()?.s:null;
-      if(!doc){doc=d;if(!j){S.play={};S.cur=0;S.run=null;draw(false);last=null;window.syncHook();return/* nieuwe quiz: geen stand van een vorige quiz meenemen */}}
+      if(!doc){doc=d;if(!j){S.play={};S.cur=0;S.run=null;draw(false);last=null;window.syncHook();if(VRG)openEd();return/* nieuwe quiz: geen stand van een vorige quiz meenemen */}}
       if(!j||j===last)return;let n;try{n=JSON.parse(j)}catch(e){return}if(!n||!Array.isArray(n.puzzles)||!n.puzzles.length)return;
       last=j;const same=n.cur===S.cur;S=Object.assign(fresh(),n);if(S.cur>=S.puzzles.length)S.cur=0;if(addNew(S))save();
       if($("ed").classList.contains("on"))return;
-      draw(same);ensureTicker()});
+      draw(same);ensureTicker();if(VRG)openEd()});
   }).catch(()=>{});
 }
 function boot(d){
