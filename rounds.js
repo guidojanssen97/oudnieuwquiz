@@ -7,7 +7,6 @@ const ROUNDS = {
   netniet: { name:"Net niet", kind:"phone", file:"netniet.html", rules:["Een toplijst: typ op je telefoon één ding dat erin staat.","Plek 1 is 1 punt, de laatste plek de meeste punten.","Maar wie net buiten de lijst valt, krijgt minpunten."] },
   puzzel: { name:"Puzzelronde", kind:"laptop", file:"puzzelronde.html", manual:true, rules:["Twaalf woorden, drie verbanden van vier.","Noem de drie verbanden; een fout antwoord kost een punt.","Elk gevonden verband levert punten op."] },
   doormidden: { name:"Nederland doormidden", kind:"phone", file:"doormidden.html", rules:["Verdeel Nederland op je telefoon met een rechte lijn of een cirkel.","Op de tv staat hoe: bijvoorbeeld 50/50 of 20/80, en of het om de inwoners gaat of om de oppervlakte.","Precies goed is 10 punten, elk procent ernaast kost een punt."] },
-  letter: { name:"Letterronde", kind:"fysiek", file:"letterronde.html", rules:["Iedereen draagt vier letters: buik, rug en twee schouders.","Spel samen het antwoord, ieder laat één letter zien.","Goed gespeld: 3 punten, samen met een ander team 5 punten."] },
   opschaal: { name:"Op schaal", kind:"phone", ieder:true, file:"opschaal.html", rules:["Twee dingen, allebei even groot getekend.","Schuif op je telefoon het oranje ding naar zijn echte grootte.","Hoe dichter bij de echte verhouding, hoe meer punten: maximaal 10."] },
   gelogen: { name:"Eén is gelogen", kind:"phone", file:"gelogen.html", rules:["Drie nieuwsberichten uit 2026: twee zijn echt, één is verzonnen.","Wijs op je telefoon de leugen aan: goed is 5 punten.","Heel zeker? Speel dubbel: 10 punten, maar fout kost er 5."] },
   kennis: { name:"Weet je het?", kind:"phone", file:"kennis.html", rules:["Tien gewone vragen met vier antwoorden.","Kies op je telefoon. Veranderen mag tot de quizmaster stopt.","Elk goed antwoord is 10 punten."] },
@@ -20,15 +19,15 @@ const ROUNDS = {
   vuurpijl: { name:"Vuurpijl", kind:"phone", ieder:true, file:"vuurpijl.html", rules:["De vuurpijl stijgt, en de punten stijgen mee: maximaal 10.","Spring er op je telefoon uit wanneer je durft.","Ontploft hij eerst, dan krijg je niets. Niemand weet wanneer dat is."] },
   water: { name:"Waterduel", kind:"phone", file:"waterduel.html", rules:["Vier teams, twee wedstrijden. Elk team heeft op de telefoon een flesje van 500 ml.","Elke beurt schenk je in het geheim zoveel als je wilt; het meeste water wint de beurt.","Best of 5: wie 3 beurten wint, krijgt 10 punten. Lukt dat niemand, dan wint niemand."] }
 };
-const DEFAULT_ORDER = ["kennis","hoofdstad","netniet","opschaal","puzzel","doormidden","letter","gelogen","cultuur","inzet","kudde","volgorde","eengok","marge","vuurpijl","water"];
+const DEFAULT_ORDER = ["kennis","hoofdstad","netniet","opschaal","puzzel","doormidden","gelogen","cultuur","inzet","kudde","volgorde","eengok","marge","vuurpijl","water"];
 // teamgrootte per ronde: 1 = iedereen alleen; how: "random" of "punten" (eerlijk verdeeld op de stand)
 const TEAMS = { hoofdstad:{size:1,how:"random"}, netniet:{size:2,how:"random"}, opschaal:{size:2,how:"punten"},
-  puzzel:{size:3,how:"punten"}, doormidden:{size:1,how:"random"}, letter:{size:4,how:"random"},
+  puzzel:{size:3,how:"punten"}, doormidden:{size:1,how:"random"},
   kennis:{size:2,how:"random"}, cultuur:{size:2,how:"random"}, gelogen:{size:2,how:"random"}, inzet:{size:2,how:"punten"}, kudde:{size:1,how:"random"}, volgorde:{size:2,how:"random"}, eengok:{size:1,how:"random"}, marge:{size:2,how:"random"},
   vuurpijl:{size:1,how:"random"}, water:{size:0,how:"punten"} }; // 0 = iedereen verdeeld over vier teams (twee bij minder dan vier spelers)
 const KIND = { phone:"Pak je telefoon erbij", laptop:"Op het grote scherm", fysiek:"Iedereen staan!" };
 const KIND_SHORT = { phone:"telefoon", laptop:"laptop", fysiek:"fysiek" };
-const AUTO = ["kennis","hoofdstad","netniet","opschaal","puzzel","doormidden","letter","gelogen","cultuur","inzet","kudde","volgorde","eengok","marge","vuurpijl","water"];
+const AUTO = ["kennis","hoofdstad","netniet","opschaal","puzzel","doormidden","gelogen","cultuur","inzet","kudde","volgorde","eengok","marge","vuurpijl","water"];
 
 const GROUPNAMES = ["Oliebollen","Vuurpijlen","Knalerwten","Sterretjes","Appelflappen","Champagne","Rotjes","Gourmetters","Aftellers","Klokkenluiders","Nieuwjaarsduikers","Confetti"];
 const COLORS = ["#ff6b4a","#7cc6fe","#ffd23f","#6ee7a8","#c792ff","#ff8fc7","#ffffff","#ff9f1c","#2ec4b6","#b5e48c","#a0a0ff","#f15bb5"];

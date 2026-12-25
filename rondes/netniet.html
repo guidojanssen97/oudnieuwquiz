@@ -240,7 +240,7 @@ const DEMO=[
 {titel:"Top 10: meeste volgers op Instagram",vraag:"Accounts met de meeste volgers.",lijst:["Instagram zelf | 684 mln","Cristiano Ronaldo | 680 mln","Lionel Messi | 516 mln","Selena Gomez | 400 mln","Kylie Jenner | 379 mln","Dwayne Johnson / The Rock | 378 mln","Ariana Grande | 360 mln","Kim Kardashian | 342 mln","Beyoncé | 297 mln","Khloé Kardashian | 289,6 mln"],netniet:["Nike | 289,6 mln","Kendall Jenner | 276 mln"],min:5,bron:"Social Fetch, stand 4 december 2026. Plek 10 en 11 zijn bijna gelijk: controleer vlak voor de quiz."},
 {titel:"Top 5: meest bekeken Netflix-series",vraag:"Per seizoen, op aantal weergaven. Noem serie én seizoen.",lijst:["Squid Game (seizoen 1) | 265 mln","Wednesday (seizoen 1) | 252 mln","Squid Game (seizoen 2) | 193 mln","Squid Game (seizoen 3) | 146 mln","Adolescence | 143 mln"],netniet:["Stranger Things (seizoen 4) | 141 mln","Stranger Things (seizoen 5) | 134 mln"],min:3,bron:"Netflix-cijfers via What's on Netflix (december 2026)"},
 {titel:"Top 3: snelste landdieren",vraag:"Topsnelheid op het land.",lijst:["Jachtluipaard / Cheeta | 121 km/u","Gaffelbok / Pronghorn | 89 km/u","Springbok | 89 km/u"],netniet:["Gnoe | 80 km/u","Leeuw | 80 km/u","Hertebok / Blackbuck | 80 km/u"],min:3,bron:"WorldAtlas, The fastest animals in the world"},
-{titel:"Top 10: meest gekochte producten in de supermarkt",vraag:"Wat Nederlanders het vaakst in hun winkelmandje leggen.",lijst:["Bananen","Melk","Eieren","Brood","Frisdrank","Voorverpakt vlees","Bier","Paprika","Zoutjes / chips","Komkommer"],netniet:[],min:0,bron:"CBL (Centraal Bureau Levensmiddelenhandel), 'Wat zit er in jouw winkelmandje?' (2021), volgorde zoals CBL ze noemt"},
+null, // d29 is vervallen; de plek blijft leeg zodat de nummers van de andere lijsten gelijk blijven
 {titel:"Top 5: elementen in het menselijk lichaam",vraag:"Op aandeel in je lichaamsgewicht.",lijst:["Zuurstof | 65%","Koolstof | 18,5%","Waterstof | 9,5%","Stikstof | 3,2%","Calcium | 1,5%"],netniet:["Fosfor | 1,0%","Kalium | 0,4%"],min:3,bron:"Wikipedia, Composition of the human body"},
 {titel:"Top 5: meeste Grand Slam-titels in het herenenkel",vraag:"Tennis, gewonnen Grand Slam-toernooien in het enkelspel.",lijst:["Novak Djokovic | 24","Rafael Nadal | 22","Roger Federer | 20","Pete Sampras | 14","Roy Emerson | 12"],netniet:["Rod Laver | 11","Björn Borg | 11"],min:3,bron:"Stand na het seizoen 2026 (tennis-db.com, 22 november 2026). Carlos Alcaraz staat op 7."},
 {titel:"Top 8: meest getelde tuinvogels van 2026",vraag:"Uitslag van de Nationale Tuinvogeltelling, in heel Nederland.",lijst:["Koolmees | 273.142","Huismus / Mus | 257.870","Pimpelmees | 197.544","Merel | 141.504","Vink | 123.251","Kauw | 119.189","Houtduif / Duif | 87.038","Spreeuw | 85.457"],netniet:["Ekster | 84.972","Roodborst / Roodborstje | 79.394"],min:4,bron:"Vogelbescherming, Nationale Tuinvogeltelling 2026"},
@@ -255,7 +255,8 @@ const DEMO=[
 {titel:"Top 7: automerken die het meest rondrijden in Nederland",vraag:"Alle personenauto’s op kenteken, begin 2025.",lijst:["Volkswagen / VW | 1.121.799","Toyota | 702.583","Opel | 629.574","Peugeot | 626.886","Renault | 599.660","Ford | 589.428","Kia | 432.680"],netniet:["BMW | 426.294","Mercedes-Benz / Mercedes | 400.091","Volvo | 387.639"],min:4,bron:"RDC en RAI Vereniging via AutoRAI, 1 januari 2025"},
 {titel:"Top 5: rijkste mensen ter wereld",vraag:"Geschat vermogen, eind december 2026.",lijst:["Elon Musk | $944 mld","Jeff Bezos | $390 mld","Mark Zuckerberg | $251 mld","Larry Page | $240 mld","Sergey Brin | $221 mld"],netniet:["Michael Dell | $210 mld","Larry Ellison | $159 mld"],min:3,bron:"Forbes Real-Time via LiteFinance, 23 december 2026. Plek 3 tot 5 wisselen vaak."}
 ];
-DEMO.forEach((q,i)=>q.id="d"+(i+1));
+DEMO.forEach((q,i)=>{if(q)q.id="d"+(i+1)});
+for(let i=DEMO.length;i--;)if(!DEMO[i])DEMO.splice(i,1);
 // aardrijkskunde- en landenvragen staan standaard uit (feedback: te veel topografie)
 const GEO=["d2","d3","d4","d5","d6","d9","d11","d12","d13","d14","d15"];
 DEMO.forEach(q=>{if(GEO.includes(q.id))q.uit=true});
@@ -379,7 +380,7 @@ $("qs").addEventListener("input",e=>{const f=e.target.dataset.f,qi=e.target.clos
 $("qs").addEventListener("click",e=>{const a=e.target.dataset.act,qi=+e.target.closest("[data-q]")?.dataset.q;if(!a)return;
   const mv=(i,j)=>{[S.qs[i],S.qs[j]]=[S.qs[j],S.qs[i]];for(const o of[S.rev,S.ans]){const x=o[i];o[i]=o[j];o[j]=x;if(o[i]===undefined)delete o[i];if(o[j]===undefined)delete o[j]}};
   if(a==="up")mv(qi,qi-1);else if(a==="down")mv(qi,qi+1);
-  else if(a==="del"){if(S.qs.length<2)return;S.qs.splice(qi,1);for(const o of[S.rev,S.ans]){const n={};for(const k in o){if(+k<qi)n[k]=o[k];else if(+k>qi)n[k-1]=o[k]}for(const k in o)delete o[k];Object.assign(o,n)}S.cur=Math.min(S.cur,S.qs.length-1)}
+  else if(a==="del"){if(S.qs.length<2)return;wis(qi)}
   S.pend=null;drawEd();save()});
 $("addq").onclick=()=>{S.qs.push({titel:"Top 10: ...",vraag:"",lijst:[],netniet:[],min:5,bron:""});drawEd();$("qs").lastElementChild.querySelector("input").focus()};
 let rarmed=false;
@@ -392,7 +393,11 @@ function closeEd(){if(!$("ed").classList.contains("on"))return;$("ed").classList
 $("edb").onclick=()=>{drawEd();$("msg").textContent="";$("ed").classList.add("on");$("edclose").focus()};
 $("edclose").onclick=closeEd;
 // boot
-function merge(){if(!S.seen)S.seen=["d1","d2","d3","d4","d5","d6","d7","d8"];if(!S.mig21){S.mig21=1;for(const q of S.qs)if(GEO.includes(q.id))q.uit=true}for(const q of DEMO)if(!S.seen.includes(q.id)){S.seen.push(q.id);if(!S.qs.some(x=>x.id===q.id||x.titel===q.titel))S.qs.push(clone(q))}}
+function wis(i){S.qs.splice(i,1);
+  for(const o of[S.rev,S.ans]){const n={};for(const k in o){if(+k<i)n[k]=o[k];else if(+k>i)n[k-1]=o[k]}for(const k in o)delete o[k];Object.assign(o,n)}
+  if(S.cur>i)S.cur--;S.cur=Math.min(S.cur|0,S.qs.length-1)}
+// een vervallen lijst verdwijnt ook uit een quiz die al bewaard was, behalve als hij daar al gespeeld is
+function merge(){const oud=S.qs.findIndex(q=>q.id==="d29");if(oud>=0&&S.qs.length>1&&!S.rev?.[oud]?.length&&!(S.begonnen&&S.cur===oud)){wis(oud);S.pend=null}if(!S.seen)S.seen=["d1","d2","d3","d4","d5","d6","d7","d8"];if(!S.mig21){S.mig21=1;for(const q of S.qs)if(GEO.includes(q.id))q.uit=true}for(const q of DEMO)if(!S.seen.includes(q.id)){S.seen.push(q.id);if(!S.qs.some(x=>x.id===q.id||x.titel===q.titel))S.qs.push(clone(q))}}
 function start(d){S=(d&&Array.isArray(d.qs)&&d.qs.length?d:null)||load()||fresh();merge();S.cur=Math.min(S.cur|0,S.qs.length-1);render()}
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);

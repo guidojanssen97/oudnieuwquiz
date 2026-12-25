@@ -6,7 +6,7 @@
 <title>Film, tv en muziek</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="vragen.css?v=2">
+<link rel="stylesheet" href="vragen.css?v=3">
 </head>
 <body>
 <script src="../lib/mqtt.min.js"></script>
@@ -18,8 +18,31 @@ window.RONDE = {
  "naam": "Film, tv en muziek",
  "type": "open",
  "acc": "#ff8fc7",
- "intro": "Open vragen over films, series en muziek. Typ het antwoord op je telefoon. Goed is 10 punten.",
+ "intro": "Open vragen over films, series en muziek, met raadplaatjes en videoclips erbij. Typ het antwoord op je telefoon. Goed is 10 punten.",
  "vragen": [
+  {
+   "v": "Welke serie herken je in deze vier plaatjes?",
+   "antwoord": "Wednesday",
+   "ok": [
+    "Wednesday",
+    "Wednesday Addams"
+   ],
+   "uitleg": "Wednesday Addams met haar vlechten, het handje Thing en de cello.",
+   "beeld": "school.svg"
+  },
+  {
+   "v": "Welke wereldhit uit 1990 leende het basloopje van dit nummer?",
+   "antwoord": "Ice Ice Baby",
+   "ok": [
+    "Ice Ice Baby",
+    "Vanilla Ice"
+   ],
+   "uitleg": "Vanilla Ice hield eerst vol dat zijn loopje anders was. Later kwamen Queen en David Bowie er toch bij te staan als schrijvers.",
+   "clip": {
+    "id": "a01QQZyl-_I",
+    "vanaf": 0
+   }
+  },
   {
    "v": "Welke film, slecht samengevat? ‘Man krijgt verkering met zijn besturingssysteem.’",
    "antwoord": "Her",
@@ -29,12 +52,60 @@ window.RONDE = {
    "uitleg": "Uit 2013, met Joaquin Phoenix en de stem van Scarlett Johansson."
   },
   {
+   "v": "Welke film herken je in deze vier plaatjes?",
+   "antwoord": "Dune",
+   "ok": [
+    "Dune",
+    "Dune Part Two",
+    "Dune Part One"
+   ],
+   "uitleg": "De zandworm, de blauwe ogen van de Fremen, het mes crysknife en de twee manen van Arrakis.",
+   "beeld": "zand.svg"
+  },
+  {
+   "v": "In welk land werd deze zanger geboren?",
+   "antwoord": "België",
+   "ok": [
+    "België",
+    "Belgie",
+    "Brugge"
+   ],
+   "uitleg": "Gotye heet Wouter De Backer en komt uit Brugge. Als peuter verhuisde hij naar Australië.",
+   "clip": {
+    "id": "8UVNT4wvIGY",
+    "vanaf": 0
+   }
+  },
+  {
    "v": "Welke band zong ‘Klokken’, ‘Geel’ en ‘Repareer jou’?",
    "antwoord": "Coldplay",
    "ok": [
     "Coldplay"
    ],
    "uitleg": "Clocks, Yellow en Fix You."
+  },
+  {
+   "v": "Welke serie herken je in deze vier plaatjes?",
+   "antwoord": "Squid Game",
+   "ok": [
+    "Squid Game",
+    "Squidgame"
+   ],
+   "uitleg": "Het suikerkoekje, de knikkers, het pak van speler 456 en een bewaker.",
+   "beeld": "spel.svg"
+  },
+  {
+   "v": "Op welke hit van Bruno Mars lijkt dit nummer een antwoord te zijn?",
+   "antwoord": "When I Was Your Man",
+   "ok": [
+    "When I Was Your Man",
+    "I Was Your Man"
+   ],
+   "uitleg": "Hij zong dat hij bloemen had moeten kopen, zij zingt dat ze die zelf wel koopt.",
+   "clip": {
+    "id": "G7KNmW9a75Y",
+    "vanaf": 0
+   }
   },
   {
    "v": "Welke Nederlandse actrice speelde de slechterik Xenia Onatopp in de Bondfilm GoldenEye?",
@@ -47,12 +118,58 @@ window.RONDE = {
    "uitleg": "Ze knelde mannen dood tussen haar dijen."
   },
   {
+   "v": "Welke film herken je in deze vier plaatjes?",
+   "antwoord": "Oppenheimer",
+   "ok": [
+    "Oppenheimer"
+   ],
+   "uitleg": "De hoed, het atoom, de Trinity-test en de pijp.",
+   "beeld": "bom.svg"
+  },
+  {
+   "v": "Naar welk eiland gaan deze zangers in hun andere grote zomerhit?",
+   "antwoord": "Ibiza",
+   "ok": [
+    "Ibiza"
+   ],
+   "uitleg": "We’re Going to Ibiza! kwam in 1999 uit.",
+   "clip": {
+    "id": "6Zbi0XmGtMw",
+    "vanaf": 0
+   }
+  },
+  {
    "v": "In welk verzonnen stadje speelt Goede Tijden, Slechte Tijden?",
    "antwoord": "Meerdijk",
    "ok": [
     "Meerdijk"
    ],
    "uitleg": "Al sinds 1990."
+  },
+  {
+   "v": "Welk tv-programma herken je in deze vier plaatjes?",
+   "antwoord": "De Verraders",
+   "ok": [
+    "De Verraders",
+    "Verraders",
+    "The Traitors",
+    "Traitors"
+   ],
+   "uitleg": "De mantel, het kasteel, de lantaarn en de zilverstaven.",
+   "beeld": "mantel.svg"
+  },
+  {
+   "v": "In welke hit van Madonna zit dit melodietje?",
+   "antwoord": "Hung Up",
+   "ok": [
+    "Hung Up",
+    "Hang up"
+   ],
+   "uitleg": "Uit 2005. Madonna schreef ABBA een brief om toestemming te vragen.",
+   "clip": {
+    "id": "XEjLoHdbVeE",
+    "vanaf": 0
+   }
   },
   {
    "v": "Welke film? ⏰ 🍊",
@@ -64,12 +181,60 @@ window.RONDE = {
    "uitleg": "Van Stanley Kubrick, uit 1971."
   },
   {
+   "v": "Welke film herken je in deze vier plaatjes?",
+   "antwoord": "Wicked",
+   "ok": [
+    "Wicked",
+    "Wicked For Good"
+   ],
+   "uitleg": "De hoed van Elphaba, de bubbel van Glinda, de bezem en de Smaragden Stad.",
+   "beeld": "heks.svg"
+  },
+  {
+   "v": "In welke stad ligt de wijk waar dit nummer over gaat?",
+   "antwoord": "Seoul",
+   "ok": [
+    "Seoul",
+    "Seoel",
+    "Soul"
+   ],
+   "uitleg": "Gangnam is een rijke wijk in Seoul. Dit was in 2012 de eerste video met een miljard weergaven op YouTube.",
+   "clip": {
+    "id": "9bZkp7q19f0",
+    "vanaf": 0
+   }
+  },
+  {
    "v": "Welke Nederlandse band stond in 1970 op nummer 1 in Amerika met Venus?",
    "antwoord": "Shocking Blue",
    "ok": [
     "Shocking Blue"
    ],
    "uitleg": "Mariska Veres was de zangeres."
+  },
+  {
+   "v": "Welke serie herken je in deze vier plaatjes?",
+   "antwoord": "The Last of Us",
+   "ok": [
+    "The Last of Us",
+    "Last of Us"
+   ],
+   "uitleg": "De schimmel, Joels gitaar, het gasmasker en de giraf.",
+   "beeld": "schimmel.svg"
+  },
+  {
+   "v": "Welke rapper gebruikte dit nummer voor een hit over een geobsedeerde fan?",
+   "antwoord": "Eminem",
+   "ok": [
+    "Eminem",
+    "Stan",
+    "Slim Shady"
+   ],
+   "uitleg": "Stan, uit 2000. Dido werd er zelf ook wereldberoemd door.",
+   "clip": {
+    "id": "1TO48Cnl66w",
+    "vanaf": 0
+   }
   },
   {
    "v": "Welke film, slecht samengevat? ‘Arm gezin krijgt een voor een baantjes in hetzelfde rijke huis en verzwijgt dat ze familie zijn.’",
@@ -81,6 +246,30 @@ window.RONDE = {
    "uitleg": "De Zuid-Koreaanse film won in 2020 de Oscar voor beste film."
   },
   {
+   "v": "Welke film herken je in deze vier plaatjes?",
+   "antwoord": "Top Gun: Maverick",
+   "ok": [
+    "Top Gun Maverick",
+    "Top Gun",
+    "Maverick"
+   ],
+   "uitleg": "De straaljager, de pilotenbril, de motor en het leren jack.",
+   "beeld": "vlieg.svg"
+  },
+  {
+   "v": "Van welke zanger is het origineel waar dit nummer op gebouwd is?",
+   "antwoord": "Stevie Wonder",
+   "ok": [
+    "Stevie Wonder",
+    "Wonder"
+   ],
+   "uitleg": "Pastime Paradise, uit 1976.",
+   "clip": {
+    "id": "SQCSxqScSVQ",
+    "vanaf": 0
+   }
+  },
+  {
    "v": "Welk nummer uit 1985 werd in 2022 opnieuw een wereldhit door Stranger Things?",
    "antwoord": "Running Up That Hill",
    "ok": [
@@ -89,6 +278,16 @@ window.RONDE = {
     "A Deal with God"
    ],
    "uitleg": "Van Kate Bush. In Engeland werd het pas 37 jaar later nummer 1."
+  },
+  {
+   "v": "Welke serie herken je in deze vier plaatjes?",
+   "antwoord": "The Queen’s Gambit",
+   "ok": [
+    "The Queens Gambit",
+    "Queens Gambit"
+   ],
+   "uitleg": "De dame, het bord, de groene pillen en de schaakklok.",
+   "beeld": "bord.svg"
   },
   {
    "v": "Welke film won in 2026 de Oscar voor beste film?",
@@ -251,7 +450,9 @@ window.RONDE = {
  ]
 };
 </script>
-<script src="vragen.js?v=5"></script>
+<script src="../fragmenten.js?v=1"></script>
+<script src="decor.js?v=1"></script>
+<script src="vragen.js?v=6"></script>
 <script src="../feest.js?v=8"></script>
 </body>
 </html>
