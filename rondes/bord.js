@@ -296,6 +296,9 @@ async function nieuws(){
 const ev=id=>G.cur?.ev===id,prijs=()=>ev("korting")?7:PRICE,maal=()=>(ev("dubbel")||(isLaatste()&&G.beurt>2))?2:1;
 // de tol van de ladderbrug: elke oversteek maakt hem 1 duurder, voor alle teams
 const TOL=[4,10],tol=()=>G.tol??TOL[0],scheelt=()=>{const a=N.find(n=>n.to.some(e=>e.s==="brug")),b=a.to.find(e=>e.s==="brug");let i=b.n,k=0;while(i>G.len){k++;i=N[i].to[0].n}return i-N.indexOf(a)-1-k};
+// het steile ijspad: wie er in één beurt overheen rent, glijdt 1 op de 3 keer uit; wie erop stopt, kiest daar zelf (wak)
+const GLIJ=1/3,ijsVan=e=>{const b=N[e.n].van;let i=e.n,k=0;while(i>G.len){k++;i=N[i].to[0].n}return {k,kort:i-b-1-k}};
+const ijsTekst=(e,t,n)=>{const {k,kort}=ijsVan(e);return `Het steile ijspad: ${kort} vakjes korter. ${n>k?`1 op de 3 keer glijd je uit: 4 oliebollen kwijt, terug naar hier en je beurt is voorbij${t.tas.includes("schoen")?". Je spijkerschoenen redden je één keer":""}`:"Je stopt deze beurt op het ijs en kiest daar: rennen of schuifelen"}`};
 const dicht=(e,t)=>(ev("dooi")&&e.s==="ijs")||(ev("brug")&&e.s==="brug")||(e.s==="brug"&&t.ol<tol());
 
 // ---------- uitleg bij de velden ----------
@@ -372,14 +375,22 @@ async function langs(t){ // dingen die je in het voorbijgaan tegenkomt; true = m
   if(y==="pot"&&t.ol>0){const n=-gain(t,-2);G.pot+=n;O.zetPot(G.pot);await halt(t,"pot",`${bollen(n)} erbij. Er zitten er nu ${G.pot} in.`)}
 }
 const vliegOp=async t=>{t.doe="val";await tween(900,p=>{t.h=Math.sin(p*Math.PI)*4});t.h=0;t.doe="sip";setTimeout(()=>t.doe=null,D(900))};
+// onderweg op het ijspad: houdt het ijs? geeft true als het team valt
+async function kraakt(t){
+  geluid.kraak();t.doe="sip";say("Krak… houdt het ijs?",`${ww(t,"rent","rennen")} over het steile ijspad.`);O.pluis.knal(t.p.x,t.p.y+.2,t.p.z,["#bff0ff","#fff"],18,3,.7,9);await wait(1500);t.doe=null;
+  if(R()>=GLIJ){say("Het ijs houdt!","Snel verder.");roep(t,"blij");await wait(1000);say();return false}
+  if(schoen(t)){say("Spijkerschoenen!",`${ww(t,"glijdt","glijden")} uit, maar ${ww(t,"blijft","blijven").slice(t.name.length+1)} overeind.`);await wait(1700);say();return false}
+  await zak(t);await wait(900);say();return true
+}
 async function loop(t,n){
-  t.gerrit=null;let tel=zweef(boven(t,3.7),"","","rest",0);
+  t.gerrit=null;let krak=0,tel=zweef(boven(t,3.7),"","","rest",0); // krak = na hoeveel stappen het ijs kraakt
   if(N[t.at].t==="grot"){await hop(t,O.grot.van);n--}
   for(;n>0&&!top(t);n--){
     tel.e.textContent=n;tel.e.hidden=false;const o=N[t.at].to.filter(e=>!dicht(e,t));let w=o[0];
     if(o.length>1){O.ver=.55;const pl=pijlen(o.map(e=>e.n));say("Welke kant op?",`${ww(t,"kiest","kiezen")} op de telefoon.`);
-      w=o[await kies(t,"Welke kant op?",`Nog ${n} ${n===1?"stap":"stappen"}.`,o.map(e=>e.s==="grot"?`De berggrot: gooi ${nodig()} of hoger, dan ben je in één keer een verdieping hoger`:e.s==="brug"?`De ladderbrug: ${scheelt()} vakjes korter, tol nu ${tol()} oliebollen${tol()<TOL[1]?". Daarna wordt hij 1 duurder voor iedereen":""}`:e.l))];pl();O.ver=0;say();kijk("Daar gaan we","Kijk naar de tv.",t.id);if(w.s==="brug"){gain(t,-tol());G.tol=Math.min(TOL[1],tol()+1)}if(w.s)t.van=t.at}
+      w=o[await kies(t,"Welke kant op?",`Nog ${n} ${n===1?"stap":"stappen"}.`,o.map(e=>e.s==="grot"?`De berggrot: gooi ${nodig()} of hoger, dan ben je in één keer een verdieping hoger`:e.s==="brug"?`De ladderbrug: ${scheelt()} vakjes korter, tol nu ${tol()} oliebollen${tol()<TOL[1]?". Daarna wordt hij 1 duurder voor iedereen":""}`:e.s==="ijs"?ijsTekst(e,t,n):e.l))];pl();O.ver=0;say();kijk("Daar gaan we","Kijk naar de tv.",t.id);if(w.s==="brug"){gain(t,-tol());G.tol=Math.min(TOL[1],tol()+1)}if(w.s)t.van=t.at;if(w.s==="ijs"){const {k}=ijsVan(w);krak=n>k?1+(R()*k|0):0}}
     O.ver=RUIM;await hop(t,w.n);if(N[t.at].t==="grot"){O.ver=0;weg(tel);await grot(t,true);return true}if(top(t)){n=0;break}tel.e.hidden=true;if(await langs(t)){O.ver=0;weg(tel);return true}
+    if(krak&&!--krak&&await kraakt(t)){O.ver=0;weg(tel);return true}
   }
   O.ver=0;weg(tel);t.ry=0;
 }
@@ -570,12 +581,14 @@ async function carbid(t){
   geluid.knal();O.vonk.knal(t.p.x,t.p.y+1,t.p.z,["#ff8a1f","#ffcf3f","#fff"],140,12,1.2);O.schok=1;roep(t,"Aaaah!");
   const to=Math.min(G.len-1,t.at+n);O.ver=1;await vlieg(t,to,1900,9);O.ver=0;O.schok=.4;gain(t,3);say("Geland!",`${n} plekken hoger, met 3 oliebollen voor de moed.`);
 }
+// door het ijs zakken: 4 oliebollen kwijt en terug naar het begin van het ijspad
+async function zak(t){geluid.kraak();O.pluis.knal(t.p.x,t.p.y+.2,t.p.z,["#bff0ff","#fff"],60,7,1,9);roep(t,"au");t.stat.pech++;const y=t.p.y;t.doe="val";await tween(500,p=>{t.p.y=y-p*2.4});gain(t,-4);say("Krak! Een nat pak","4 oliebollen kwijt, en weer naar beneden.");await wait(900);t.p.y=y;await vlieg(t,N[t.at].van??Math.max(0,G.len>>2),900,3)}
 async function wak(t){
   say("Dun ijs…","Voorzichtig of vol gas?");roep(t,"Brrr!");
   if(schoen(t)){gain(t,6);say("Spijkerschoenen!","Zo loop je er gewoon overheen: 6 oliebollen.");return}
   if(await kies(t,"Dun ijs","Hoe steken jullie over?",["Eroverheen rennen: 6 oliebollen, maar 1 op de 3 keer zak je erdoor en val je terug","Voorzichtig schuifelen: veilig, 1 oliebol"],()=>R()<.6?0:1)){gain(t,1);say("Voetje voor voetje","Veilig aan de overkant.");return}
   say("Houdt het?");await wait(1100);
-  if(R()<.33){geluid.kraak();O.pluis.knal(t.p.x,t.p.y+.2,t.p.z,["#bff0ff","#fff"],60,7,1,9);roep(t,"au");t.stat.pech++;const y=t.p.y;t.doe="val";await tween(500,p=>{t.p.y=y-p*2.4});gain(t,-4);say("Krak! Een nat pak","4 oliebollen kwijt, en weer naar beneden.");await wait(900);t.p.y=y;await vlieg(t,N[t.at].van??Math.max(0,G.len>>2),900,3)}
+  if(R()<GLIJ)await zak(t);
   else{gain(t,6);roep(t,"blij");say("Het houdt!","6 oliebollen voor de durf.")}
 }
 // een iglo is te koop; daarna betalen andere teams tol aan de eigenaar
