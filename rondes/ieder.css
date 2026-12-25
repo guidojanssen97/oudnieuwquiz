@@ -1,0 +1,17 @@
+/* rondes waarin elke speler op de eigen telefoon speelt (zie ieder.js) */
+.ploeg{padding:clamp(7px,1.1vh,14px) 0;border-bottom:1px solid var(--line);font-weight:700}
+.ploeg header{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;font-size:clamp(16px,1.35vw,27px);line-height:1.2}
+.ploeg header i{width:.7em;height:.7em;border-radius:50%}
+.ploeg header b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ploeg .bij{color:var(--ok,#6ee7a8);white-space:nowrap}
+.ploeg .leden{display:flex;flex-wrap:wrap;gap:5px 6px;margin-top:6px}
+.lid{display:inline-flex;gap:.45em;align-items:center;max-width:100%;padding:.1em .6em;border-radius:99px;border:2px solid var(--line);background:rgba(0,0,0,.25);font-size:clamp(14px,1.1vw,22px);line-height:1.35;font-weight:700}
+.lid>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lid b{color:var(--acc)}
+.lid.klaar{border-color:var(--ok,#6ee7a8)}
+.lid.nul{border-color:transparent;color:var(--mute)}.lid.nul b{color:var(--no,#ff8a75)}
+.lid.weg{opacity:.5;border-style:dashed}
+.lid.uit{opacity:.6;text-decoration:line-through}
+button.lid{min-height:38px;font-size:15px;cursor:pointer}
+.solo .ploeg{padding:4px 0}
+.solo .ploeg header{font-size:clamp(14px,1.15vw,22px)}

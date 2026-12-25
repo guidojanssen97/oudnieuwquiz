@@ -1,13 +1,14 @@
 // rounds.js: de rondes, de teamindeling per ronde en de stand per speler.
 // Gedeeld door tv, regie en telefoon.
 (function(){
+// ieder:true = elke speler antwoordt op de eigen telefoon en de teamscore is het gemiddelde (rondes/ieder.js)
 const ROUNDS = {
   hoofdstad: { name:"Waar ligt de hoofdstad?", kind:"phone", file:"hoofdstad.html", rules:["Je ziet het silhouet van een land. Raad eerst welk land het is: goed is 5 punten.","Daarna zie je meteen het goede land en tik je aan waar de hoofdstad ligt.","Hoe dichterbij, hoe meer punten: maximaal 10."] },
   netniet: { name:"Net niet", kind:"phone", file:"netniet.html", rules:["Een toplijst: typ op je telefoon één ding dat erin staat.","Plek 1 is 1 punt, de laatste plek de meeste punten.","Maar wie net buiten de lijst valt, krijgt minpunten."] },
   puzzel: { name:"Puzzelronde", kind:"laptop", file:"puzzelronde.html", manual:true, rules:["Twaalf woorden, drie verbanden van vier.","Noem de drie verbanden; een fout antwoord kost een punt.","Elk gevonden verband levert punten op."] },
   doormidden: { name:"Nederland doormidden", kind:"phone", file:"doormidden.html", rules:["Verdeel Nederland op je telefoon met een rechte lijn of een cirkel.","Op de tv staat hoe: bijvoorbeeld 50/50 of 20/80, en of het om de inwoners gaat of om de oppervlakte.","Precies goed is 10 punten, elk procent ernaast kost een punt."] },
   letter: { name:"Letterronde", kind:"fysiek", file:"letterronde.html", rules:["Iedereen draagt vier letters: buik, rug en twee schouders.","Spel samen het antwoord, ieder laat één letter zien.","Goed gespeld: 3 punten, samen met een ander team 5 punten."] },
-  opschaal: { name:"Op schaal", kind:"phone", file:"opschaal.html", rules:["Twee dingen, allebei even groot getekend.","Schuif op je telefoon het oranje ding naar zijn echte grootte.","Hoe dichter bij de echte verhouding, hoe meer punten: maximaal 10."] },
+  opschaal: { name:"Op schaal", kind:"phone", ieder:true, file:"opschaal.html", rules:["Twee dingen, allebei even groot getekend.","Schuif op je telefoon het oranje ding naar zijn echte grootte.","Hoe dichter bij de echte verhouding, hoe meer punten: maximaal 10."] },
   gelogen: { name:"Eén is gelogen", kind:"phone", file:"gelogen.html", rules:["Drie nieuwsberichten uit 2026: twee zijn echt, één is verzonnen.","Wijs op je telefoon de leugen aan: goed is 5 punten.","Heel zeker? Speel dubbel: 10 punten, maar fout kost er 5."] },
   kennis: { name:"Weet je het?", kind:"phone", file:"kennis.html", rules:["Tien gewone vragen met vier antwoorden.","Kies op je telefoon. Veranderen mag tot de quizmaster stopt.","Elk goed antwoord is 10 punten."] },
   cultuur: { name:"Film, tv en muziek", kind:"phone", file:"cultuur.html", rules:["Open vragen: er staan geen antwoorden bij.","Typ het op je telefoon. Een klein typefoutje is niet erg.","Elk goed antwoord is 10 punten."] },
@@ -16,7 +17,7 @@ const ROUNDS = {
   volgorde: { name:"Op volgorde", kind:"phone", file:"volgorde.html", rules:["Sleep vijf dingen op je telefoon in de goede volgorde.","Alles goed is 10 punten.","Elk tweetal dat verkeerd om staat kost 2 punten."] },
   eengok: { name:"Eén gok", kind:"phone", file:"eengok.html", rules:["Wie of wat ben ik? Er komen vijf hints, van vaag naar makkelijk.","Je mag maar één keer gokken, dus kies je moment.","Bij de eerste hint is goed 10 punten, elke hint later 2 minder."] },
   marge: { name:"Van tot", kind:"phone", file:"marge.html", rules:["Geef geen getal, maar een marge: van zoveel tot zoveel.","Het antwoord moet ertussen zitten, anders krijg je niets.","Hoe smaller je marge, hoe meer punten: maximaal 10."] },
-  vuurpijl: { name:"Vuurpijl", kind:"phone", file:"vuurpijl.html", rules:["De vuurpijl stijgt, en de punten stijgen mee: maximaal 10.","Spring er op je telefoon uit wanneer je durft.","Ontploft hij eerst, dan krijg je niets. Niemand weet wanneer dat is."] },
+  vuurpijl: { name:"Vuurpijl", kind:"phone", ieder:true, file:"vuurpijl.html", rules:["De vuurpijl stijgt, en de punten stijgen mee: maximaal 10.","Spring er op je telefoon uit wanneer je durft.","Ontploft hij eerst, dan krijg je niets. Niemand weet wanneer dat is."] },
   water: { name:"Waterduel", kind:"phone", file:"waterduel.html", rules:["Vier teams, twee wedstrijden. Elk team heeft op de telefoon een flesje van 500 ml.","Elke beurt schenk je in het geheim zoveel als je wilt; het meeste water wint de beurt.","Best of 5: wie 3 beurten wint, krijgt 10 punten. Lukt dat niemand, dan wint niemand."] }
 };
 const DEFAULT_ORDER = ["kennis","hoofdstad","netniet","opschaal","puzzel","doormidden","letter","gelogen","cultuur","inzet","kudde","volgorde","eengok","marge","vuurpijl","water"];
@@ -130,6 +131,7 @@ function roundTeamTotals(id, scores, manual){
   const tot = {};
   if (ROUNDS[id]?.manual){ for (const [t,v] of Object.entries(manual?.[id] || {})) tot[t] = +v || 0; return tot; }
   for (const r of Object.values(scores?.[id]?.rounds || {})) for (const [t,v] of Object.entries(r?.pts || {})) tot[t] = (tot[t] || 0) + (typeof v === "number" ? v : (+v?.p || 0));
+  for (const t in tot) tot[t] = Math.round(tot[t]); // gemiddeldes per team zijn geen hele punten
   return tot;
 }
 // stand per speler: elke speler krijgt de punten van zijn team in die ronde

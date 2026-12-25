@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vragen.css?v=2">
+<link rel="stylesheet" href="ieder.css?v=1">
 <style>
 :root{--acc:#ffcf3f}
 .num{font-family:"Archivo Black",sans-serif;font-variant-numeric:tabular-nums;line-height:.9;color:var(--acc)}
@@ -26,11 +27,9 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .chute{display:grid;justify-items:center;font-weight:800;font-size:clamp(13px,1.25vw,25px);line-height:1.2}
 .chute svg{height:1.5em;display:block}
 .chute span{max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.05em .6em;border-radius:99px;background:var(--bg2);border:2px solid var(--c)}
-.veel .chute{font-size:clamp(12px,.95vw,19px)}
+.veel .chute{font-size:clamp(13px,1.05vw,21px)}
 #punt{text-align:center;padding-bottom:1.6vh;margin-bottom:1vh;border-bottom:1px solid var(--line)}
 #punt .num{font-size:clamp(80px,9vw,180px)}
-.veel .trow{padding:4px 0;font-size:clamp(13px,1vw,19px)}
-.trow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .welkom{max-width:46ch}
 .welkom .pijl{height:26vh;margin:0 auto 2vh;transform:rotate(12deg)}
 
@@ -53,8 +52,10 @@ canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 <body>
 <script src="../lib/mqtt.min.js"></script>
 <script src="../qdb.js?v=6"></script>
+<script src="ieder.js?v=1"></script>
 <script>
 // Vuurpijl: de punten stijgen met de pijl mee. Spring er op tijd uit, want ontploft hij eerst, dan krijg je niets.
+// Iedereen springt op de eigen telefoon; de teamscore is het gemiddelde (zie ieder.js).
 // #tv = alleen beeld, #quizmaster = bediening in de regie, #team = telefoon.
 (() => {
 const LONT = 2500;  // ms dat de lont brandt voordat de pijl opstijgt
@@ -62,9 +63,7 @@ const STAP = 1400;  // ms per punt
 const TOP = 10;     // meer punten kan een pijl niet halen
 const NA = 1500;    // ms na de knal waarin een laatste sprong nog binnen kan komen
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const okColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff";
-const pnt = n => n + (n === 1 ? " punt" : " punten");
+const { esc, pnt, getal, ik } = IEDER;
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const mode = location.hash === "#team" ? "team" : location.hash === "#quizmaster" ? "regie" : "tv";
 addEventListener("hashchange", () => location.reload());
@@ -72,9 +71,11 @@ const root = document.createElement("div"); root.id = { team:"ph", regie:"rg", t
 
 // S: qn telt elke vuurpijl, at = moment van aansteken (klok van de regie), knal = ms na aansteken waarop hij ontploft
 const LEEG = { phase:"idle", qn:0, at:0, knal:0 };
-let db = null, geladen = false, S = { ...LEEG }, teams = {}, answers = {}, scores = { rounds:{} };
+let db = null, geladen = false, S = { ...LEEG }, scores = { rounds:{} };
 
-const teamList = () => Object.entries(teams).map(([id,t]) => ({ id, name:String(t.name || "Team"), color:okColor(t.color), at:t.at || 0 })).sort((a,b) => a.at - b.at);
+// tussen twee pijlen telt mee wie er bij de volgende pijl bij is
+const vraag = () => S.phase === "vlucht" ? S.qn : (S.qn | 0) + 1;
+const teamList = () => IEDER.teamList(vraag()), spelers = () => IEDER.spelers(vraag());
 
 // ---------- tijd ----------
 // Elk scherm laat de pijl stijgen vanaf het moment dat het startsein daar binnenkomt, en een sprong telt in ms op
@@ -92,9 +93,11 @@ const fase = () => S.phase !== "vlucht" ? "idle" : tijd() < LONT ? "lont" : tijd
 const puntenOp = ms => Math.min(TOP, Math.floor(hoogte(ms)));
 
 // ---------- sprongen en punten ----------
-const sprong = id => { const a = answers[id]; return a && a.qn === S.qn && Number.isFinite(a.ms) ? a.ms : null; };
+const sprong = id => { const a = IEDER.antwoord(id, S.qn); return a && Number.isFinite(a.ms) ? a.ms : null; };
 const opTijd = id => { const ms = sprong(id); return ms !== null && ms < S.knal; };
 const winst = id => opTijd(id) ? puntenOp(sprong(id)) : 0;
+const uitslag = () => IEDER.punten(S.qn, winst); // punten per team (gemiddelde) en per speler
+// wat een team bij eerdere pijlen haalde
 const vorige = id => Object.entries(scores.rounds || {}).reduce((s,[k,r]) => s + (k === "v" + S.qn && S.phase === "vlucht" ? 0 : +r?.pts?.[id]?.p || 0), 0);
 
 let fout = "";
@@ -148,6 +151,7 @@ function lus(nu){
 // de onderkant van de huls (niet van het stokje) wijst de punten aan; bij de hoogst mogelijke knal is hij net bovenin
 const deel = h => .07 + .78 * h / (TOP + 1);
 const getoond = new Set();
+const status = p => opTijd(p.id) ? [winst(p.id), "klaar"] : fase() === "boem" ? [0, "nul"] : ["", ""];
 function renderTV(){
   const f = fase(), tl = teamList();
   if (f === "idle"){
@@ -160,18 +164,18 @@ function renderTV(){
     root.innerHTML = `<div id="lucht"><h1 id="zeg"></h1><div id="baan">${Array.from({ length:TOP }, (_,i) => `<div class="lijn" style="bottom:${deel(i + 1) * 100}%">${i + 1}</div>`).join("")}<div id="rijen"></div><div id="raket">${PIJL}</div><canvas id="vonken"></canvas></div></div>
       <aside id="side"><div id="punt"><div class="num" id="nu"></div><p id="nuTekst" class="mute"></p></div><div id="lijst"></div></aside>`;
   }
-  root.classList.toggle("veel", tl.length > 12);
-  const erin = tl.filter(t => sprong(t.id) === null), eruit = tl.filter(t => opTijd(t.id)).sort((a,b) => sprong(a.id) - sprong(b.id));
+  const sl = spelers(); root.classList.toggle("veel", sl.length > 14); $("lijst").classList.toggle("solo", tl.length > 6);
+  const erin = sl.filter(t => sprong(t.id) === null), eruit = sl.filter(t => opTijd(t.id)).sort((a,b) => sprong(a.id) - sprong(b.id));
   $("zeg").innerHTML = f === "lont" ? "De lont brandt…"
     : f === "boem" ? `Boem! Ontploft bij ${pnt(puntenOp(S.knal))}`
-    : !erin.length ? "Iedereen is eruit. Hoe hoog komt hij nog?" : erin.length === 1 && tl.length > 1 ? `Alleen ${esc(erin[0].name)} zit er nog in!` : "Wie durft te blijven zitten?";
+    : !erin.length ? "Iedereen is eruit. Hoe hoog komt hij nog?" : erin.length === 1 && sl.length > 1 ? `Alleen ${esc(erin[0].name)} zit er nog in!` : "Wie durft te blijven zitten?";
   // wie sprong, hangt aan een parachute op de hoogte van die sprong: om en om links en rechts van de pijl
   const rij = {};
   eruit.forEach((t,i) => { const p = winst(t.id), k = p + (i % 2 ? "r" : "l"), nieuw = !getoond.has(S.qn + t.id); getoond.add(S.qn + t.id);
     (rij[k] ||= []).push(`<div class="chute ${nieuw ? "in" : ""}" style="--c:${t.color}">${CHUTE(t.color)}<span>${esc(t.name)}</span></div>`); });
   $("rijen").innerHTML = Object.entries(rij).map(([k,h]) => `<div class="rij ${k.slice(-1)}" style="bottom:calc(${deel(parseInt(k)) * 100}% + 4px)">${h.join("")}</div>`).join("");
-  const klaar = f === "boem", tot = t => vorige(t.id) + (klaar ? winst(t.id) : 0);
-  $("lijst").innerHTML = (klaar ? [...tl].sort((a,b) => tot(b) - tot(a) || a.at - b.at) : tl).map(t => `<div class="trow"><i class="dot" style="background:${t.color}"></i><b>${esc(t.name)}</b>${klaar ? (opTijd(t.id) ? `<span class="gain">+${winst(t.id)}</span>` : `<span class="min">ontploft</span>`) : `<span class="st">${sprong(t.id) !== null ? "eruit" : "zit erin"}</span>`}<span>${tot(t)}</span></div>`).join("");
+  const klaar = f === "boem", u = klaar ? uitslag().pts : {}, tot = t => vorige(t.id) + (u[t.id]?.p || 0);
+  $("lijst").innerHTML = (klaar ? [...tl].sort((a,b) => tot(b) - tot(a) || a.at - b.at) : tl).map(t => IEDER.blok(t, { bij:klaar && u[t.id] ? "+" + getal(u[t.id].p) : "", totaal:tot(t), status })).join("");
   $("raket").style.visibility = klaar ? "hidden" : "";
   $("nuTekst").textContent = klaar ? "hier knalde hij" : "punten als je nu springt";
 }
@@ -194,35 +198,37 @@ function initRegie(){
   root.innerHTML = `<h1>Vuurpijl</h1>
     <div id="ctrl"><button id="bGo"></button><button id="bNiet">Telt niet</button></div>
     <p id="melding" style="color:var(--no)"></p>
-    <div class="vak"><h2 id="wat"></h2><div id="lijst"></div></div>
+    <div class="vak"><h2 id="wat"></h2><div id="lijst"></div><p class="mute" style="margin-top:10px">De teamscore is het gemiddelde. Is iemand even weg? Tik de naam aan, dan telt die niet mee. Een gestippelde naam is nog niet binnen met de telefoon.</p></div>
     <p class="mute">Elke pijl knalt op een willekeurig moment, tussen 1 en ${TOP} punten. Jij ziet het ook niet van tevoren, dus je kunt gewoon meespelen. Vijf pijlen is een mooie ronde. Met Telt niet haal je de laatste pijl weg.</p>
     <button id="wis" style="align-self:flex-start">Ronde wissen</button>`;
   $("bGo").onclick = () => { if (!bezig()) write(() => db.doc("game/state").set({ phase:"vlucht", qn:(S.qn | 0) + 1, at:Date.now(), knal:Math.round(LONT + rnd(1.4, TOP + .9) * STAP) })); };
   const stop = async rounds => { await db.doc("game/state").set({ ...LEEG, qn:S.qn | 0, at:Date.now() }); await db.doc("game/scores").set({ rounds }); };
   const zeker = (b, fn) => { const tekst = b.textContent; let aan = 0; const uit = () => { aan = 0; b.textContent = tekst; }; b.onclick = () => { if (aan){ clearTimeout(aan); uit(); fn(); return; } b.textContent = "Zeker? Klik nog eens"; aan = setTimeout(uit, 4000); }; };
   zeker($("bNiet"), () => write(() => { const r = { ...scores.rounds }; delete r["v" + S.qn]; return stop(r); }));
-  zeker($("wis"), () => write(async () => { await stop({}); for (const t of Object.keys(answers)) await db.doc("answers/" + t).delete(); }));
+  zeker($("wis"), () => write(async () => { await stop({}); for (const p of teamList().flatMap(t => t.leden)) await db.doc("answers/" + p.id).delete(); }));
+  $("lijst").onclick = e => { const b = e.target.closest("[data-lid]"); if (b) write(() => IEDER.wissel(b.dataset.lid, vraag())); };
   setInterval(render, 250);
 }
 const bezig = () => S.phase === "vlucht" && tijd() < S.knal + NA;
 // punten van deze pijl vastleggen; komt er daarna nog een sprong van voor de knal binnen, dan telt die alsnog
 function telPunten(){
   if (!geladen || S.phase !== "vlucht" || bezig()) return;
-  const pts = {}; for (const id of Object.keys(answers).sort()) if (winst(id)) pts[id] = { p:winst(id) };
+  const u = uitslag();
   const was = scores.rounds?.["v" + S.qn];
-  if (was && JSON.stringify(was.pts) === JSON.stringify(pts)) return;
-  write(() => db.doc("game/scores").set({ rounds:{ ...scores.rounds, ["v" + S.qn]:{ pts } } }));
+  if (was && JSON.stringify([was.pts, was.ind]) === JSON.stringify([u.pts, u.ind])) return;
+  write(() => db.doc("game/scores").set({ rounds:{ ...scores.rounds, ["v" + S.qn]:u } }));
 }
 let regieKey = "";
 function renderRegie(){
   telPunten();
   const f = fase(), tl = teamList(), nr = Object.keys(scores.rounds || {}).length, b = bezig();
-  const key = JSON.stringify([!!db, f, b, S.qn, tl, answers, scores]); if (key === regieKey) return; regieKey = key;
+  const key = JSON.stringify([!!db, f, b, S.qn, tl, tl.flatMap(t => t.leden.map(p => sprong(p.id))), scores]); if (key === regieKey) return; regieKey = key;
   $("bGo").textContent = b ? "Onderweg…" : nr ? "Volgende vuurpijl" : "Steek de vuurpijl aan";
   $("bGo").disabled = !db || b || !tl.length; $("bGo").className = b ? "" : "pri";
   $("bNiet").disabled = f === "idle";
   $("wat").textContent = f === "idle" ? "Klaar om aan te steken" : f === "boem" ? `Vuurpijl ${b ? nr + 1 : nr}: ontploft bij ${pnt(puntenOp(S.knal))}` : `Vuurpijl ${nr + 1} is onderweg`;
-  $("lijst").innerHTML = tl.map(t => `<div class="rrow"><i class="dot" style="background:${t.color}"></i><b>${esc(t.name)}</b><b>${vorige(t.id) + (f === "boem" ? winst(t.id) : 0)}</b>${f === "idle" ? "" : `<span class="a">${sprong(t.id) !== null && (f !== "boem" || opTijd(t.id)) ? `gesprongen bij ${pnt(puntenOp(sprong(t.id)))}` : f === "boem" ? "mee ontploft" : "zit er nog in"}</span>`}</div>`).join("") || `<p class="mute">Er zijn nog geen teams. Die komen vanzelf als er spelers zijn aangemeld.</p>`;
+  const u = f === "boem" ? uitslag().pts : {};
+  $("lijst").innerHTML = tl.map(t => IEDER.blok(t, { bij:u[t.id] ? "+" + getal(u[t.id].p) : "", totaal:vorige(t.id) + (u[t.id]?.p || 0), status, knoppen:true })).join("") || `<p class="mute">Er zijn nog geen teams. Die komen vanzelf als er spelers zijn aangemeld.</p>`;
 }
 
 // antwoord van een nepspeler (nepspelers.js)
@@ -234,19 +240,21 @@ window.NEP = async (id, qn) => {
   return S.qn === qn && fase() === "vlucht" ? { doc:{ qn, ms:Math.max(ms, tijd()) } } : null;
 };
 // ---------- telefoon ----------
-let ik = null; try { ik = JSON.parse(localStorage.getItem(QDB.key("current"))); } catch {}
 let telKey = "";
 function renderTel(){
-  const f = fase(), me = teamList().find(t => t.id === ik), ms = sprong(ik);
-  const key = JSON.stringify([!!db, me, f, S.qn, ms, vorige(ik), fout]); if (key === telKey) return; telKey = key;
+  const f = fase(), team = IEDER.mijnTeam(vraag()), me = team?.leden.find(p => p.id === ik), ms = sprong(ik);
+  if (geladen && me) IEDER.meld(f === "boem" ? S.qn + 1 : vraag()).catch(() => {});
+  const tp = f === "boem" && team ? uitslag().pts[team.id]?.p : null, eerder = team ? vorige(team.id) : 0;
+  const key = JSON.stringify([!!db, me, team?.solo, f, S.qn, ms, tp, eerder, fout]); if (key === telKey) return; telKey = key;
   const kop = `<header><span>Vuurpijl</span>${me ? `<span><i class="dot" style="background:${me.color}"></i> ${esc(me.name)}</span>` : ""}</header>`;
   const toon = h => { root.innerHTML = `${kop}${h}<p id="melding" class="mute" style="text-align:center">${esc(fout)}</p><canvas id="vonken"></canvas>`; };
   const wacht = (big, klein = "") => toon(`<div class="wacht"><div class="big">${big}</div>${klein}</div>`);
   if (!db) return wacht("Verbinden…");
-  if (!me) return wacht("Kijk naar het scherm", `<p class="mute">Je team speelt deze ronde mee op een andere telefoon.</p>`);
-  if (f === "idle") return wacht("Stap maar in", `${PIJL}<p class="mute">De punten stijgen met de vuurpijl mee. Spring eruit voordat hij ontploft, anders krijg je niets.</p>`);
+  if (!me) return wacht("Kijk naar het scherm", `<p class="mute">Je wordt zo ingedeeld.</p>`);
+  if (f === "idle") return wacht("Stap maar in", `${PIJL}<p class="mute">De punten stijgen met de vuurpijl mee. Spring eruit voordat hij ontploft, anders krijg je niets.${team.solo ? "" : " Jullie teamscore is het gemiddelde van iedereen."}</p>`);
   if (f === "boem"){
-    const top = puntenOp(S.knal), w = winst(ik), over = top - w, stand = `<p class="mute">Totaal deze ronde: ${vorige(ik) + w}</p>`;
+    const top = puntenOp(S.knal), w = winst(ik), over = top - w, stand = tp === null || tp === undefined ? "" : `<p class="mute">${team.solo ? "" : `Jullie team: gemiddeld ${pnt(tp)}. `}Totaal deze ronde: ${getal(eerder + tp)}</p>`;
+    if (me.uit) return wacht("Boem!", `<p class="mute">Je telt nu even niet mee.</p>`);
     if (!opTijd(ik)) return wacht("Boem!", `<p>Je zat er nog in. Geen punten voor deze pijl.</p>${stand}`);
     return wacht(`+${pnt(w)}`, `<p>${over ? `Hij ontplofte bij ${top}. Je had nog ${pnt(over)} meer kunnen pakken.` : "Precies op tijd! Hoger ging niet."}</p>${stand}`);
   }
@@ -263,7 +271,7 @@ function tikTel(f, dt){
   [...$("balk").children].forEach((e,i) => e.classList.toggle("aan", i < p));
 }
 function boemTel(){
-  if (sprong(ik) !== null || !teams[ik]) return;
+  if (sprong(ik) !== null || !IEDER.mijnTeam(S.qn)) return;
   knal(root.clientWidth / 2, root.clientHeight * .4, root.clientWidth * 1.3);
   root.classList.add("schud"); setTimeout(() => root.classList.remove("schud"), 600);
   try { navigator.vibrate?.([120, 60, 250]); } catch {}
@@ -291,8 +299,7 @@ render();
     S = nieuw; render();
   });
   db.doc("game/scores").onSnapshot(s => { scores = s.exists ? { rounds:{}, ...s.data() } : { rounds:{} }; render(); });
-  for (const [pad, zet] of [["teams", v => teams = v], ["answers", v => answers = v]])
-    db.collection(pad).onSnapshot(s => { const o = {}; for (const d of s.docs) o[d.id] = d.data(); zet(o); render(); });
+  IEDER.start(db, () => render());
   geladen = true; render();
   if (tik) requestAnimationFrame(lus);
 })();
