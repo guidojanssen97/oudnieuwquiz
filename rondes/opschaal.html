@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Op schaal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ieder.css?v=1">
 <style>
 :root{color-scheme:dark;--bg:#13294b;--bg2:#0c1c36;--ink:#fff7ea;--land:#f4ead5;--mute:#c8d3e8;--acc:#ffb703;--sky:#7cc6fe;--line:rgba(255,247,234,.18)}
 *{box-sizing:border-box;min-width:0}
@@ -27,8 +28,9 @@ svg.scene{display:block;width:100%;height:100%}
 .objB{fill:var(--acc);color:var(--acc)}
 .objB .cut{fill:var(--bg)}
 .ground{stroke:var(--line);stroke-width:2;vector-effect:non-scaling-stroke}
-.lbl{fill:var(--ink);font:800 16px Archivo,sans-serif}
-.guess line{stroke-width:3;vector-effect:non-scaling-stroke;stroke-dasharray:6 5}
+.guess text{font:800 16px Archivo,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-linejoin:round}
+.guess path{fill:none;stroke-width:3;vector-effect:non-scaling-stroke}
+.guess path.naar{stroke-width:1.5;opacity:.6}
 
 /* tv */
 #tv{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,24vw);grid-template-rows:auto minmax(0,1fr) auto;height:100vh}
@@ -43,10 +45,6 @@ svg.scene{display:block;width:100%;height:100%}
 #idle .big{font-size:clamp(48px,7vw,120px)}
 #side{background:var(--bg2);padding:20px;overflow:auto;display:flex;flex-direction:column;gap:14px}
 #side h2{font-size:22px}
-.trow{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-weight:700;font-size:clamp(15px,1.2vw,20px)}
-.trow i{width:12px;height:12px;border-radius:50%}
-.trow .st{color:var(--mute);font-weight:600;font-size:.85em}
-.trow .gain{color:var(--acc)}
 #ctrl{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 24px 16px;background:var(--bg2);border-top:1px solid var(--line)}
 #ctrl .sep{flex:1}
 #tv.clean #ctrl{display:none}
@@ -80,7 +78,7 @@ svg.scene{display:block;width:100%;height:100%}
     <svg id="scene" class="scene hide" preserveAspectRatio="xMidYMax meet"></svg>
     <p id="src" class="mute" style="margin:6px 0 0;font-size:14px"></p>
   </div>
-  <aside id="side"><div><h2>Teams</h2></div><div id="teams"></div><p id="msg" class="mute"></p></aside>
+  <aside id="side"><div><h2>Teams</h2></div><div id="teams"></div><p id="uitleg" class="mute hide" style="margin:0;font-size:14px">De teamscore is het gemiddelde; wie niets instuurt, telt als 0. Is iemand even weg? Tik de naam aan, dan telt die niet mee. Een gestippelde naam is nog niet binnen met de telefoon.</p><p id="msg" class="mute"></p></aside>
   <div id="ctrl">
     <select id="pick" aria-label="Vraag kiezen"></select>
     <label hidden>Tijd <select id="dur"><option value="0" selected>geen</option></select></label>
@@ -109,6 +107,7 @@ svg.scene{display:block;width:100%;height:100%}
 
 <script src="../lib/mqtt.min.js"></script>
 <script src="../qdb.js?v=6"></script>
+<script src="ieder.js?v=1"></script>
 <script>
 {
 // ---------- silhouetten: viewBox-hoogte = echte hoogte van de omhullende ----------
@@ -178,47 +177,77 @@ const hierna = () => { for (let k = 1; k < Q.length; k++){ const i = ((S.qi | 0)
 const truth = q => O[q.b].m / O[q.a].m;
 const COLORS = ["#ff6b4a","#7cc6fe","#ffd23f","#6ee7a8","#c792ff","#ff8fc7","#ffffff","#ff9f1c","#2ec4b6","#b5e48c","#a0a0ff","#f15bb5"];
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const okColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : "#ffffff";
+const { esc, getal, pnt } = IEDER;
 const store = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const fmt = g => g >= 1 ? (g < 10 ? g.toFixed(1) : Math.round(g)).toString().replace(".", ",") + " keer zo hoog" : "1/" + (1/g < 10 ? (1/g).toFixed(1) : Math.round(1/g)).toString().replace(".", ",") + " van de hoogte";
 const ptsFor = (g, t) => Math.round(10 * Math.max(0, 1 - Math.abs(Math.log2(g / t)) / 2));
 
-// scène: a links op hoogte 1, b rechts op hoogte g; extra: lijnen van gokken
-function scene(q, g, guesses = [], handle = false){
+// scène: a links op hoogte 1, b rechts op hoogte g
+function scene(q, g, handle = false){
   const A = O[q.a], B = O[q.b];
   const wa = A.w / A.h, wb = B.w / B.h * g;
-  const H = Math.max(1, g, ...guesses.map(x => x.g)) * 1.08, gap = Math.max(0.25, H * 0.12);
+  const H = Math.max(1, g) * 1.08, gap = Math.max(0.25, H * 0.12);
   const W = wa + gap + Math.max(wb, H * 0.25);
-  const lab = H * 0.055;
   let s = `<line class="ground" x1="${-gap}" y1="0" x2="${W + gap}" y2="0"/>`;
   s += `<g class="obj" transform="translate(0 ${-1}) scale(${1 / A.h})">${A.d}</g>`;
   s += `<g class="objB" transform="translate(${wa + gap} ${-g}) scale(${g / B.h})">${B.d}</g>`;
-  for (const x of guesses) s += `<g class="guess"><line x1="${wa + gap * 0.5}" x2="${W + gap * 0.6}" y1="${-x.g}" y2="${-x.g}" stroke="${x.c}"/><text class="lbl" x="${W + gap * 0.65}" y="${-x.g + lab * 0.35}" fill="${x.c}" style="font-size:${lab}px">${esc(x.n)}</text></g>`;
   if (handle){ const hx = wa + gap + wb / 2, hr = H * 0.06; s += `<g class="handle"><circle cx="${hx}" cy="${-g}" r="${hr}" fill="var(--acc)" stroke="var(--bg2)" stroke-width="${hr*0.25}"/><path d="M${hx} ${-g - hr*0.6}l${-hr*0.4} ${hr*0.45}h${hr*0.8}zM${hx} ${-g + hr*0.6}l${-hr*0.4} ${-hr*0.45}h${hr*0.8}z" fill="var(--bg2)"/></g>`; }
-  const extraR = guesses.length ? W * 0.35 : 0;
-  return { vb: `${-gap} ${-H} ${W + gap * 2 + extraR} ${H + lab * 0.4}`, inner: s };
+  return { vb: `${-gap} ${-H} ${W + gap * 2} ${H * 1.02}`, inner: s };
+}
+// onthulling op de tv: elke gok is een streepje op zijn hoogte, met een lijntje naar de naam in een kolom rechts.
+// De namen schuiven uit elkaar, zodat ze ook bij veel gelijke gokken leesbaar blijven. sw en sh: maat van het vak in pixels.
+function onthulScene(q, t, g, gokken, toon, sw, sh){
+  const A = O[q.a], B = O[q.b], wa = A.w / A.h, wt = B.w / B.h * t, n = gokken.length;
+  const px = Math.max(10, Math.min(30, sw / 34, sh / (n + 1) / 1.22)), rij = px * 1.22; // letterhoogte
+  const kolom = n ? Math.min(sw * .34, Math.max(...gokken.map(x => x.n.length + 2)) * px * .62) + px * 3 : 0;
+  const top = 1.9 * Math.max(1, t); // wie nog hoger gokt, komt met een pijltje bovenaan
+  const H = Math.max(1, t, ...gokken.map(x => Math.min(top, x.g))) * 1.06, gap = Math.max(.2, H * .1), W = wa + gap + wt;
+  const k = Math.min((sw - kolom) / (W + 2 * gap), (sh - 6) / H), u = 1 / k; // k: pixels per eenheid
+  const x0 = -gap, x1 = W + gap, xb = wa + gap * .5;
+  let s = `<line class="ground" x1="${x0}" y1="0" x2="${x1}" y2="0"/>`;
+  s += `<g class="obj" transform="translate(0 -1) scale(${1 / A.h})">${A.d}</g>`;
+  s += `<g class="objB" transform="translate(${wa + gap} ${-g}) scale(${g / B.h})">${B.d}</g>`;
+  if (toon){
+    // y in pixels boven de grond; van laag naar hoog, elke naam minstens een regel boven de vorige
+    const l = [...gokken].sort((a,b) => a.g - b.g).map(x => ({ ...x, y:Math.min(x.g, top) * k }));
+    let blok = [];
+    for (const x of l){ // namen die elkaar raken vormen een blok rond hun gemiddelde hoogte
+      blok.push({ l:[x], m:x.y });
+      for (;;){
+        const b = blok[blok.length - 1], h = b.l.length * rij; b.y = Math.max(0, Math.min(sh - h, b.m - h / 2));
+        const a = blok[blok.length - 2]; if (!a || a.y + a.l.length * rij <= b.y) break;
+        a.m = (a.m * a.l.length + b.m * b.l.length) / (a.l.length + b.l.length); a.l.push(...b.l); blok.pop();
+      }
+    }
+    for (const b of blok) b.l.forEach((x,i) => {
+      const y = -x.y * u, ly = -(b.y + (i + .5) * rij) * u, lx = x1 + px * 1.6 * u;
+      s += `<g class="guess"><path stroke="${x.c}" d="M${xb} ${y}H${x1}"/><path class="naar" stroke="${x.c}" d="M${x1} ${y}L${lx - px * .3 * u} ${ly}"/><text x="${lx}" y="${ly + px * .35 * u}" fill="${x.c}" style="font-size:${px * u}px;stroke-width:${px * .22 * u}px">${esc(x.n)}${x.g > top ? " ↑" : ""}</text></g>`;
+    });
+  }
+  return { vb: `${x0} ${-(sh - 3) * u} ${sw * u} ${sh * u}`, inner: s };
 }
 const GMIN = 1/20, GMAX = 20, clampG = x => Math.min(GMAX, Math.max(GMIN, x));
-// onthulling op de telefoon: referentie, het echte ding en jullie gok (als omtrek in jullie grootte)
+// onthulling op de telefoon: referentie, het echte ding en je eigen gok (als omtrek in die grootte)
 function resultScene(q, t, mine, color){
   const A = O[q.a], B = O[q.b], wa = A.w / A.h, wt = B.w / B.h * t, wm = mine ? B.w / B.h * mine : 0;
-  const H = Math.max(1, t, mine || 0) * 1.08, gap = Math.max(0.25, H * 0.1), lab = H * 0.06;
+  const H = Math.max(1, t, mine || 0) * 1.08, gap = Math.max(0.25, H * 0.1);
   const xt = wa + gap, xm = xt; // gok over het echte ding heen, links uitgelijnd
-  const R = Math.max(xt + wt, xm + wm);
+  const R = Math.max(xt + wt, xm + wm), lab = Math.max(H * 0.06, (R + gap * 2) * 0.045); // ook bij brede dingen leesbaar
   let s = `<line class="ground" x1="${-gap}" y1="0" x2="${R + gap}" y2="0"/>`;
   s += `<g class="obj" transform="translate(0 -1) scale(${1 / A.h})">${A.d}</g>`;
   s += `<g class="objB" transform="translate(${xt} ${-t}) scale(${t / B.h})">${B.d}</g>`;
-  s += `<text class="cap" x="${xt}" y="${lab * 1.1}" style="font-size:${lab}px"><tspan style="fill:var(--acc)">■ echt</tspan>${mine ? `<tspan dx="${lab*0.8}" style="fill:${color}">▢ jullie</tspan>` : ""}</text>`;
+  s += `<text class="cap" x="${xt}" y="${lab * 1.1}" style="font-size:${lab}px"><tspan style="fill:var(--acc)">■ echt</tspan>${mine ? `<tspan dx="${lab*0.8}" style="fill:${color}">▢ jij</tspan>` : ""}</text>`;
   if (mine){
     s += `<g class="mine" transform="translate(${xm} ${-mine}) scale(${mine / B.h})" stroke="${color}" style="fill:${color};fill-opacity:.35">${B.d}</g>`;
   }
   return { vb: `${-gap} ${-H} ${Math.max(R, xt + lab * 9) + gap * 2} ${H + lab * 1.5}`, inner: s };
 }
 
-let db = null;
+let db = null, binnen = false;
 let S = { qi:0, qn:0, phase:"idle", endsAt:null };
-let teams = {}, answers = {}, scores = { rounds:{} };
+let scores = { rounds:{} };
+// tussen twee vragen telt mee wie er bij de volgende vraag bij is
+const vraag = () => S.phase === "idle" ? (S.qn | 0) + 1 : S.qn;
 const mode = location.hash === "#team" ? "team" : "tv";
 const host = location.hash === "#quizmaster";
 addEventListener("hashchange", () => location.reload());
@@ -232,16 +261,17 @@ async function connect(){
   note.textContent = "";
   db.doc("game/state").onSnapshot(s => { if (s.exists) S = { ...S, ...s.data() }; changed(); });
   db.doc("game/scores").onSnapshot(s => { scores = s.exists ? { rounds:{}, ...s.data() } : { rounds:{} }; changed(); });
-  db.collection("teams").onSnapshot(s => { teams = {}; for (const d of s.docs) teams[d.id] = d.data(); changed(); });
-  db.collection("answers").onSnapshot(s => { answers = {}; for (const d of s.docs) answers[d.id] = d.data(); changed(); });
+  IEDER.start(db, changed);
+  binnen = true; changed();
 }
 function changed(){ mode === "tv" ? renderTV() : renderTeam(); }
 async function write(fn, label){
   try { await fn(); return true; }
   catch (e) { (mode === "tv" ? $("msg") : $("phErr")).textContent = "Opslaan mislukt (" + label + "): " + (e?.message || e); return false; }
 }
-const teamList = () => Object.entries(teams).map(([id,t]) => ({ id, name:String(t.name || "Team"), color:okColor(t.color), at:t.at || 0 })).sort((a,b) => a.at - b.at);
-const curAnswers = () => Object.entries(answers).filter(([t,a]) => teams[t] && a && a.qn === S.qn && a.g > 0);
+const teamList = () => IEDER.teamList(vraag()), spelers = () => IEDER.spelers(vraag());
+const gok = id => { const a = IEDER.antwoord(id, S.qn); return a && a.g > 0 ? a.g : null; };
+const punten = id => gok(id) ? ptsFor(gok(id), truth(Q[S.qi])) : 0;
 function totals(){ const tot = {}; for (const r of Object.values(scores.rounds || {})) for (const [t,v] of Object.entries(r.pts || {})) tot[t] = (tot[t] || 0) + (+v.p || 0); return tot; }
 
 // ---------- tv ----------
@@ -261,16 +291,18 @@ function initTV(){
   let armed = 0;
   $("bReset").onclick = () => {
     if (!armed){ armed = 1; $("bReset").textContent = "Zeker? Klik nog eens"; setTimeout(() => { armed = 0; $("bReset").textContent = "Ronde wissen"; }, 4000); return; }
-    write(async () => { await db.doc("game/scores").set({ rounds:{} }); for (const t of Object.keys(answers)) await db.doc("answers/" + t).delete(); await db.doc("game/state").set({ qi:0, qn:(S.qn|0) + 1, phase:"idle", endsAt:null }); }, "wissen");
+    write(async () => { await db.doc("game/scores").set({ rounds:{} }); for (const p of teamList().flatMap(t => t.leden)) await db.doc("answers/" + p.id).delete(); await db.doc("game/state").set({ qi:0, qn:(S.qn|0) + 1, phase:"idle", endsAt:null }); }, "wissen");
   };
   addEventListener("keydown", e => { if (e.key.toLowerCase() === "h" && !/INPUT|SELECT/.test(e.target.tagName)) $("tv").classList.toggle("clean"); });
+  $("uitleg").classList.toggle("hide", !host);
+  $("teams").addEventListener("click", e => { const b = e.target.closest("[data-lid]"); if (b) write(() => IEDER.wissel(b.dataset.lid, vraag()), "meetellen"); });
   setInterval(tick, 250);
 }
 async function reveal(){
   const q = Q[S.qi]; if (!q) return;
-  const t = truth(q), pts = {};
-  for (const [id,a] of curAnswers()) pts[id] = { p:ptsFor(a.g, t), g:+a.g.toFixed(3) };
-  const rounds = { ...(scores.rounds || {}), ["q" + S.qn]: { qi:S.qi, pts } };
+  const { pts, ind } = IEDER.punten(S.qn, punten), g = {};
+  for (const id of Object.keys(ind)) if (gok(id)) g[id] = +gok(id).toFixed(3);
+  const rounds = { ...(scores.rounds || {}), ["q" + S.qn]: { qi:S.qi, pts, ind, g } };
   if (await write(() => db.doc("game/scores").set({ rounds }), "punten opslaan")) write(() => db.doc("game/state").update({ phase:"reveal", endsAt:null }), "onthullen");
 }
 function tick(){
@@ -292,21 +324,21 @@ function renderTV(){
   $("bStop").disabled = S.phase !== "open"; $("bReveal").disabled = !(S.phase === "open" || S.phase === "closed");
   $("bStart").textContent = S.phase === "idle" ? "Start vraag" : "Start gekozen vraag";
   if (S.phase === "reveal" || S.phase === "closed") $("pick").value = Math.min(Q.length - 1, S.phase === "reveal" ? hierna() : S.qi | 0);
-  const ans = curAnswers();
+  const sl = spelers(), klaar = sl.filter(p => gok(p.id)), round = S.phase === "reveal" ? scores.rounds?.["q" + S.qn] : null;
   if (live){
     $("tvTitle").textContent = `Hoe hoog is ${O[q.b].n} naast ${O[q.a].n}?`;
-    $("tvSub").textContent = S.phase === "reveal" ? fmt(truth(q)) : `${ans.length} van ${tl.length} teams hebben geantwoord`;
+    $("tvSub").textContent = S.phase === "reveal" ? fmt(truth(q)) : `${klaar.length} van de ${sl.length} spelers ${klaar.length === 1 ? "heeft" : "hebben"} geantwoord`;
     $("src").textContent = S.phase === "reveal" ? "Bron: " + q.bron : "Vraag " + vraagNr();
-    const key = S.qn + "|" + S.phase;
+    const key = S.qn + "|" + S.phase + (S.phase === "reveal" ? !!round : "");
     if (key !== shownFor){
       shownFor = key; cancelAnimationFrame(anim);
       if (S.phase === "reveal"){
-        const t = truth(q), guesses = ans.map(([id,a]) => ({ g:a.g, c:okColor(teams[id].color), n:teams[id].name }));
+        const t = truth(q), gokken = tl.flatMap(x => x.leden).filter(p => round?.g?.[p.id]).map(p => ({ g:round.g[p.id], c:p.color, n:p.name }));
         const t0 = performance.now(), D = matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 1800;
         const step = now => {
           const k = D ? Math.min(1, (now - t0) / D) : 1, e = 1 - (1 - k) ** 3;
           const g = Math.exp(Math.log(t) * e);
-          const sc = scene(q, g, k === 1 ? guesses : []);
+          const sc = onthulScene(q, t, g, gokken, k === 1, $("scene").clientWidth || 1000, $("scene").clientHeight || 560);
           $("scene").setAttribute("viewBox", sc.vb); $("scene").innerHTML = sc.inner;
           if (k < 1) anim = requestAnimationFrame(step);
         };
@@ -316,23 +348,19 @@ function renderTV(){
       }
     }
   } else { $("tvTitle").textContent = "Op schaal"; $("tvSub").textContent = ""; $("src").textContent = ""; shownFor = ""; }
-  const round = scores.rounds?.["q" + S.qn];
-  const rows = tl.map(t => {
-    let st = "";
-    if (S.phase === "reveal" && round) st = round.pts?.[t.id] ? `<span class="gain">+${round.pts[t.id].p} · ${esc(fmt(round.pts[t.id].g).replace(" keer zo hoog","×").replace(" van de hoogte",""))}</span>` : `<span class="st">—</span>`;
-    else if (S.phase === "open" || S.phase === "closed") st = answers[t.id]?.qn === S.qn ? `<span class="st">✓ klaar</span>` : `<span class="st">schuift…</span>`;
-    return { t, st, sort: S.phase === "reveal" ? -(round?.pts?.[t.id]?.p ?? -1) : 0 };
-  }).sort((a,b) => a.sort - b.sort);
-  $("teams").innerHTML = rows.map(({t,st}) => `<div class="trow"><i style="background:${t.color}"></i><span>${esc(t.name)}</span>${st}<b>${tot[t.id] || 0}</b></div>`).join("") || `<p class="mute">Nog geen teams.</p>`;
+  // na het onthullen: wat elke speler haalde, het gemiddelde per team en de beste teams bovenaan
+  const status = p => round ? (p.id in (round.g || {}) ? [round.ind[p.id], round.ind[p.id] ? "klaar" : "nul"] : ["–", "nul"]) : live && gok(p.id) ? ["✓", "klaar"] : ["", ""];
+  if (round) tl.sort((a,b) => (round.pts?.[b.id]?.p ?? -1) - (round.pts?.[a.id]?.p ?? -1) || a.at - b.at);
+  $("teams").classList.toggle("solo", tl.length > 6);
+  $("teams").innerHTML = tl.map(t => IEDER.blok(t, { bij:round?.pts?.[t.id] ? "+" + getal(round.pts[t.id].p) : t.solo && live && gok(t.leden[0].id) ? "✓" : "", totaal:tot[t.id] || 0, status, knoppen:host })).join("") || `<p class="mute">Nog geen teams.</p>`;
 }
 
 // antwoord van een nepspeler (nepspelers.js)
 window.NEP = (id, qn) => S.qn !== qn ? undefined : { doc:{ qn, g:clampG(truth(Q[S.qi]) * Math.exp((Math.random() - .5) * (Math.random() < .4 ? .35 : 1.3))) } };
 // ---------- telefoon ----------
-let myId = null, g = 1, gFor = null;
+let g = 1, gFor = null;
 function initTeam(){
   $("ph").classList.remove("hide");
-  myId = store.get(QDB.key("current"));
   // groter of kleiner maken: omhoog/omlaag slepen, of knijpen met twee vingers
   const sc = $("phScene"), pts = new Map();
   let base = null;
@@ -349,9 +377,9 @@ function initTeam(){
   sc.addEventListener("pointerup", up); sc.addEventListener("pointercancel", up);
   sc.addEventListener("wheel", e => { if (S.phase !== "open") return; e.preventDefault(); g = clampG(g * Math.exp(-e.deltaY / 400)); drawPhone(); }, { passive:false });
   $("bSend").onclick = async () => {
-    if (!db || !teams[myId] || S.phase !== "open") return;
+    if (!db || !IEDER.mijnTeam(S.qn) || S.phase !== "open") return;
     $("bSend").disabled = true;
-    const ok = await write(() => db.doc("answers/" + myId).set({ qn:S.qn, g, at:Date.now() }), "versturen");
+    const ok = await write(() => db.doc("answers/" + IEDER.ik).set({ qn:S.qn, g, at:Date.now() }), "versturen");
     $("bSend").disabled = false;
     if (ok) $("sendNote").textContent = "Verstuurd! Je kunt het nog aanpassen tot de quizmaster de invoer stopt.";
   };
@@ -360,26 +388,26 @@ function initTeam(){
 }
 function drawPhone(){
   const q = Q[S.qi]; if (!q) return;
-  const sc = scene(q, g, [], true); $("phSvg").setAttribute("viewBox", sc.vb); $("phSvg").innerHTML = sc.inner;
+  const sc = scene(q, g, true); $("phSvg").setAttribute("viewBox", sc.vb); $("phSvg").innerHTML = sc.inner;
 }
 function renderTeam(){
-  const me = teams[myId];
-  $("phTeam").innerHTML = me ? `<span style="color:${okColor(me.color)}">●</span> ${esc(me.name)} <span id="phTimerTxt" style="color:var(--acc)"></span>` : "";
+  const team = IEDER.mijnTeam(vraag()), me = team?.leden.find(p => p.id === IEDER.ik);
+  if (binnen && me) IEDER.meld(S.phase === "open" ? S.qn : (S.qn | 0) + 1);
+  $("phTeam").innerHTML = me ? `<span style="color:${me.color}">●</span> ${esc(me.name)} <span id="phTimerTxt" style="color:var(--acc)"></span>` : "";
   const wait = (big, small) => { $("phPlay").classList.add("hide"); $("phRes").classList.add("hide"); $("phWait").classList.remove("hide", "withres"); $("waitBig").textContent = big; $("waitSmall").textContent = small; };
   if (!db) return wait("Verbinden…", "");
-  if (!me) return wait("Kijk naar het scherm", "Je team speelt deze ronde mee op een andere telefoon.");
+  if (!me) return wait("Kijk naar het scherm", "Je wordt zo ingedeeld.");
   const q = Q[S.qi];
   if (S.phase === "open" && q){
     $("phWait").classList.add("hide"); $("phRes").classList.add("hide"); $("phPlay").classList.remove("hide");
-    if (gFor !== S.qn){ gFor = S.qn; const a = answers[myId]; g = a && a.qn === S.qn ? a.g : 1; $("sendNote").textContent = "Je kunt het aanpassen tot de quizmaster de invoer stopt."; }
+    if (gFor !== S.qn){ gFor = S.qn; g = gok(IEDER.ik) || 1; $("sendNote").textContent = "Je kunt het aanpassen tot de quizmaster de invoer stopt."; }
     $("phQ").textContent = `Maak ${O[q.b].n} (oranje) even groot als in het echt, naast ${O[q.a].n}. Sleep omhoog of omlaag, of knijp met twee vingers.`;
     drawPhone();
   } else if (S.phase === "reveal" && q){
-    const r = scores.rounds?.["q" + S.qn]?.pts?.[myId];
-    const a = answers[myId], mine = r?.g ?? (a && a.qn === S.qn ? a.g : null);
-    wait(r ? "+" + r.p + (r.p === 1 ? " punt" : " punten") : "Geen antwoord", "");
+    const r = scores.rounds?.["q" + S.qn], p = r?.ind?.[IEDER.ik], tp = r?.pts?.[team.id]?.p, mine = r?.g?.[IEDER.ik] ?? gok(IEDER.ik);
+    wait(mine && p !== undefined ? "+" + pnt(p) : mine ? "Kijk naar het scherm" : "Geen antwoord", me.uit ? "Je telt nu even niet mee." : team.solo || tp === undefined ? "" : `Jullie team: gemiddeld ${pnt(tp)}.`);
     $("phWait").classList.add("withres"); $("phRes").classList.remove("hide");
-    const rs = resultScene(q, truth(q), mine, okColor(me.color)); $("phResSvg").setAttribute("viewBox", rs.vb); $("phResSvg").innerHTML = rs.inner;
+    const rs = resultScene(q, truth(q), mine, me.color); $("phResSvg").setAttribute("viewBox", rs.vb); $("phResSvg").innerHTML = rs.inner;
   } else if (S.phase === "closed") wait("Invoer gesloten", "Kijk naar het scherm.");
   else wait("Wacht op de volgende vraag", "Kijk naar het tv-scherm.");
 }

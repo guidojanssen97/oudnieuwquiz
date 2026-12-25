@@ -41,6 +41,10 @@ function start({ db, frame, stand }){
       const { S, rteams } = stand(), k = sleutel();
       if (!G || S.screen !== "ronde" || S.r !== rid || !["open", "vlucht"].includes(G.phase)) return;
       if (k !== vorige){ vorige = k; gedaan = new Set(); }
+      if (ronde.ieder){ // elke nepspeler speelt voor zichzelf
+        for (const id of Object.values(rteams[rid] || {}).flatMap(t => t.members || [])) if (nep(id) && !gedaan.has(id)){ gedaan.add(id); speel(id, k).catch(e => console.warn("nepspeler", e.message)); }
+        return;
+      }
       for (const [id, t] of Object.entries(rteams[rid] || {})){
         if (gedaan.has(id)) continue;
         if (alleenNep(t)){ gedaan.add(id); speel(id, k).catch(e => console.warn("nepspeler", e.message)); }

@@ -77,7 +77,7 @@ input{min-height:52px;border-radius:14px;border:2px solid var(--line);background
 
 <script src="lib/mqtt.min.js"></script>
 <script src="qdb.js?v=6"></script>
-<script src="rounds.js?v=18"></script>
+<script src="rounds.js?v=19"></script>
 <script src="feest.js?v=8"></script>
 <script>
 {
@@ -146,7 +146,7 @@ function boot(){
     const R = ROUNDS[S.r];
     const inRound = me && R && (S.screen === "intro" || S.screen === "ronde") && QUIZ.active(setup).includes(S.r);
     const team = inRound ? QUIZ.teamList(rteams[S.r]).find(t => t.members.includes(meId())) : null;
-    const isCap = team && (team.cap === meId() || !team.members.includes(team.cap));
+    const isCap = team && (R.ieder || team.cap === meId() || !team.members.includes(team.cap));
     // telefoonronde: wie namens het team speelt, krijgt de ronde zelf in beeld
     if (team && R.kind === "phone" && S.screen === "ronde" && isCap){
       const key = S.r + "|" + team.id;
@@ -182,13 +182,14 @@ function boot(){
       const v = (mine?.parts.find(([id]) => id === S.r) || [,0])[1];
       h = `${chip}<p class="mute" style="margin:0">Einde van ${esc(R.name)}</p><div class="big">${v > 0 ? "+" : ""}${v} ${Math.abs(v) === 1 ? "punt" : "punten"}</div><p class="mute">Kijk naar het scherm, zo komt ${setup.bord ? "het spelbord" : "de tussenstand"}.</p>`;
     } else if (inRound){
+      const ieder = R.ieder && team && team.members.length > 1;
       const mates = team ? team.members.filter(m => m !== meId()) : [];
       const teamTxt = !team ? `<p class="mute">Je wordt zo ingedeeld.</p>`
         : !mates.length ? `<div class="tm"><b>Je speelt deze ronde alleen</b></div>`
         : `<div class="tm" style="border-color:${team.color}"><span class="mute">${team.name.startsWith("Team ") ? esc(team.name) : "Jouw team"}</span><b>Met ${mates.map(nm).join(", ").replace(/, ([^,]*)$/, " en $1")}</b></div>`;
       let what;
       if (R.kind !== "phone") what = `<div class="big">Kijk naar het scherm</div><p class="mute">${R.kind === "fysiek" ? "Deze ronde speel je zonder telefoon. Zoek je team op!" : "Deze ronde speel je zonder telefoon. Ga bij je team zitten."}</p>`;
-      else if (S.screen === "intro") what = `<div class="big">Zo begint het</div><p class="mute">${team && mates.length ? (isCap ? "Jij speelt op jouw telefoon voor het hele team." : nm(team.cap) + " speelt op diens telefoon voor jullie team.") : "Houd je telefoon bij de hand."}</p>`;
+      else if (S.screen === "intro") what = `<div class="big">Zo begint het</div><p class="mute">${ieder ? "Iedereen speelt op de eigen telefoon. Jullie teamscore is het gemiddelde." : team && mates.length ? (isCap ? "Jij speelt op jouw telefoon voor het hele team." : nm(team.cap) + " speelt op diens telefoon voor jullie team.") : "Houd je telefoon bij de hand."}</p>`;
       else what = `<div class="big">Kijk mee bij ${nm(team?.cap)}</div><p class="mute">Die telefoon antwoordt voor jullie team.</p><button data-take="${esc(team?.id || "")}">Ik neem het over</button>`;
       h = `${chip}<p class="mute" style="margin:0">Nu: ${esc(R.name)}</p>${teamTxt}${what}`;
     } else {
