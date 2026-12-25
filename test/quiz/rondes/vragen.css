@@ -76,6 +76,7 @@ select,input{min-height:44px;border-radius:12px;border:2px solid var(--line);bac
 
 /* kleuren en vormen per ronde (het decor zelf staat in decor.js) */
 .tvm.d-kennis{--bg:#1d4a3c;--bg2:#17382e;--mute:#d3e2d8;--acc:#ffe08a}
+.d-kennis #tv #body{max-width:77%}.d-kennis #tv .welkom .big{font-size:clamp(48px,6.4vw,136px)}.d-kennis #tv #bron{max-width:77%}
 .d-kennis #tv .opt{background:rgba(10,32,25,.55);border:3px solid rgba(244,241,228,.7);border-radius:14px 22px 12px 24px/22px 12px 24px 14px}
 .d-kennis #tv .opt.good{border-color:var(--ok)}
 .d-kennis #tv .opt{grid-template-columns:auto auto minmax(0,1fr)}.d-kennis #tv .opt .who{grid-column:auto;justify-content:flex-end;margin:0}.d-kennis #tv .opt .n:empty{display:none}
