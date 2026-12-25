@@ -145,22 +145,8 @@ const T = {
       const X = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)), h = 100 / (ans.length + .6);
       return `<div class="antw in">${esc(this.goed(q))}</div><div class="schaal"><i class="as"></i><i class="t" style="left:${X(q.goed)}%"></i>${ans.map((t,i) => { const l = X(t.a.lo), r = X(t.a.hi); return `<div class="g ${l > 60 ? "r" : ""}" style="left:${l}%;width:${Math.max(.5, r - l)}%;top:calc(${(i + .75) * h}% - 7px);background:${t.color}"><span>${esc(t.name)}: ${esc(this.zeg(q, t.a))}</span></div>`; }).join("")}</div>`;
     }
-  },
-  meten: {
-    leeg: () => ({ n:"" }),
-    tel: (q, a) => `<label class="veld">Jullie schatting in ${esc(q.eenheid)}<input data-f="n" inputmode="decimal" autocomplete="off" value="${esc(a.n)}"></label>`,
-    klaar: a => num(a.n) != null,
-    fout: "Vul een getal in.",
-    stuur: a => ({ n:num(a.n) }),
-    meet: true,
-    score: (q, a, x) => x.waar > 0 ? Math.max(0, 10 - Math.floor(Math.abs(a.n - x.waar) / x.waar * 20 + 1e-9)) : 0,
-    zeg: (q, a) => nf(a.n) + " " + q.eenheid,
-    goed: q => "Meet het live en vul hieronder de uitkomst in.",
-    tv: q => `<div class="welkom"><div class="big">${esc(q.icoon)}</div><p>${esc(q.doe)}</p></div>`,
-    open: (q, ans, x) => `<div class="antw in">${nf(x.waar)} ${esc(q.eenheid)}</div>` + [...ans].sort((a,b) => Math.abs(a.a.n - x.waar) - Math.abs(b.a.n - x.waar)).slice(0, 8).map(t => `<div class="hint"><b>${plus(x.pts[t.id]?.p | 0) || 0}</b><span><i class="dot" style="background:${t.color}"></i> ${esc(t.name)}: ${esc(this_zeg(q, t.a))}</span></div>`).join("")
   }
 };
-const this_zeg = (q, a) => T.meten.zeg(q, a);
 const type = T[R.type];
 
 let db = null, S = { qi:0, qn:0, phase:"idle", step:0 }, teams = {}, answers = {}, scores = { rounds:{} };
@@ -174,6 +160,10 @@ const teamList = () => Object.entries(teams).map(([id,t]) => ({ id, name:String(
 const cur = () => teamList().filter(t => answers[t.id]?.qn === S.qn && answers[t.id].a).map(t => ({ ...t, a:answers[t.id].a }));
 const totaal = () => { const o = {}; for (const r of Object.values(scores.rounds || {})) for (const [t,v] of Object.entries(r.pts || {})) o[t] = (o[t] || 0) + (+v.p || 0); return o; };
 const uitslag = () => { const r = scores.rounds?.["q" + S.qi]; return r && r.qn === S.qn ? r : null; };
+// gespeelde vragen; het nummer op de tv telt die, niet de plek in de lijst
+const gespeeld = i => !!scores.rounds?.["q" + i];
+const vraagNr = () => Q.filter((_, i) => i !== S.qi && gespeeld(i)).length + 1;
+const hierna = () => { for (let k = 1; k < Q.length; k++){ const i = (S.qi + k) % Q.length; if (!gespeeld(i)) return i; } return S.qi; };
 const vraagTekst = q => q.v || R.vraag;
 
 let fout = "";
@@ -193,9 +183,9 @@ function renderTV(){
     $("vraag").classList.toggle("hide", !live);
     if (!live){ $("kop").textContent = ""; $("bron").textContent = ""; $("body").innerHTML = `<div class="welkom"><div class="big">${esc(R.naam)}</div><p style="margin-top:.8em">${esc(R.intro)}</p></div>`; }
     else {
-      $("kop").textContent = `${R.naam} · vraag ${S.qi + 1} van ${Q.length}`;
+      $("kop").textContent = `${R.naam} · vraag ${vraagNr()}`;
       $("vraag").textContent = vraagTekst(q);
-      $("body").innerHTML = rev ? type.open(q, ans, { pts:res.pts, waar:res.waar }) : type.tv(q, S);
+      $("body").innerHTML = rev ? type.open(q, ans, { pts:res.pts }) : type.tv(q, S);
       $("bron").textContent = rev ? (q.uitleg || "") : "";
       pasIn();
     }
@@ -218,27 +208,24 @@ addEventListener("resize", () => { if (mode === "tv") pasIn(); });
 document.fonts?.ready.then(() => { if (mode === "tv") pasIn(); });
 
 // ---------- regie ----------
+const naamVan = i => `${i + 1}. ${Q[i].naam || Q[i].antwoord || Q[i].v}`;
 function initRegie(){
   root.innerHTML = `<h1>${esc(R.naam)}</h1>
-    <div id="ctrl"><select id="pick" aria-label="Vraag kiezen">${Q.map((q,i) => `<option value="${i}">${i + 1}. ${esc(q.naam || q.antwoord || q.v)}</option>`).join("")}</select>
+    <div id="ctrl"><select id="pick" aria-label="Vraag kiezen">${Q.map((q,i) => `<option value="${i}">${esc(naamVan(i))}</option>`).join("")}</select>
       <button id="bStart">Start vraag</button>${R.type === "gok" ? `<button id="bHint">Volgende hint</button>` : ""}<button id="bStop">Stop invoer</button><button id="bReveal">Onthul</button></div>
     <p id="melding" style="color:var(--no)"></p>
-    <div class="vak hide" id="waar"><label for="echt"><b>Gemeten:</b></label><input id="echt" inputmode="decimal" autocomplete="off"><span id="eenh"></span></div>
     <div class="vak" id="info"></div><div class="vak"><h2>Antwoorden</h2><div id="lijst"></div></div>
-    ${R.klaarleggen ? `<div class="vak"><h2>Klaarleggen voor deze ronde</h2><p>${esc(R.klaarleggen)}</p></div>` : ""}
     <button id="wis">Ronde wissen</button>`;
   $("pick").onchange = () => { $("pick").dataset.eigen = "1"; renderRegie(); };
-  $("bStart").onclick = async () => { const qi = +$("pick").value; delete $("pick").dataset.eigen; if ($("echt")) $("echt").value = ""; write(() => db.doc("game/state").set({ qi, qn:(S.qn | 0) + 1, phase:"open", step:0 })); };
+  $("bStart").onclick = async () => { const qi = +$("pick").value; delete $("pick").dataset.eigen; write(() => db.doc("game/state").set({ qi, qn:(S.qn | 0) + 1, phase:"open", step:0 })); };
   if ($("bHint")) $("bHint").onclick = () => write(() => db.doc("game/state").update({ step:Math.min(4, (S.step | 0) + 1) }));
   $("bStop").onclick = () => write(() => db.doc("game/state").update({ phase:"closed" }));
   $("bReveal").onclick = async () => {
-    let waar = null;
-    if (type.meet){ waar = num($("echt").value); if (!(waar > 0)){ $("melding").textContent = "Vul eerst in wat jullie hebben gemeten."; $("echt").focus(); return; } }
     $("melding").textContent = "";
-    if (await telOp({}, waar)) write(() => db.doc("game/state").update({ phase:"reveal" }));
+    if (await telOp({})) write(() => db.doc("game/state").update({ phase:"reveal" }));
   };
-  $("lijst").addEventListener("click", e => { const b = e.target.closest("[data-oor]"); if (!b) return; const r = uitslag(); telOp({ ...(r?.ov || {}), [b.dataset.t]:b.dataset.oor === "1" }, r?.waar ?? null); });
-  $("lijst").addEventListener("change", e => { const i = e.target.closest("[data-pt]"); if (!i) return; const r = uitslag(), ov = { ...(r?.ov || {}) }; if (i.value.trim() === "" || isNaN(+i.value)) delete ov[i.dataset.pt]; else ov[i.dataset.pt] = Math.round(+i.value); i.blur(); telOp(ov, r?.waar ?? null); });
+  $("lijst").addEventListener("click", e => { const b = e.target.closest("[data-oor]"); if (!b) return; const r = uitslag(); telOp({ ...(r?.ov || {}), [b.dataset.t]:b.dataset.oor === "1" }); });
+  $("lijst").addEventListener("change", e => { const i = e.target.closest("[data-pt]"); if (!i) return; const r = uitslag(), ov = { ...(r?.ov || {}) }; if (i.value.trim() === "" || isNaN(+i.value)) delete ov[i.dataset.pt]; else ov[i.dataset.pt] = Math.round(+i.value); i.blur(); telOp(ov); });
   let zeker = 0;
   $("wis").onclick = () => {
     if (!zeker){ zeker = 1; $("wis").textContent = "Zeker? Klik nog eens"; setTimeout(() => { zeker = 0; $("wis").textContent = "Ronde wissen"; }, 4000); return; }
@@ -246,22 +233,22 @@ function initRegie(){
   };
 }
 // punten van de huidige vraag uitrekenen en opslaan; opnieuw spelen overschrijft de oude punten
-function telOp(ov, waar){
+function telOp(ov){
   const q = Q[S.qi], ans = cur(), pts = {};
   // ov: beslissing van de quizmaster, goed/fout (true/false) of een zelf ingevuld aantal punten
-  for (const t of ans) pts[t.id] = { p:typeof ov[t.id] === "number" ? ov[t.id] : type.score(q, t.a, { ans, waar, ov:ov[t.id] }) };
-  return write(() => db.doc("game/scores").set({ rounds:{ ...(scores.rounds || {}), ["q" + S.qi]:{ qn:S.qn, pts, ov, waar } } }));
+  for (const t of ans) pts[t.id] = { p:typeof ov[t.id] === "number" ? ov[t.id] : type.score(q, t.a, { ans, ov:ov[t.id] }) };
+  return write(() => db.doc("game/scores").set({ rounds:{ ...(scores.rounds || {}), ["q" + S.qi]:{ qn:S.qn, pts, ov } } }));
 }
 function renderRegie(){
   const live = S.phase !== "idle", rev = S.phase === "reveal", res = uitslag();
-  if (!$("pick").dataset.eigen) $("pick").value = rev ? Math.min(Q.length - 1, S.qi + 1) : S.qi;
-  const kies = +$("pick").value, bezig = S.phase === "open" || S.phase === "closed", laatste = rev && S.qi === Q.length - 1 && kies === S.qi;
+  for (const o of $("pick").options){ const t = (gespeeld(+o.value) ? "✓ " : "") + naamVan(+o.value); if (o.textContent !== t) o.textContent = t; }
+  if (!$("pick").dataset.eigen) $("pick").value = rev ? hierna() : S.qi;
+  const kies = +$("pick").value, bezig = S.phase === "open" || S.phase === "closed", laatste = rev && kies === S.qi;
   $("bStart").textContent = laatste ? "Speel nog eens" : rev ? "Volgende vraag" : bezig && kies !== S.qi ? "Start gekozen vraag" : bezig ? "Begin opnieuw" : "Start vraag";
   $("bStart").className = bezig || laatste ? "" : "pri";
   $("bStop").disabled = S.phase !== "open"; $("bReveal").disabled = !bezig; $("bReveal").className = bezig ? "pri" : "";
   if ($("bHint")) $("bHint").disabled = S.phase !== "open" || (S.step | 0) >= 4;
   const toon = $("pick").dataset.eigen || !live ? kies : S.qi, q = Q[toon];
-  $("waar").classList.toggle("hide", !type.meet || !bezig); if (type.meet) $("eenh").textContent = Q[S.qi].eenheid;
   $("info").innerHTML = `<h2>${toon === S.qi && live ? (rev ? "Onthuld" : S.phase === "closed" ? "Invoer gesloten" : "Nu bezig") : "Klaar om te starten"}: vraag ${toon + 1}</h2><p>${esc(vraagTekst(q))}</p><p class="goed" style="margin:6px 0">${esc(type.goed(q))}</p>${q.uitleg ? `<p class="mute">${esc(q.uitleg)}</p>` : ""}${q.tip ? `<p class="mute">${esc(q.tip)}</p>` : ""}`;
   if ($("lijst").contains(document.activeElement) && document.activeElement.matches("input")) return; // niet storen tijdens invullen
   $("lijst").innerHTML = (rev ? `<p class="mute" style="margin-bottom:6px">${type.oordeel ? "Klopt de beoordeling niet? Klik op Goed of Fout, de punten veranderen meteen mee." : "Klopt er iets niet? Pas de punten hier zelf aan. Leeg maken zet de berekende punten terug."}</p>` : "") + teamList().map(t => {
@@ -275,7 +262,6 @@ function renderRegie(){
 window.NEP = (id, qn) => {
   const q = Q[S.qi]; if (!q || S.qn !== qn) return;
   const r = Math.random, raak = r() < .55, los = () => r() * (q.opties?.length || 1) | 0, geen = ["Geen idee","Iets met een K","Abba","Oliebol"][r() * 4 | 0];
-  const MAAT = { milliliter:[150,450], centimeter:[80,600], woorden:[150,380], meter:[10,35], seconden:[25,80] }[q.eenheid] || [10,90];
   const rond = n => n > 100 ? Math.round(n) : Math.round(n * 10) / 10;
   const a = {
     leugen:() => ({ k:raak ? q.leugen : los(), d:r() < .35 }),
@@ -286,8 +272,7 @@ window.NEP = (id, qn) => {
     volgorde(){ const o = q.items.map((_,i) => i); for (let i = r() * 7 | 0; i > 0; i--){ const j = r() * (o.length - 1) | 0; [o[j], o[j+1]] = [o[j+1], o[j]]; } return { o }; },
     // elke hint een kans om te gokken, bij de laatste altijd
     gok:() => (S.step | 0) < 4 && r() > .3 ? null : { x:r() < .3 + .15 * (S.step | 0) ? q.ok[0] : geen, step:S.step | 0 },
-    marge(){ const m = q.goed * (.75 + r() * .5), w = q.goed * (.1 + r() * .4); return { lo:rond(Math.max(0, m - w / 2)), hi:rond(m + w / 2) }; },
-    meten:() => ({ n:Math.round(MAAT[0] + r() * (MAAT[1] - MAAT[0])) })
+    marge(){ const m = q.goed * (.75 + r() * .5), w = q.goed * (.1 + r() * .4); return { lo:rond(Math.max(0, m - w / 2)), hi:rond(m + w / 2) }; }
   }[R.type]();
   if (!a || (type.eenmalig && answers[id]?.qn === qn)) return null;
   return { doc:{ qn, a } };
@@ -315,7 +300,7 @@ function renderTel(){
     $("invoer").innerHTML = type.tel(q, a, S); knop();
     $("stuur").onclick = stuur;
   } else if (S.phase === "reveal" && res){
-    const goed = type.meet ? nf(res.waar) + " " + q.eenheid : R.type === "volgorde" || R.type === "kudde" ? "" : type.goed(q);
+    const goed = R.type === "volgorde" || R.type === "kudde" ? "" : type.goed(q);
     wacht(p ? `${plus(p.p) || 0} ${pt(p.p)}` : "Geen antwoord", (goed ? `<p style="font-weight:800;font-size:19px;color:var(--ok)">${esc(goed)}</p>` : "") + (mijn ? `<p class="mute">Jullie antwoord: ${esc(type.zeg(q, mijn))}</p>` : ""));
   } else if (S.phase === "closed") wacht("Invoer gesloten", `<p class="mute">Kijk naar het scherm.</p>`);
   else wacht("Zo begint het", `<p class="mute">${esc(R.intro)}</p>`);

@@ -32,14 +32,14 @@ function start({ db, frame, stand }){
       for (let i = 0; i < 40 && bezig(k); i++){
         let a; try { a = await frame.contentWindow?.NEP?.(id, G.key ?? G.qn); } catch (e) { console.error("nepspeler", rid, e); return; }
         if (a === undefined){ await slaap(700); continue; }
-        if (a && bezig(k)) await db.doc(`${rid}/${a.col || "answers"}/${id}`).set({ at:Date.now(), ...a.doc });
+        if (a && bezig(k)) await db.doc(`${rid}/answers/${id}`).set({ at:Date.now(), ...a.doc });
         return;
       }
     }
     let gedaan = new Set(), vorige = "";
     function kijk(){
       const { S, rteams } = stand(), k = sleutel();
-      if (!G || S.screen !== "ronde" || S.r !== rid || !["open", "vlucht", "draw", "vote"].includes(G.phase)) return;
+      if (!G || S.screen !== "ronde" || S.r !== rid || !["open", "vlucht"].includes(G.phase)) return;
       if (k !== vorige){ vorige = k; gedaan = new Set(); }
       for (const [id, t] of Object.entries(rteams[rid] || {})){
         if (gedaan.has(id)) continue;

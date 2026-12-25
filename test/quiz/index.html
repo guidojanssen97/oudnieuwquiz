@@ -220,8 +220,8 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <script src="lib/mqtt.min.js"></script>
 <script src="qdb.js?v=6"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="rounds.js?v=17"></script>
-<script src="nepspelers.js?v=2"></script>
+<script src="rounds.js?v=18"></script>
+<script src="nepspelers.js?v=3"></script>
 <script src="feest.js?v=7"></script>
 <script>
 {
@@ -629,7 +629,7 @@ function boot(){
     else if (a === "copy") navigator.clipboard?.writeText(QDB.phoneUrl()).then(() => toast("Gekopieerd"), () => toast("Kopiëren lukt niet, selecteer de link"));
   }
   async function wipe(){
-    const keep = p => p === "quiz/setup" || p === "grafiek/game/custom";
+    const keep = p => p === "quiz/setup";
     await Promise.all(QDB.paths().filter(p => !keep(p)).map(p => db.doc(p).delete().catch(() => {})));
     await db.doc("quiz/gewist").set({ n:Date.now() }); // zo weet het spelbord dat zijn eigen kopie niet meer telt
     toast("Alles gewist");
