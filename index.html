@@ -138,6 +138,8 @@ code{overflow-wrap:anywhere}
 .po.top img{animation-duration:.42s}
 .zuil{width:100%;min-height:calc(15vh + var(--h)*16vh);border-radius:14px 14px 0 0;background:linear-gradient(color-mix(in srgb,var(--c) 88%,#fff),color-mix(in srgb,var(--c) 62%,#0a1430));border-top:1.4vh solid #fff;color:#0c1530;display:grid;align-content:center;justify-items:center;text-align:center;padding:4px 8px}
 .zuil b{font:400 clamp(28px,3.6vw,68px)/1 "Archivo Black",sans-serif}.zuil span{font:800 clamp(15px,1.5vw,28px)/1.15 Archivo,sans-serif;overflow-wrap:anywhere}
+#podium{position:absolute!important;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .5s;z-index:3!important;pointer-events:none}#podium.aan{opacity:1}
+.podium.wacht{visibility:hidden}.podium.wacht *{animation:none!important}
 @keyframes poIn{from{transform:translateY(60%);opacity:0}}@keyframes poHup{to{transform:translateY(-6%)}}
 @media (prefers-reduced-motion:reduce){.po,.po img{animation:none}}
 .kr{border:1px solid rgba(255,207,63,.25);background:linear-gradient(90deg,rgba(255,207,63,.12),rgba(255,255,255,.04))}
@@ -233,7 +235,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <script src="lib/mqtt.min.js"></script>
 <script src="qdb.js?v=6"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="rounds.js?v=22"></script>
+<script src="rounds.js?v=23"></script>
 <script src="nepspelers.js?v=5"></script>
 <script src="fragmenten.js?v=1"></script>
 <script src="feest.js?v=8"></script>
@@ -324,6 +326,8 @@ function boot(){
   }
   QDB.onStatus(st => { status = st; drawStatus(); });
   if (view === "tv"){
+    db.collection("bord/roep").onSnapshot(s => s.docs.forEach(d => podiumKreet(d.id, d.data())));
+    db.doc("bord/game/state").onSnapshot(s => { bordStil = !!(s.exists && s.data().stil); const u = QUIZ.uitgelegd(s.exists ? s.data() : null); if (u !== bordUit){ bordUit = u; if (S.screen === "klaar") drawTV(); } }); // "Alle geluid uit" van het spelbord geldt ook hier
     db.collection("keuze").onSnapshot(s => { for (const d of s.docs) if (!keuzeGezien.has(d.id)){ keuzeGezien.add(d.id); keuzes.push([d.id, d.data()]); } verwerkKeuzes(); });
     NEPSPELERS.start({ db, frame:$("frame"), stand:() => ({ S, players, vast, rteams }) });
     // ?nep=3: een lege quiz begint met drie nepspelers en het spelbord aan
@@ -488,6 +492,7 @@ function boot(){
     const inRound = S.screen === "ronde" && ROUNDS[S.r];
     const opBord = S.screen === "bord" && ROUNDS[S.r];
     window.FEEST?.scene(inRound ? "ronde" : S.screen, S.r);
+    if (opBord || inRound) podiumWeg();
     if (opBord){
       const bf = "bord:" + S.r + (S.los ? ":los" : "");
       if (frameFor !== bf){ frameFor = bf; $("frame").src = "rondes/bord.html" + QDB.qsFor() + "&na=" + S.r + "#tv"; }
@@ -500,6 +505,7 @@ function boot(){
       setTimeout(() => { try { $("frame").contentWindow.focus(); } catch {} }, 50);
       return;
     }
+    if (S.screen !== "klaar") podiumWeg();
     $("frame").classList.add("hide"); $("screen").classList.remove("hide");
     if (frameFor && S.r !== frameFor){ $("frame").src = "about:blank"; frameFor = null; }
     if (S.screen === "kies"){ lastScreenSig = ""; return drawKies(); }
@@ -526,6 +532,9 @@ function boot(){
       sc.innerHTML = sparks(30) + `<div class="intro"><div class="nr">Einde van ronde ${roundNo(S.r)}</div><h1>${esc(R.name)}</h1>
         ${top.length && bordAan() && vast.length ? podium(got) : top.length ? `<div class="klaar">${top.map((p,i) => `<div class="kr pop" style="animation-delay:${(top.length - i) * 0.12}s"><i style="background:${p.color}"></i><span>${esc(p.name)}</span><b>+${p.v}</b></div>`).join("")}</div>`
           : R.manual ? `<p class="mute" style="font-size:clamp(20px,2vw,32px)">De punten van deze ronde komen zo in de tussenstand.</p>` : `<p class="mute" style="font-size:clamp(20px,2vw,32px)">Op naar de tussenstand!</p>`}</div>`;
+      if (podKan && bordAan() && vast.length) podium3D({ nr:"Einde van ronde " + roundNo(S.r), titel:R.name, punten:!!top.length, tekst:top.length ? "" : R.manual ? "De punten van deze ronde komen zo in de tussenstand." : "", stil:bordStil, knoppen:bordUit,
+        lijst:got.map(p => { const t = vast.find(t => t.id === p.id); return { id:p.id, fig:t.fig, c:p.color, naam:p.name, leden:p.leden, v:p.v, members:t.members }; }) });
+      else podiumWeg();
     } else if (S.screen === "stand" || S.screen === "eind"){
       const st = toonStand(), max = Math.max(1, ...st.map(t => t.total));
       const eind = S.screen === "eind", many = st.length > 10;
@@ -552,7 +561,26 @@ function boot(){
   // met vaste teams: een podium met de figuren, hoe meer punten hoe hoger
   function podium(l){
     const m = Math.max(1, ...l.map(p => p.v));
-    return `<div class="podium">${l.map((p,i) => { const rk = l.findIndex(x => x.v === p.v); return `<div class="po${rk ? "" : " top"}" style="--h:${(Math.max(0, p.v) / m).toFixed(3)};--c:${p.color};--d:${((l.length - 1 - i) * .28).toFixed(2)}s"><img src="rondes/fig/${esc(vast.find(t => t.id === p.id)?.fig || p.id)}.webp" alt=""><div class="zuil"><b>${p.v > 0 ? "+" : ""}${p.v}</b><span>${esc(p.name)}${leden(p)}</span></div></div>`; }).join("")}</div>`;
+    return `<div class="podium${podKan && podPlat !== S.r + S.n && bordAan() && vast.length ? " wacht" : ""}">${l.map((p,i) => { const rk = l.findIndex(x => x.v === p.v); return `<div class="po${rk ? "" : " top"}" style="--h:${(Math.max(0, p.v) / m).toFixed(3)};--c:${p.color};--d:${((l.length - 1 - i) * .28).toFixed(2)}s"><img src="rondes/fig/${esc(vast.find(t => t.id === p.id)?.fig || p.id)}.webp" alt=""><div class="zuil"><b>${p.v > 0 ? "+" : ""}${p.v}</b><span>${esc(p.name)}${leden(p)}</span></div></div>`; }).join("")}</div>`;
+  }
+  // Na een ronde staan de poppetjes in 3D op het podium (rondes/podium.html) en doen ze wat de teams op hun telefoon indrukken.
+  // Het platte podium blijft staan als 3D te lang duurt of niet lukt.
+  let pod = null, podData = null, podKlok = 0, bordStil = false, bordUit = false, podKan = true, podPlat = ""; const roepTijd = {};
+  function podiumWeg(){ if (!pod) return; clearTimeout(podKlok); pod.remove(); pod = podData = null; }
+  function podium3D(d){
+    podData = d;
+    if (pod?.r === S.r + S.n && pod.isConnected){ pod.klaar?.PODIUM?.zet(d); return; }
+    podiumWeg(); podData = d;
+    const f = pod = document.createElement("iframe"); f.id = "podium"; f.title = "Podium"; f.r = S.r + S.n; f.src = "rondes/podium.html"; $("tv").insertBefore(f, $("menuBtn"));
+    const plat = () => { podPlat = f.r; $("screen").querySelector(".podium.wacht")?.classList.remove("wacht"); };
+    window.PODIUM_DATA = () => podData;
+    window.PODIUM_KLAAR = win => { if (pod !== f) return; clearTimeout(podKlok); if (win){ f.klaar = win; win.PODIUM.zet(podData); f.classList.add("aan"); } else { podKan = false; plat(); podiumWeg(); } };
+    podKlok = setTimeout(plat, 6000);
+  }
+  function podiumKreet(id, v){
+    if (!v || roepTijd[id] === v.n) return;
+    const eerst = !(id in roepTijd); roepTijd[id] = v.n;
+    if (bordUit && S.screen === "klaar" && pod?.klaar && !(eerst && Date.now() - v.n > 4000)) pod.klaar.PODIUM.kreet(id, v.w);
   }
   function sparks(n = 18){
     const C = ["#ffd23f","#ff6b4a","#7cc6fe","#fff7ea","#ff8fc7"];

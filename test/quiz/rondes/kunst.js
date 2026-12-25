@@ -137,9 +137,41 @@ const DUUR=6.4,ster={roep:"Sterretje!",d:8.2,op(f,k){k.s=sterretje();const l=.42
    if(a>=B&&a<B+.7)keer(k,dt,14,()=>{const p=wereld(s,0,y,0);env.wolk.een(p.x,p.y,p.z,(R()-.5)*.4,.9,(R()-.5)*.4,"#b9bfd3",.8,-.4)});
    een(k,A,a,()=>env.geluid.sis());een(k,B,a,()=>env.geluid.uit())}};
 
+// ---------- juichen: drie sprongen met de armen omhoog, de tweede met een draai, en confetti ----------
+const FEEST=["#ff4d5e","#ffcf3f","#4cc9ff","#7dff9b","#ff8fd0","#ffffff"];
+const juich={roep:"Hup hup!",d:3.4,f(P,a,k,f,env){
+  const S=[[.38,.92,.62],[1.12,1.84,1.05],[2.02,2.54,.6]];let lucht=0;P.h=0;
+  for(const [b,e,h] of S){P.h+=boog(b,e,h,a);lucht+=glad(b-.06,b+.1,a)*(1-glad(e-.08,e+.06,a))}
+  // door de knieën, afzetten, en na elke landing even inveren
+  P.sy=1+lijn(a,[0,0],[.3,-.2],[.42,.12],[.8,0],[.96,-.16],[1.02,-.18],[1.16,.14],[1.6,0],[1.88,-.17],[1.94,-.17],[2.06,.1],[2.4,0],[2.58,-.14],[2.8,.04],[3,0]);
+  const w=sin(a*17),op=lijn(a,[0,.22],[.3,.5],[.45,2.62],[2.7,2.55],[3.3,.22]);P.lz=-op-w*.16*glad(.4,.6,a)*(1-glad(2.7,3,a));P.rz=op-w*.16*glad(.4,.6,a)*(1-glad(2.7,3,a));P.lx=P.rx=lijn(a,[0,0],[.28,.5],[.45,-.1],[2.7,-.1],[3.2,0]);
+  P.bx=-.45*lucht;P.by=.45*lucht;if(a>1.05&&a<1.9){P.bx=P.by=.5*lucht}
+  const dr=glad(1.12,1.84,a);P.ky=dr>=1?0:dr*TAU;P.kop.rx=-.2*glad(.35,.5,a)*(1-glad(2.7,3.1,a));P.kop.rz=.12*sin(a*8.5)*glad(.4,.7,a)*(1-glad(2.6,3,a));P.kz=.06*sin(a*8.5)*(1-glad(2.5,2.9,a));
+  een(k,.02,a,()=>env.geluid.hoera());
+  S.forEach(([b,e],i)=>{een(k,(b+e)/2,a,()=>{const p=wereld(f,0,2.5,.1).clone();for(let j=0;j<(i===1?110:60);j++){const h=R()*TAU,q=.8+R()*(i===1?3.4:2.4);env.wolk.een(p.x+sin(h)*(.5+R()*.5),p.y+(R()-.5)*1.1,p.z+cos(h)*.4,sin(h)*q,1.6+R()*3.6,cos(h)*q*.7,FEEST[R()*6|0],1.1+R()*.7,5.2)}});een(k,e,a,()=>ringSneeuw(f,env,12,2))})}};
+
+// ---------- boe roepen: handen aan de mond, drie keer roepen met geluidsgolven, dan boos stampen ----------
+const GOLF=()=>eens("golf",()=>bewaar(new T.TorusGeometry(1,.085,8,30)));
+// een boos gezicht: schuine wenkbrauwen en een open mond over de glimlach. [ogen y, z, afstand, grootte, mond y, z, breed]
+const BOOS={pip:[1.81,.51,.2,.145,1.47,.6,.13],sne:[1.84,.48,.2,.12,1.5,.5,.2],kur:[1.76,.6,.23,.15,1.47,.655,.2],den:[1.36,.56,.2,.15,1.08,.66,.17],ren:[1.86,.45,.2,.14,1.44,.645,.15],bal:[1.32,.74,.25,.17,.97,.8,.2]};
+function gezicht(f){const [y,z,d,s,my,mz,b]=BOOS[f.fig],o=f.los.kop||f.los.lagen?.[1]||f.delen.lijf,y0=o.rust||0,g=new T.Group(),w=eens("wenk"+f.fig,()=>{const q=new Bouw();for(const k of [-1,1])q.add(blok(s*2.3,s*.62,s*.8,s*.25),"#141a33",k*d*1.05,y+s*1.2,z+s*.42,{rz:k*.42});return bewaar(q.geo())}),m=eens("roep"+f.fig,()=>{const q=new Bouw();q.add(bol(1,18,14),"#4a0f1f",0,0,0,{sx:b,sy:.17,sz:.1});q.add(bol(1,14,10),"#ff6b7a",0,-.075,.045,{sx:b*.62,sy:.07,sz:.07});return bewaar(q.geo())});
+  g.position.y=-y0;g.w=new T.Mesh(w,MAT.stof);g.m=new T.Mesh(m,MAT.stof);g.m.position.set(0,my,mz);g.add(g.w,g.m);o.add(g);return g}
+const boe={roep:"Boeoe!",d:4,op(f,k){k.b=gezicht(f);k.g=Array.from({length:6},()=>{const m=new T.Mesh(GOLF(),new T.MeshBasicMaterial({color:"#b79bff",transparent:true,opacity:0,depthWrite:false}));m.visible=false;f.delen.alles.add(m);return m})},af(f,k){k.b.removeFromParent();for(const m of k.g){m.removeFromParent();m.material.dispose()}},
+ f(P,a,k,f,env){
+  const B=[.42,1.04,1.66],roep=B.map((b,i)=>glad(b-.04,b+.1,a)*(1-glad(b+(i<2?.34:.6),b+(i<2?.52:.85),a))),r=Math.max(...roep),haal=Math.max(...B.map(b=>glad(b-.3,b-.1,a)*(1-glad(b-.08,b+.04,a))));
+  // de handen vormen een toeter bij de mond
+  const mond=glad(.05,.32,a)*(1-glad(2.45,2.72,a)),st=glad(2.62,2.8,a)*(1-glad(3.65,3.95,a));
+  P.lx=P.rx=-1.95*mond-.15*st;P.lz=-mix(.22,-.42,mond)-.5*st;P.rz=-P.lz;P.kx=.15*r-.12*haal;P.sy=1+.05*haal-.03*r;P.kop.rx=-.06*r-.16*haal;const vis=glad(.04,.2,a)*(1-glad(3.72,3.92,a));k.b.visible=vis>.02;k.b.w.position.y=(1-vis)*.1;k.b.w.scale.setScalar(Math.max(.01,mix(.85,1,vis)));k.b.m.scale.set(vis*mix(1,.92,r)+.01,vis*mix(.5,1.15,Math.max(r,.55*st))+.01,1);P.kop.rz=.07*sin(a*26)*r;P.kz=.03*sin(a*26)*r;
+  // stampen: links, rechts, links, met een nee schuddend hoofd
+  [2.95,3.25,3.55].forEach((s,i)=>{const o=glad(s-.24,s-.08,a)*(1-glad(s-.05,s,a)),m=i%2?1:-1;P[i%2?"by":"bx"]-=1.05*o;P.kz+=.13*m*o*-1;P.h+=.1*o;P.sy+=a>s?-.09*Math.exp(-(a-s)*14):0;een(k,s,a,()=>{env.geluid.stamp();const p=wereld(f,m*.35,.08,.25).clone();for(let j=0;j<14;j++){const h=R()*TAU,q=1+R()*2;env.wolk.een(p.x,p.y,p.z,sin(h)*q,.8+R()*1.4,cos(h)*q,"#ffffff",.4+R()*.3,6)}})});
+  P.kop.ry=.42*sin((a-2.7)*13)*st;P.zw=.1*sin((a-2.7)*13)*st;
+  een(k,B[0]-.02,a,()=>env.geluid.boe());
+  // de golven komen uit de mond en worden groter
+  const y={den:1.25,bal:1.2}[f.fig]||1.62;k.g.forEach((g,i)=>{const p=tussen(0,.75,a-B[i>>1]-(i%2)*.17);g.visible=p>0&&p<1;if(!g.visible)return;g.position.set(0,y+.1*p,1.05+p*1.35);g.scale.set(mix(.16,.78,p),mix(.16,.78,p),1);g.material.opacity=.9*(1-p)*glad(0,.12,p)})}};
+
 // ---------- beginnen, bijwerken en netjes ophouden ----------
 const leeg=()=>({lx:0,rx:0,lz:-.22,rz:.22,bx:0,by:0,kx:0,kz:0,ky:0,zw:0,salto:0,x:0,h:0,sy:1,kop:{x:0,y:0,rx:0,ry:0,rz:0},lagen:[0,1,2].map(()=>({x:0,y:0,ry:0,rz:0}))});
-const keuze=(wat,f)=>wat==="ster"?ster:wat==="dans"?{d:DUUR,roep:"Dansen!",f(P,a,k,f,env){DANS[f.fig](P,env.t*TEL,f)}}:KUNSTJES[f.fig];
+const keuze=(wat,f)=>wat==="ster"?ster:wat==="juich"?juich:wat==="boe"?boe:wat==="dans"?{d:DUUR,roep:"Dansen!",f(P,a,k,f,env){DANS[f.fig](P,env.t*TEL,f)}}:KUNSTJES[f.fig];
 function begin(f,wat,env,{d}={}){stop(f);const s=keuze(wat,f);if(!s)return false;const k=f.kunst={wat,def:s,a:0,d:d||s.d};k.los=splits(f);s.op?.(f,k,env);return s}
 // ophouden kan altijd, ook halverwege: de spullen verdwijnen en alles veert zacht terug
 function stop(f){const k=f.kunst;if(!k)return;f.kunst=null;f.hoog=0;k.def.af?.(f,k);const r=f.delen.alles.rotation;r.x-=Math.round(r.x/TAU)*TAU;r.y-=Math.round(r.y/TAU)*TAU;f.na_=.5;f.van={p:f.delen.alles.position.clone(),r:[r.x,r.y,r.z]}}
@@ -161,6 +193,6 @@ function beeld(f,dt,env){
 // alles één keer aanmaken voordat het bord in beeld komt, zodat het eerste kunstje niet hapert
 // eigen deeltjes: fijne vonken en wolkjes van sneeuw of schuim, los van die van het spelbord
 const vonkjes=scene=>{const fijn=W3.deeltjes(scene,1800),wolk=W3.deeltjes(scene,900,T.NormalBlending);fijn.material.size=.2;wolk.material.size=.44;return {fijn,wolk,stap(dt){fijn.stap(dt);wolk.stap(dt)}}};
-function klaar(scene){const g=new T.Group();g.visible=false;const f=W3.figuur("bal"),env={grond:()=>0};f.position.set(0,0,0);const o=new T.Group();o.add(f);const k=begin(f,"kunst",env);const d=W3.figuur("den");begin(d,"kunst",env);const r=W3.figuur("ren");begin(r,"ster",env);g.add(o,d,r);scene.add(g);for(const id of Object.keys(LEDEN)){const q=W3.figuur(id);splits(q);heel(q)}return ()=>{for(const q of [f,d,r])stop(q);g.removeFromParent()}}
+function klaar(scene){const g=new T.Group();g.visible=false;const f=W3.figuur("bal"),env={grond:()=>0};f.position.set(0,0,0);const o=new T.Group();o.add(f);const k=begin(f,"kunst",env);const d=W3.figuur("den");begin(d,"kunst",env);const r=W3.figuur("ren");begin(r,"ster",env);const q=W3.figuur("bal");begin(q,"boe",env);for(const m of q.kunst.g)m.visible=true;g.add(o,d,r,q);scene.add(g);for(const id of Object.keys(LEDEN)){const q=W3.figuur(id);splits(q);heel(q)}return ()=>{for(const m of [f,d,r,q])stop(m);g.removeFromParent()}}
 return {begin,stop,beeld,klaar,vonkjes,TEL,KUNSTJES};
 })();

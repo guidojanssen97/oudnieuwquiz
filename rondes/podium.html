@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Podium</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#1b2a6b}
+body{color:#fff7ea;font:600 16px/1.2 Archivo,system-ui,sans-serif}
+#doek{position:fixed;inset:0}#cv{width:100%!important;height:100%!important;display:block}
+#kop{position:fixed;left:5vw;right:5vw;top:4vh;display:grid;gap:1.2vh;justify-items:start}
+#kop::before{content:"";position:fixed;inset:0 0 auto;height:32vh;background:linear-gradient(rgba(8,17,38,.72),transparent);z-index:-1}
+#nr{font:800 clamp(18px,1.9vw,36px)/1 Archivo,sans-serif;color:#ffcf3f;padding:.35em .8em;border-radius:99px;background:rgba(11,22,48,.8);border:1px solid rgba(255,207,63,.4)}
+#titel{font:400 clamp(34px,4.6vw,88px)/1.02 "Archivo Black",sans-serif;margin:0;text-shadow:0 5px 0 rgba(0,0,0,.35)}
+#sub{font-size:clamp(16px,1.6vw,30px)}
+#zuil,#zw{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.zl{position:absolute;left:0;top:0;display:grid;justify-items:center;text-align:center;color:#0c1530;will-change:transform}
+.zl b{font:400 var(--g)/1 "Archivo Black",sans-serif;transition:opacity .4s}.zl b.leeg{opacity:0}
+.zl span{font:800 calc(var(--g)*.46)/1.1 Archivo,sans-serif;overflow-wrap:anywhere}
+.zl small{font:600 calc(var(--g)*.4)/1.15 Archivo,sans-serif;overflow-wrap:anywhere}
+.bel{position:absolute;left:0;top:0;white-space:nowrap}
+.bel i{display:block;position:relative;font:normal 400 clamp(15px,1.6vw,32px)/1 "Archivo Black",sans-serif;background:#fff7ea;color:#0b1630;padding:.45em .75em;border-radius:.9em;transform-origin:50% 120%;animation:pop .25s}
+.bel i::after{content:"";position:absolute;left:50%;bottom:-.42em;border:.48em solid transparent;border-top-color:#fff7ea;border-bottom:0;margin-left:-.48em}
+@keyframes pop{0%{scale:.3}70%{scale:1.18}100%{scale:1}}
+.noot{position:absolute;left:0;top:0;font:400 clamp(26px,3.4vw,64px)/1 "Archivo Black","Segoe UI Symbol",sans-serif;-webkit-text-stroke:.3vw #0b1630;paint-order:stroke fill;animation:noot 1.5s linear both}@keyframes noot{0%{opacity:0}15%,60%{opacity:1}100%{opacity:0}}
+#tip{position:fixed;left:50%;bottom:2.4vh;transform:translateX(-50%);background:rgba(11,22,48,.86);border-radius:99px;padding:.5em 1.3em;font:800 clamp(15px,1.5vw,28px)/1.2 Archivo,sans-serif;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="doek"><canvas id="cv" aria-label="De teams op het podium"></canvas></div>
+<div id="kop"><div id="nr"></div><h1 id="titel"></h1><div id="sub"></div></div>
+<div id="zuil"></div><div id="zw"></div>
+<div id="tip">Dansen, juichen of een sterretje? Druk op je telefoon!</div>
+<script src="../lib/three.min.js?v=160"></script>
+<script src="wereld.js?v=8"></script>
+<script src="kunst.js?v=2"></script>
+<script src="geluid.js?v=1"></script>
+<script src="podium.js?v=1"></script>
+</body>
+</html>
