@@ -152,9 +152,14 @@ function begin(canvas){
     if(zuinig){rd.shadowMap.autoUpdate=false;if(++tel%2===0)rd.shadowMap.needsUpdate=true}
     for(const f of elke)f(dt,n);if(nu){nu.stap?.(dt,n/1000);if(nu.vakken)inVakken(nu);else if(pauze||!nu.figuren)rd.render(nu.scene,nu.cam);else waak(nu)}};requestAnimationFrame(lus);return true}
 // Het scherm in staande vakken, elk met een eigen camera. De schaduw wordt één keer per beeld gemaakt en geldt voor alle vakken.
+// Grote vaste onderdelen zijn in stukken geknipt (zie knip), zodat elk vak alleen tekent wat er in dat vak te zien is.
 // k.voor() bepaalt wat er in dat vak te zien is; de schaduwen komen van iedereen (die eerste keer ziet de camera zelf niets).
-const blind=new T.PerspectiveCamera(1,1,.01,.02);
-function inVakken(w){const h=rd.shadowMap,auto=h.autoUpdate,s=w.scene;rd.setScissorTest(true);rd.setScissor(0,0,1,1);rd.render(s,blind);h.autoUpdate=false;s.matrixWorldAutoUpdate=false;
+const blind=new T.PerspectiveCamera(1,1,.01,.02);let beurtje=0;
+function knip(m,maat=20){const g=m.geometry,p=g.attributes.position,ix=g.index?.array,n=ix?ix.length:p.count,vak=new Map(),uit=new T.Group(),v=new T.Vector3();m.updateMatrix();
+  for(let i=0;i<n;i+=3){const a=ix?ix[i]:i,b=ix?ix[i+1]:i+1,c=ix?ix[i+2]:i+2,k=Math.floor((p.getX(a)+p.getX(b)+p.getX(c))/3/maat)+","+Math.floor((p.getY(a)+p.getY(b)+p.getY(c))/3/maat)+","+Math.floor((p.getZ(a)+p.getZ(b)+p.getZ(c))/3/maat);let l=vak.get(k);if(!l)vak.set(k,l=[]);l.push(a,b,c)}
+  for(const l of vak.values()){const q=new T.BufferGeometry(),box=new T.Box3();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(new T.BufferAttribute(new Uint32Array(l),1));for(const i of l)box.expandByPoint(v.fromBufferAttribute(p,i));q.boundingBox=box;q.boundingSphere=box.getBoundingSphere(new T.Sphere());const s=new T.Mesh(q,m.material);s.castShadow=m.castShadow;s.receiveShadow=m.receiveShadow;s.customDepthMaterial=m.customDepthMaterial;uit.add(s)}
+  m.matrix.decompose(uit.position,uit.quaternion,uit.scale);return uit}
+function inVakken(w){const h=rd.shadowMap,auto=h.autoUpdate,s=w.scene;rd.setScissorTest(true);rd.setScissor(0,0,1,1);h.autoUpdate=++beurtje%2===0;rd.render(s,blind);h.autoUpdate=false;s.matrixWorldAutoUpdate=false;
   w.vakken.forEach((k,i)=>{const x=Math.round(k.x*vw),b=Math.round((k.x+k.b)*vw)-x;k.px=x;k.pb=b;const as=b/vh;if(k.cam.aspect!==as){k.cam.aspect=as;k.cam.updateProjectionMatrix()}rd.setViewport(x,0,b,vh);rd.setScissor(x,0,b,vh);k.voor?.();k.cam.updateMatrixWorld();rd.render(s,k.cam)});w.vakken.na?.();
   h.autoUpdate=auto;s.matrixWorldAutoUpdate=true;rd.setScissorTest(false);rd.setViewport(0,0,vw,vh)}
 // waakhond: vraagt de videokaart steeds van één speler of zijn poppetje echt getekend is. Zijn er vijf achter elkaar
@@ -177,5 +182,5 @@ const toon=w=>{nu=w;if(w){w.cam.aspect=vw/vh;w.cam.updateProjectionMatrix()}};
 // waardoor niets vrijkwam en de poppetjes, die beide spellen delen, op sommige computers uit het echte spel verdwenen.
 const opruimen=w=>{if(w===nu||pauze)return void setTimeout(()=>opruimen(w),300);w.scene.traverse(o=>{if(o.isInstancedMesh||o.isLight)o.dispose?.();if(o.geometry&&!o.isSprite&&!o.geometry.bewaar)o.geometry.dispose();for(const m of [o.material].flat())if(m&&!Object.values(MAT).includes(m)&&m!==RAAM){if(m.map&&m.map!==vlok&&m.map!==gloed&&!m.map.bewaar)m.map.dispose();m.dispose()}})};
 const scherm=(v,cam,k)=>{const p=v.clone().project(cam);return [k?(p.x*.5+.5)*k.pb+k.px:(p.x*.5+.5)*vw,(-p.y*.5+.5)*vh,p.z<1]};
-return {T,TAU,R,clamp,mix,zacht,sr,herzaad,Bouw,bol,halve,cil,kegel,ring,pil,doos,blok,ster,MAT,P,figuur,deelVan,LEDEN,beweeg,ramen,lampjes,boog,doek,bordje,lucht,licht,sneeuw,deeltjes,vlok,gloed,RAAM,begin,warm,wereld,toon,opruimen,scherm,elke,get actief(){return nu},get rd(){return rd}};
+return {knip,T,TAU,R,clamp,mix,zacht,sr,herzaad,Bouw,bol,halve,cil,kegel,ring,pil,doos,blok,ster,MAT,P,figuur,deelVan,LEDEN,beweeg,ramen,lampjes,boog,doek,bordje,lucht,licht,sneeuw,deeltjes,vlok,gloed,RAAM,begin,warm,wereld,toon,opruimen,scherm,elke,get actief(){return nu},get rd(){return rd}};
 })();

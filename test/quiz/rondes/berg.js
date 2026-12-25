@@ -115,7 +115,7 @@ function maak({len=36,icoon,kort=true}){
   const gerritPlek=[];for(let i=4;i<len-1;i++)if(!N[i].vast&&goed(i,"meeuw")&&!(i-gerritPlek.at(-1)<3))gerritPlek.push(i);
   // nu alles een plek heeft: de sneeuw daar vlak maken en het landschap bouwen
   const DING=dingen();PLAT=[...DING,...gerritPlek.map(i=>({p:naast(i,DIEP.meeuw),r:.5})),...(grot.i<0?[]:[grot.in,grot.uit]).flatMap(q=>[-5,-3,-1.2,1.2,3,4.6].map(x=>({p:V(q.x+x,q.y+.1,q.z+.7),r:2.2})))].map(({p,r})=>({x:p.x,z:p.z,y:p.y-.16,r:r+.25,boven:S.filter(q=>q.y>p.y-1.5&&Math.hypot(q.x-p.x,q.z-p.z)<9)}));
-  const land=terrein();sc.add(land);
+  const land=terrein();
   // ijstrap met sneeuwranden, en de ladderbrug met een bordesje bij elk veld
   if(trap[0]){const p=trap[0].p;sc.add(lint(p,1.35,0,new T.MeshStandardMaterial({color:"#4fbdf0",roughness:.12,metalness:.1,envMapIntensity:.7,side:T.DoubleSide})));for(const k of [-1,1])b.add(new T.TubeGeometry(new T.CatmullRomCurve3(p.filter((_,i)=>i%4===0).map((q,j)=>{const n=j*4,m=p[Math.min(60,n+2)],o=p[Math.max(0,n-2)],x=m.x-o.x,z=m.z-o.z,l=Math.hypot(x,z)||1;return V(q.x-z/l*k*1.6,q.y-.06,q.z+x/l*k*1.6)})),50,.4,10),"#ffffff");for(const n of [0,60])for(const k of [-1,1])b.add(bol(.42,12,8),"#ffffff",p[n].x+k*1.6,p[n].y-.06,p[n].z)}
   if(trap[1]){const p=trap[1].p,L=[[],[]];for(let i=0;i<=60;i+=2){const m=p[Math.min(60,i+9)],o=p[Math.max(0,i-9)],r=Math.atan2(m.x-o.x,m.z-o.z);b.add(blok(2.9,.14,.32,.05),i%4?"#a9713f":"#c08850",p[i].x,p[i].y-.08,p[i].z,{ry:r});if(i%10===0)[-1,1].forEach((k,n)=>{const x=p[i].x+Math.cos(r)*k*1.45,z=p[i].z-Math.sin(r)*k*1.45;b.add(cil(.08,.08,1.5,8),"#7a4a26",x,p[i].y+.5,z);b.add(bol(.12,8,6),"#ffffff",x,p[i].y+1.27,z);L[n].push(V(x,p[i].y+1.12,z))})}
@@ -224,7 +224,7 @@ function maak({len=36,icoon,kort=true}){
   const paalB=new Bouw(),ls=[];ST.forEach(([z,y,x0,x1],k)=>{if(k===5)return;let vorig=null;for(let i=0;i<=10;i++){const f=opStuk(k,mix(x0,x1,.06+i*.088)),p=op(f),q=V(p.x,p.y+1.15,p.z+2.62),weg=[...kortP.filter((_,j)=>KORT[j].s!=="grot"),...Object.values(gbaan)];
     // geen paal of snoer waar een zijpad of glijbaan over de rand komt, of waar de grond wegloopt
     const over=r=>weg.some(l=>l.some(s=>Math.abs(s.y-p.y)<2.6&&Math.hypot(s.x-r.x,s.z-r.z)<2.3));if(over(q)||p.y-grond(q.x,q.z)>.5){vorig=null;continue}if(vorig&&over(vorig.clone().lerp(q,.5)))vorig=null;paalB.add(cil(.13,.15,1.5,8),"#e5344a",q.x,q.y-.6,q.z);paalB.add(bol(.2),"#ffffff",q.x,q.y+.2,q.z);if(vorig)ls.push(...boog(vorig.toArray(),q.toArray(),8,.28).slice(0,-1));vorig=q}});const snoer=lampjes(ls,.1),palen=paalB.mesh();sc.add(snoer,palen);
-  sc.add(b.mesh(),ramen(vl));
+  sc.add(W3.knip(b.mesh()),W3.knip(land),ramen(vl)); // in stukken, zodat alleen getekend wordt wat in beeld is
 
   // ---------- beweging ----------
   const los=new Map(),val=new Map(),cam={p:V(0,46,84),k:V(0,14,0)},o={w,N,len,top:len,naast,lift,kabel,gbaan,vonk,pluis,sn,poti,grond,op,meeuwG,gerrit,pijl,doel:null,ver:0,nacht:0,schok:0,kerst:null,vast:null,kr,grot,beer,deuren,dingen:DING,krap,hoger,trap};
