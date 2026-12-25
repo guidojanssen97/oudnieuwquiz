@@ -227,7 +227,7 @@ const poort=async p=>(await vraag({kind:"gate",...p},["regie"],()=>0)).regie;
 function hud(){
   steenEis();
   $("turn").innerHTML=(G.beurt?`Beurt <b>${G.beurt}</b>`:"De Oudejaarsberg")+(G.cur?.ev&&NIEUWS[G.cur.ev]?` <i>${NIEUWS[G.cur.ev].k}</i>`:"");
-  const h=$("hud"),sig=G.teams.map(t=>t.id+t.name+wieIn(t)).join();
+  const h=$("hud"),sig=G.teams.map(t=>t.id+t.fig+t.name+wieIn(t)).join();
   if(h.dataset.sig!==sig){h.dataset.sig=sig;h.style.setProperty("--n",G.teams.length);h.classList.toggle("veel",G.teams.length>4);h.innerHTML=G.teams.map(t=>`<div class="tm" id="h-${t.id}">${face(t.fig)}<div><span class="nm" style="color:${t.c}">${esc(t.name)}</span>${lid(t)}<span class="sc"></span></div><span class="tas"></span><i class="wrp" hidden></i></div>`).join("");faces(h)}
   for(const t of G.teams){const e=$("h-"+t.id),s=`${OB}${t.ol}|${VP}${t.vp}`;e.classList.toggle("on",G.active===t);const c=e.querySelector(".sc");if(c.dataset.s!==s){if(c.dataset.s){e.classList.remove("wip");void e.offsetWidth;e.classList.add("wip")}c.dataset.s=s;c.innerHTML=`<span>${OB}${t.ol}</span><span>${VP}${t.vp}</span>`}
     const b=e.querySelector(".wrp"),bz=t.wrp||(eigen[t.id]?"kiest nog…":"");if(b.textContent!==bz){b.textContent=bz;b.hidden=!bz}
@@ -249,9 +249,14 @@ const kwijt=(t,id)=>{const i=t.tas.indexOf(id);if(i<0)return false;t.tas.splice(
 const zetIglos=()=>{for(const i in G.iglo)O.zetIglo(+i,T_(G.iglo[i])?.c)};
 const hoogte=t=>t.at<=G.len?t.at:N[t.at]?.van??0;
 
+// een team kreeg een ander poppetje: alles van het team blijft staan, alleen het figuur, de kleur en de naam wisselen
+function verkleed(t){
+  if(t.a){const oud=t.a;t.a=O.actor(t.fig,t.c,t.name);t.a.f.rotation.y=oud.f.rotation.y;t.a.visible=oud.visible;t.a.position.copy(oud.position);O.w.scene.remove(oud)}
+  if(O)zetIglos();const c=chk?.teams.find(x=>x.id===t.id);if(c){Object.assign(c,{fig:t.fig,c:t.c,name:t.name});clearTimeout(verkleed.t);verkleed.t=setTimeout(stuurStand,0)}
+}
 // ---------- teams op het bord volgen de vaste teams van de avond ----------
 function volgTeams(){
-  for(const v of vast){const t=T_(v.id);if(t)Object.assign(t,{name:v.name,members:v.members});
+  for(const v of vast){const t=T_(v.id);if(t){const ander=t.fig!==v.fig;Object.assign(t,{name:v.name,members:v.members,fig:v.fig,c:v.c});if(ander)verkleed(t)}
     else G.teams.push({...v,at:0,ol:5,vp:0,gold:false,tas:[],stat:{mini:0,stap:0,pech:0}})}
   for(const t of G.teams.filter(t=>!vast.some(v=>v.id===t.id)))if(t.a)O.w.scene.remove(t.a);
   G.teams=G.teams.filter(t=>vast.some(v=>v.id===t.id));if(O)G.teams.forEach(t=>{t.tas=t.tas.filter(i=>SPUL[i]);if(!t.a)Object.assign(t,{a:O.actor(t.fig,t.c,t.name),h:0,ry:0,p:null})});
@@ -783,9 +788,9 @@ async function tv(){
   // Gerrit begint op een kwart van de route; een oude stand kan iglo's hebben op velden die nu iets anders zijn
   if(!O.gerrit.plek.includes(G.gerrit))G.gerrit=O.gerrit.plek.find(i=>i>G.len*.25)??O.gerrit.plek[0]??null;if(G.gerrit!=null)gerritZet(G.gerrit);for(const i in G.iglo)if(N[i]?.t!=="iglo")delete G.iglo[i];
   for(const i in G.los)O.zetLos(+i,1);for(const i in G.vallen)O.zetVal(+i,1);zetIglos();O.zetPot(G.pot);O.w.basis=O.w.stap;O.stap=beeld;W3.elke.add(klok);await W3.warm(O.w);W3.toon(O.w);LAAD.klaar();
-  const zet=x=>{vast=x.exists?x.data().list||[]:[];if(vast.length&&O){volgTeams();if(G.klaar){place();hud()}}};db.doc("quiz/vast").onSnapshot(zet);await new Promise(ok=>setTimeout(ok,50));
-  while(!vast.length){if(Object.keys(players).length)await db.doc("quiz/vast").set({list:QUIZ.maakVast(players,0,QUIZ.totalsMap(QUIZ.standings(players,setup,scores,manual,rteams)))});else say("Nog geen spelers","Scan eerst de QR-code op het welkomstscherm.");await wait(500)}
-  say();const bij=QUIZ.vastBij(vast,players);if(bij)await db.doc("quiz/vast").set({list:bij});volgTeams();
+  let vastV=0;const zet=x=>{const v=x.exists?x.data().v:0;if(x.exists&&v<vastV)return;vastV=v??vastV;vast=x.exists?x.data().list||[]:[];if(vast.length&&O){volgTeams();if(G.klaar){place();hud()}}};db.doc("quiz/vast").onSnapshot(zet);await new Promise(ok=>setTimeout(ok,50));
+  while(!vast.length){if(Object.keys(players).length)await db.doc("quiz/vast").set({list:QUIZ.maakVast(players,0,QUIZ.totalsMap(QUIZ.standings(players,setup,scores,manual,rteams))),v:vastV+1});else say("Nog geen spelers","Scan eerst de QR-code op het welkomstscherm.");await wait(500)}
+  say();const bij=QUIZ.vastBij(vast,players);if(bij)await db.doc("quiz/vast").set({list:bij,v:vastV+1});volgTeams();
   place(true);nacht();await bewaar();G.klaar=true;hud();
   db.collection("bord/ans").onSnapshot(s=>{for(const a of s.docs){const v=a.data();if(open&&v?.p===open.id)open.neem(a.id,v.v);else if(v?.p&&eigen[a.id]?.q.id===v.p)eigen[a.id].neem(v.v)}});
   zendEigen();{const l=G.koop||[];G.koop=[];for(const k of l)if(T_(k.t))koopVraag(T_(k.t),k)}
@@ -822,7 +827,7 @@ function beeld(dt,t){
   for(const o of [...losse]){o.a+=dt;o.v.y-=16*dt;o.m.position.addScaledVector(o.v,dt);o.m.rotation.x+=dt*5;o.m.scale.setScalar(clamp((o.ms-o.a)*4,0,1));if(o.a>o.ms){O.w.scene.remove(o.m);losse.splice(losse.indexOf(o),1)}}
   const bz=W3.actief===O.w&&$("card").hidden;$("zw").hidden=!bz;if(bz)for(const z of zwevers){const [x,y,v]=W3.scherm(z.p(),O.w.cam);z.e.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`;z.e.style.visibility=v?"":"hidden"}
   // de hoogtemeter rechts
-  const r=$("rail");if(r.dataset.s!==G.teams.map(q=>q.id).join()){r.dataset.s=G.teams.map(q=>q.id).join();r.innerHTML=`<i>Top</i>${G.teams.map(q=>`<div data-r="${q.id}" style="border-color:${q.c}">${face(q.fig,90)}</div>`).join("")}<i>Start</i>`;faces(r)}
+  const r=$("rail");if(r.dataset.s!==G.teams.map(q=>q.id+q.fig).join()){r.dataset.s=G.teams.map(q=>q.id+q.fig).join();r.innerHTML=`<i>Top</i>${G.teams.map(q=>`<div data-r="${q.id}" style="border-color:${q.c}">${face(q.fig,90)}</div>`).join("")}<i>Start</i>`;faces(r)}
   G.teams.forEach((q,i)=>{const e=r.querySelector(`[data-r="${q.id}"]`),h=x=>hoogte(x)/G.len,v=h(q),k=G.teams.slice(0,i).filter(x=>Math.abs(h(x)-v)<.07).length;if(e){e.style.bottom=Math.min(82,6+v*76+(k>>1)*8)+"%";e.style.left=(k%2)*46+"%";e.style.zIndex=q===G.active?9:i}})
 }
 
@@ -842,7 +847,7 @@ function tel(){
     if(zelf&&!klaar.has(zelf.id)&&!(p?.teams?.includes(t.id)&&!klaar.has(p.id))&&!(p?.mg&&p.mee?.includes(t.id)))p={...zelf,teams:[t.id]};
     const kijkt=p?.mg&&p.rust?.includes(ik()),mee=p?.mg&&p.mee?.includes(t?.id)&&!kijkt;if(bezig&&!(mee&&p.mg===bezig)){stop?.();stop=null;bezig=""}
     if(mee){if(!bezig){sig="";speel(p,`<div class="me">${face(t.fig,84)}<span>${esc(t.name)}</span></div>`,t)}$("oef").textContent=p.oefen?"Even oefenen: "+SPELEN.rol(p.mg,p.kant?.[t.id]===1).s.toLowerCase()+".":"Nu is het echt!";return}
-    const worp=eigenDoc&&eigenDoc.r===S.r&&t&&eigenDoc.uit?.[t.id],vers=(eigenDoc&&eigenDoc.r===S.r&&eigenDoc.n>(prompt?.n||0)?eigenDoc:prompt)?.st,s=JSON.stringify([t?.id,t?.name,p,vers?.[t?.id],klaar.has(p?.id),worp]);if(s===sig&&!force)return;sig=s;
+    const worp=eigenDoc&&eigenDoc.r===S.r&&t&&eigenDoc.uit?.[t.id],vers=(eigenDoc&&eigenDoc.r===S.r&&eigenDoc.n>(prompt?.n||0)?eigenDoc:prompt)?.st,s=JSON.stringify([t?.id,t?.fig,t?.name,p,vers?.[t?.id],klaar.has(p?.id),worp]);if(s===sig&&!force)return;sig=s;
     const aan=t&&p?.teams?.includes(t.id)&&!klaar.has(p.id),wie=st?.teams?.find(x=>x.id===p?.team),sc=vers?.[t?.id]||[t?.ol??0,t?.vp??0,t?.tas??[]];
     if(aan&&was&&was!==p.id)sindsT=Date.now();was=aan?p.id:false; // geen misklik als er net een andere vraag verschijnt
     const kop=t?`<div class="me">${face(t.fig,84)}<span>${esc(t.name)}</span><span class="r"><span>${OB} ${sc[0]}</span><span>${VP} ${sc[1]}</span></span></div>`:"",tas=(sc[2]||[]).length?`<div class="tasje">${sc[2].map(i=>`<span>${ic(i,90)}${SPUL[i].n}</span>`).join("")}</div>`:"";

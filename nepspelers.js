@@ -75,6 +75,19 @@ function start({ db, frame, stand }){
       slaap(1800 + R() * 2200).then(() => { if (prompt?.id === p.id) return db.doc("bord/ans/" + id).set({ p:p.id, v:kies(p, id) }); }).catch(e => console.warn("nepspeler", e.message));
     }
   });
+  // een poppetje kiezen, net als een gewoon team: uit wat nog vrij is, en opnieuw als een ander team sneller was
+  const kiezend = new Set();
+  async function kiesPop(id){
+    const T = () => stand().S.screen === "kies" && stand().vast.find(t => t.id === id && !t.k && alleenNep(t));
+    while (T()){
+      await slaap(2000 + R() * 5000); if (!T()) break;
+      const vrij = QUIZ.FIGS.map(f => f[0]).filter(f => !stand().vast.some(t => t.k && t.fig === f));
+      await db.doc("keuze/n" + R().toString(36).slice(2, 10)).set({ t:id, f:vrij[R() * vrij.length | 0], p:T().members[0] });
+    }
+  }
+  luisteraars.push(() => {
+    if (stand().S.screen === "kies") for (const t of stand().vast) if (!t.k && !kiezend.has(t.id) && alleenNep(t)){ kiezend.add(t.id); kiesPop(t.id).catch(e => console.warn("nepspeler", e.message)).finally(() => kiezend.delete(t.id)); }
+  });
   // vragen aan één team: gooien en kopen, terwijl de tv iets anders laat zien
   let los = null; const gehad = new Set();
   db.doc("bord/game/eigen").onSnapshot(s => {
