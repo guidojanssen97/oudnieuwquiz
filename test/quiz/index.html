@@ -93,6 +93,7 @@ code{overflow-wrap:anywhere}
 .srow{display:grid;grid-template-columns:2.2em minmax(0,16ch) minmax(0,1fr) 4ch;gap:1.2vw;align-items:center;font-size:clamp(18px,2.1vw,40px)}
 .srow .rk{font-family:"Archivo Black",sans-serif;color:var(--mute)}
 .srow .nm{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.leden{display:block;font:600 .68em/1.2 Archivo,sans-serif;opacity:.85;white-space:normal}
 .srow .tt{font-family:"Archivo Black",sans-serif;text-align:right;font-variant-numeric:tabular-nums}
 .bar{height:1.1em;background:rgba(255,247,234,.08);border-radius:999px;overflow:hidden}
 .bar span{display:block;height:100%;border-radius:999px;animation:grow 1.2s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}
@@ -123,7 +124,7 @@ code{overflow-wrap:anywhere}
 .po{flex:0 1 clamp(120px,17vw,320px);display:grid;justify-items:center;animation:poIn .7s cubic-bezier(.2,1.4,.4,1) var(--d) both}
 .po img{width:min(76%,20vh);aspect-ratio:1;margin-bottom:-1.4vh;z-index:1;filter:drop-shadow(0 6px 0 rgba(0,0,0,.25));animation:poHup 1s ease-in-out calc(var(--d) + .7s) infinite alternate}
 .po.top img{animation-duration:.42s}
-.zuil{width:100%;height:calc(11vh + var(--h)*18vh);border-radius:14px 14px 0 0;background:linear-gradient(color-mix(in srgb,var(--c) 88%,#fff),color-mix(in srgb,var(--c) 62%,#0a1430));border-top:1.4vh solid #fff;color:#0c1530;display:grid;align-content:center;justify-items:center;text-align:center;padding:4px 8px}
+.zuil{width:100%;min-height:calc(15vh + var(--h)*16vh);border-radius:14px 14px 0 0;background:linear-gradient(color-mix(in srgb,var(--c) 88%,#fff),color-mix(in srgb,var(--c) 62%,#0a1430));border-top:1.4vh solid #fff;color:#0c1530;display:grid;align-content:center;justify-items:center;text-align:center;padding:4px 8px}
 .zuil b{font:400 clamp(28px,3.6vw,68px)/1 "Archivo Black",sans-serif}.zuil span{font:800 clamp(15px,1.5vw,28px)/1.15 Archivo,sans-serif;overflow-wrap:anywhere}
 @keyframes poIn{from{transform:translateY(60%);opacity:0}}@keyframes poHup{to{transform:translateY(-6%)}}
 @media (prefers-reduced-motion:reduce){.po,.po img{animation:none}}
@@ -222,7 +223,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <script src="lib/qrcode.min.js"></script>
 <script src="rounds.js?v=18"></script>
 <script src="nepspelers.js?v=3"></script>
-<script src="feest.js?v=7"></script>
+<script src="feest.js?v=8"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -280,11 +281,14 @@ function boot(){
   const roundNo = id => QUIZ.nummer(setup, S, id);
   const playerList = () => QUIZ.playerList(players);
   const standings = () => QUIZ.standings(players, setup, scores, manual, rteams);
+  // de namen achter een teamnaam; een team van één speler heet al naar die speler
+  const spelersVan = t => { const l = t.members.map(m => players[m]?.name).filter(Boolean); return l.length === 1 && l[0] === t.name ? "" : l.join(", "); };
+  const leden = p => p.leden ? `<small class="leden">${esc(p.leden)}</small>` : "";
   // met vaste teams tonen we één regel per team (gemiddelde van de leden, die normaal gelijk staan)
   function toonStand(){
     const st = standings(); if (!bordAan() || !vast.length) return st;
     return vast.map((t,i) => { const l = st.filter(p => t.members.includes(p.id)), n = Math.max(1, l.length), som = {}; for (const p of l) for (const [k,v] of p.parts) som[k] = (som[k] || 0) + v;
-      return { id:t.id, name:t.name, color:t.c, at:i, total:Math.round(l.reduce((s,p) => s + p.total, 0) / n), parts:Object.entries(som).map(([k,v]) => [k, Math.round(v / n)]).filter(([,v]) => v) }; }).sort((a,b) => b.total - a.total || a.at - b.at);
+      return { id:t.id, name:t.name, leden:spelersVan(t), color:t.c, at:i, total:Math.round(l.reduce((s,p) => s + p.total, 0) / n), parts:Object.entries(som).map(([k,v]) => [k, Math.round(v / n)]).filter(([,v]) => v) }; }).sort((a,b) => b.total - a.total || a.at - b.at);
   }
   const teamsOf = id => QUIZ.teamList(rteams[id]);
 
@@ -474,7 +478,7 @@ function boot(){
       const lead = st.length && st[0].total > 0 ? st.filter(t => t.total === st[0].total) : [];
       sc.innerHTML = (eind ? sparks(40) : "") + `<div class="stand"><h1>${(eind ? "Eindstand" : "Tussenstand") + (bordAan() ? " van de quizrondes" : "")}</h1>
         ${eind && lead.length ? `<div class="winner pop">${bordAan() ? (lead.length > 1 ? "Beste quizteams" : "Beste quizteam") : lead.length > 1 ? "Gedeelde winst" : "Winnaar"}: ${lead.map(t => esc(t.name)).join(" en ")}</div>` : ""}
-        <div class="rows${many ? " many" : ""}">${st.map((t,i) => { const rk = st.findIndex(x => x.total === t.total) + 1; return `<div class="srow${rk === 1 ? " top" : ""}"><span class="rk">${rk}.</span><span class="nm">${esc(t.name)}</span>
+        <div class="rows${many ? " many" : ""}">${st.map((t,i) => { const rk = st.findIndex(x => x.total === t.total) + 1; return `<div class="srow${rk === 1 ? " top" : ""}"><span class="rk">${rk}.</span><span class="nm">${esc(t.name)}${leden(t)}</span>
           <div class="bar"><span style="width:${Math.max(0, t.total) / max * 100}%;background:${t.color};animation-delay:${(st.length - i) * 0.08}s"></span></div><span class="tt">${t.total}</span>
           ${t.parts.length && !many ? `<div class="parts">${t.parts.map(([id,v]) => `<span>${esc(id === "bonus" ? "bonus" : ROUNDS[id].name)} ${v > 0 ? "+" : ""}${v}</span>`).join(" · ")}</div>` : ""}</div>`; }).join("") || `<p class="mute empty">Nog geen spelers.</p>`}</div></div>`;
     } else sc.innerHTML = "";
@@ -482,7 +486,7 @@ function boot(){
   // met vaste teams: een podium met de figuren, hoe meer punten hoe hoger
   function podium(l){
     const m = Math.max(1, ...l.map(p => p.v));
-    return `<div class="podium">${l.map((p,i) => { const rk = l.findIndex(x => x.v === p.v); return `<div class="po${rk ? "" : " top"}" style="--h:${(Math.max(0, p.v) / m).toFixed(3)};--c:${p.color};--d:${((l.length - 1 - i) * .28).toFixed(2)}s"><img src="rondes/fig/${esc(p.id)}.webp" alt=""><div class="zuil"><b>${p.v > 0 ? "+" : ""}${p.v}</b><span>${esc(p.name)}</span></div></div>`; }).join("")}</div>`;
+    return `<div class="podium">${l.map((p,i) => { const rk = l.findIndex(x => x.v === p.v); return `<div class="po${rk ? "" : " top"}" style="--h:${(Math.max(0, p.v) / m).toFixed(3)};--c:${p.color};--d:${((l.length - 1 - i) * .28).toFixed(2)}s"><img src="rondes/fig/${esc(p.id)}.webp" alt=""><div class="zuil"><b>${p.v > 0 ? "+" : ""}${p.v}</b><span>${esc(p.name)}${leden(p)}</span></div></div>`; }).join("")}</div>`;
   }
   function sparks(n = 18){
     const C = ["#ffd23f","#ff6b4a","#7cc6fe","#fff7ea","#ff8fc7"];
