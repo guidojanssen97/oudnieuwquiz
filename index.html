@@ -235,7 +235,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <script src="lib/mqtt.min.js"></script>
 <script src="qdb.js?v=6"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="rounds.js?v=23"></script>
+<script src="rounds.js?v=24"></script>
 <script src="nepspelers.js?v=5"></script>
 <script src="fragmenten.js?v=1"></script>
 <script src="feest.js?v=8"></script>
@@ -322,6 +322,12 @@ function boot(){
   db.collection("players").onSnapshot(s => { players = {}; for (const d of s.docs) players[d.id] = d.data(); changed(); fillLate(); });
   for (const id of Object.keys(ROUNDS)){
     db.collection(id + "/teams").onSnapshot(s => { rteams[id] = {}; for (const d of s.docs) rteams[id][d.id] = d.data(); changed(); });
+    // vragen die in de regie zijn aangepast: ook in deze browser bewaren, zodat ze er in een volgende quiz weer zijn. De nieuwste telt.
+    if (ROUNDS[id].vragen) db.doc(id + "/game/vragen").onSnapshot(s => {
+      const k = "quiz-vragen-" + id, hier = store.get(k), daar = s.exists ? s.data() : null;
+      if (daar && !(hier?.at >= daar.at)) store.set(k, daar);
+      else if (hier && !(daar?.at >= hier.at)) db.doc(id + "/game/vragen").set(hier).catch(() => {});
+    });
     if (AUTO.includes(id)) db.doc(id + "/game/scores").onSnapshot(s => { scores[id] = s.exists ? s.data() : null; changed(); });
   }
   QDB.onStatus(st => { status = st; drawStatus(); });
@@ -597,12 +603,14 @@ function boot(){
     changed();
     db.doc("quiz/setup").set(setup).catch(e => toast("Lukt niet: " + e.message));
   }
+  // alleen in de regie: op de tv zouden de antwoorden in beeld komen
+  const vragenKnop = id => view === "regie" && ROUNDS[id].vragen ? `<button class="sm" data-a="vragen" data-r="${id}" aria-pressed="${prep === id}" title="Bekijk en bewerk de vragen van deze ronde; op de tv verandert er niets">Vragen</button>` : "";
   function rondeRegel(id, soort, nr){
     const R = ROUNDS[id], cur = S.r === id && ["intro","ronde","klaar"].includes(S.screen), cfg = QUIZ.teamCfg(setup, id), tl = teamsOf(id);
     const info = `${KIND_SHORT[R.kind]} · ${bordAan() ? "vaste teams" : cfg.size === 0 ? "vier teams" : cfg.size === 1 ? "solo" : cfg.size === 2 ? "duo's" : "teams van " + cfg.size}${cfg.size !== 1 && !bordAan() ? (cfg.how === "punten" ? ", op stand" : ", willekeurig") : ""}${cur ? " · nu: " + ({ intro:"uitleg", ronde:"bezig", klaar:"klaar" })[S.screen] : ""}`;
     const naam = `<span>${esc(R.name)}<span class="k">${info}</span></span>`;
-    if (soort === "uit") return `<li class="off"><span></span><span class="n">–</span>${naam}<span class="b"><button class="sm" data-a="aan" data-r="${id}" aria-label="${esc(R.name)} doet mee">Doet mee</button></span></li>`;
-    const speel = `<button class="sm" data-a="intro" data-r="${id}" title="Toon de uitleg van deze ronde op de tv">Uitleg</button><button class="sm" data-a="ronde" data-r="${id}" title="Zet deze ronde op de tv; de vragen start je rechts">Speel</button>${bordAan() ? "" : `<button class="sm" data-a="cfg" data-r="${id}" aria-expanded="${openRound.has(id)}">Teams</button>`}`;
+    if (soort === "uit") return `<li class="off"><span></span><span class="n">–</span>${naam}<span class="b"><button class="sm" data-a="aan" data-r="${id}" aria-label="${esc(R.name)} doet mee">Doet mee</button>${vragenKnop(id)}</span></li>`;
+    const speel = `<button class="sm" data-a="intro" data-r="${id}" title="Toon de uitleg van deze ronde op de tv">Uitleg</button><button class="sm" data-a="ronde" data-r="${id}" title="Zet deze ronde op de tv; de vragen start je rechts">Speel</button>${vragenKnop(id)}${bordAan() ? "" : `<button class="sm" data-a="cfg" data-r="${id}" aria-expanded="${openRound.has(id)}">Teams</button>`}`;
     return `<li class="${cur ? "cur" : ""} ${soort}" data-id="${id}">${soort === "komt" ? `<span class="greep" title="Sleep naar een andere plek" aria-hidden="true">⠿</span>` : `<span class="vink" aria-hidden="true">✓</span>`}<span class="n">${nr}</span>${naam}
       <span class="b">${speel}${soort === "komt" ? `<button class="sm ic duw" data-a="up" data-r="${id}" aria-label="${esc(R.name)} omhoog">↑</button><button class="sm ic" data-a="down" data-r="${id}" aria-label="${esc(R.name)} omlaag">↓</button><button class="sm" data-a="uit" data-r="${id}" aria-label="${esc(R.name)} doet niet mee">Uit</button>` : cur ? "" : `<button class="sm" data-a="ongespeeld" data-r="${id}" title="Per ongeluk gestart? Dan telt deze ronde niet mee in het rondenummer en komt hij terug in de lijst">Niet gespeeld</button>`}</span>
       ${openRound.has(id) && !bordAan() ? `<div class="cfg"><label>Grootte <select data-cfg="size" data-r="${id}">${[...(QUIZ.TEAMS[id].size === 0 ? [0] : []),1,2,3,4,5,6].map(n => `<option value="${n}"${n === cfg.size ? " selected" : ""}>${n === 0 ? "vier teams" : n === 1 ? "iedereen alleen" : n === 2 ? "tweetallen" : "teams van " + n}</option>`).join("")}</select></label>
@@ -650,6 +658,7 @@ function boot(){
 
   // ---------- regie-paneel (in het menu op de tv, of los op ?v=regie) ----------
   const openRound = new Set();
+  let prep = null;
   let regieQr = false, frag = [];
   const leesFrag = () => FRAG.lijst().then(l => { frag = l; drawPanel($("menuPanel")); drawPanel($("regiePanel")); }).catch(() => {});
   leesFrag();
@@ -719,6 +728,7 @@ function boot(){
     else if (a === "regievenster"){ if (open(b.href, "quizregie", "popup,width=1200,height=850")){ e.preventDefault(); $("menu").classList.add("hide"); } }
     else if (a === "regieqr"){ regieQr = !regieQr; drawPanel($("menuPanel")); }
     else if (a === "next") nextStep();
+    else if (a === "vragen") zetPrep(prep === r ? null : r);
     else if (a === "bordaan") db.doc("quiz/setup").set({ ...setup, bord:!bordAan() });
     else if (a === "vast"){ if (vast.length && !armed(b)) return; const n = +$(b.closest(".panel").id + "Vast")?.value || 0; zetVast(QUIZ.maakVast(players, n, QUIZ.totalsMap(standings()), S.screen === "kies" || S.screen === "welkom" ? null : vast)).then(() => S.r && formTeams(S.r)).then(() => toast("De vaste teams zijn gemaakt"), e => toast("Lukt niet: " + e.message)); }
     else if (a === "welkom" || a === "stand" || a === "eind" || a === "bord") setState({ screen:a });
@@ -748,7 +758,7 @@ function boot(){
     else if (a === "copy") navigator.clipboard?.writeText(QDB.phoneUrl()).then(() => toast("Gekopieerd"), () => toast("Kopiëren lukt niet, selecteer de link"));
   }
   async function wipe(){
-    const keep = p => p === "quiz/setup";
+    const keep = p => p === "quiz/setup" || p.endsWith("/game/vragen");
     await Promise.all(QDB.paths().filter(p => !keep(p)).map(p => db.doc(p).delete().catch(() => {})));
     await db.doc("quiz/gewist").set({ n:Date.now() }); // zo weet het spelbord dat zijn eigen kopie niet meer telt
     toast("Alles gewist");
@@ -774,12 +784,31 @@ function boot(){
   for (const el of [$("menuPanel"), $("regiePanel")]){ el.addEventListener("click", panelClick); el.addEventListener("pointerdown", sleepStart); el.addEventListener("change", panelChange); }
 
   // ---------- regie: bediening van de ronde zelf ----------
-  let qmFor = null;
+  let qmFor = null, prepN = 0;
+  // prep: de ronde waarvan je de vragen aan het bewerken bent, los van wat er op de tv is
+  const nietBewaard = () => { try { return !!$("qmFrame").contentWindow.VUIL?.(); } catch { return false; } };
+  let prepKlik = 0;
+  function zetPrep(id){
+    if (prep && nietBewaard() && Date.now() - prepKlik > 5000){ prepKlik = Date.now(); toast("Je wijziging is nog niet opgeslagen. Klik nog eens om hem weg te gooien."); regieTab("bediening"); return; }
+    prep = id; prepN = S.n; changed(); regieTab(id ? "bediening" : "rondes");
+  }
+  window.VRAGEN_KLAAR = () => zetPrep(null); // de knop Klaar in Net niet en de puzzelronde
+  $("qmNote").addEventListener("click", e => { if (e.target.closest("[data-prepklaar]")) zetPrep(null); });
   // op een smal scherm (telefoon, tablet staand) wissel je met tabbladen tussen rondes en bediening
   function regieTab(t){ $("regie").classList.toggle("tab-rondes", t === "rondes"); $("regie").classList.toggle("tab-bediening", t === "bediening"); for (const b of $("rtabs").children) b.setAttribute("aria-pressed", b.dataset.tab === t); }
   $("rtabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (b) regieTab(b.dataset.tab); });
   function drawRegie(){
+    if (prep && prepN !== S.n){ // de quiz gaat verder: terug naar de bediening, tenzij er nog iets open staat
+      if (nietBewaard()) toast("De quiz gaat verder, maar je hebt nog een vraag open staan."); else prep = null;
+      prepN = S.n;
+    }
     drawPanel($("regiePanel"));
+    if (prep){
+      const f = "vragen:" + prep;
+      if (qmFor !== f){ qmFor = f; $("qmNote").innerHTML = ""; $("qmFrame").src = "rondes/" + ROUNDS[prep].file + QDB.qsFor() + "#vragen"; }
+      if (!$("qmNote").querySelector("[data-prepklaar]")) $("qmNote").innerHTML = `<div class="ph" style="justify-content:space-between"><b>Vragen: ${esc(ROUNDS[prep].name)}</b><button class="sm" data-prepklaar>Klaar</button></div><span class="mute">Klik op een vraag om hem te bewerken. De tv blijft staan waar hij is.</span>`;
+      $("qmFrame").classList.remove("hide"); return;
+    }
     const R = ROUNDS[S.r], inRound = (S.screen === "ronde" || S.screen === "intro") && R;
     if (inRound){ // elke ronde wordt vanaf hier bediend; de tv toont alleen het beeld
       $("qmNote").innerHTML = `<b>Bediening: ${esc(R.name)}</b> <span class="mute">· ${S.screen === "intro" ? "de tv toont nu de uitleg. Klik links op de rode knop om de ronde te beginnen; daarna start je hier de vragen." : "start en onthul hier de vragen. Klik links op de rode knop als de ronde klaar is."}${R.kind === "phone" || R.manual ? " Niet op de tv laten zien: hier staan de antwoorden." : ""}</span>`;
