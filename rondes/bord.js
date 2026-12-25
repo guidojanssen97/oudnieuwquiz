@@ -61,39 +61,41 @@ function faces(root){root.querySelectorAll("canvas[data-f]").forEach(e=>{const c
 // ---------- vragen voor het vraagveld: [vraag, antwoorden, nummer van het goede] ----------
 const Q=[
  ["In welk land wordt het als eerste 2027?",["Japan","Kiribati","Australië","Nieuw-Zeeland"],1],
- ["Hoeveel druiven eten Spanjaarden om middernacht voor geluk?",["7","10","12","24"],2],
  ["Hoe heet oudejaarsavond in Schotland?",["Hogmanay","Burns Night","Beltane","Ceilidh"],0],
- ["Op welk plein in New York zakt om middernacht een lichtende bal?",["Union Square","Washington Square","Times Square","Herald Square"],2],
- ["Op welke dag valt de naamdag van de heilige Silvester?",["6 december","24 december","31 december","6 januari"],2],
- ["Uit welke streek komt echte champagne?",["Bordeaux","Champagne","Bourgogne","De Loire"],1],
- ["Hoeveel seconden zitten er in een uur?",["360","1.440","3.600","86.400"],2],
  ["Welk dier hoort in de Chinese dierenriem bij het jaar dat in februari 2027 begint?",["Paard","Geit","Draak","Tijger"],1],
- ["Welk gas geeft de bubbels in bubbelwijn?",["Zuurstof","Stikstof","Helium","Koolzuurgas"],3],
- ["Hoeveel toetsen heeft een gewone piano?",["66","76","88","96"],2],
- ["Wat is de hoofdstad van Canada?",["Toronto","Ottawa","Montreal","Vancouver"],1],
- ["Welke planeet is de grootste van ons zonnestelsel?",["Saturnus","Neptunus","Jupiter","Aarde"],2],
- ["Hoeveel harten heeft een octopus?",["Eén","Twee","Drie","Acht"],2],
- ["Wie schilderde De Nachtwacht?",["Vermeer","Rembrandt","Frans Hals","Jan Steen"],1],
- ["Welk metaal is bij kamertemperatuur vloeibaar?",["Kwik","Lood","Tin","Zink"],0],
- ["Hoeveel spelers van één volleybalteam staan er in het veld?",["5","6","7","9"],1],
- ["Wat is de hoofdstad van Friesland?",["Sneek","Drachten","Leeuwarden","Harlingen"],2],
- ["Hoeveel zijden heeft een zeshoek?",["5","6","7","8"],1],
- ["Welk scheikundig symbool heeft goud?",["Go","Ag","Gd","Au"],3],
- ["In welk land staat de Taj Mahal?",["India","Pakistan","Iran","Turkije"],0],
- ["Welk Waddeneiland ligt het meest naar het westen?",["Vlieland","Texel","Ameland","Terschelling"],1],
- ["Hoeveel kaarten heeft een kaartspel zonder jokers?",["48","50","52","54"],2],
- ["Wie schreef Romeo en Julia?",["Charles Dickens","William Shakespeare","Oscar Wilde","Jane Austen"],1],
- ["Welk vitamine maakt je huid aan door zonlicht?",["A","B12","C","D"],3],
- ["Hoeveel snaren heeft een viool?",["Vier","Vijf","Zes","Acht"],0],
- ["In welke stad staat het Colosseum?",["Athene","Napels","Rome","Milaan"],2],
- ["Welke kleur krijg je als je blauwe en gele verf mengt?",["Paars","Groen","Oranje","Bruin"],1],
- ["Hoeveel ringen staan er op de olympische vlag?",["Vier","Vijf","Zes","Zeven"],1],
- ["Welke rivier stroomt door Parijs?",["De Seine","De Rhône","De Loire","De Maas"],0],
- ["Welk dier is het grootste ter wereld?",["Olifant","Walvishaai","Blauwe vinvis","Orka"],2],
- ["Hoeveel graden is een rechte hoek?",["45","90","120","180"],1],
- ["Van welk graan wordt popcorn gemaakt?",["Tarwe","Rijst","Maïs","Haver"],2],
- ["Welke taal spreken de meeste mensen in Brazilië?",["Spaans","Portugees","Frans","Engels"],1],
- ["Uit hoeveel stukken bestaat een schaakspel aan het begin, wit en zwart samen?",["24","30","32","64"],2]];
+ ["Wat gooien Denen op oudejaarsavond tegen de deur van vrienden?",["Sneeuwballen","Aardappels","Oud servies","Schoenen"],2],
+ ["Welke kleur ondergoed dragen Italianen met oud en nieuw voor geluk?",["Wit","Geel","Groen","Rood"],3],
+ ["Welke noedels eten Japanners op oudejaarsavond?",["Udon","Soba","Ramen","Somen"],1],
+ ["Wie schreef de bekende tekst van Auld Lang Syne op?",["Walter Scott","Oscar Wilde","Robert Burns","Arthur Conan Doyle"],2],
+ ["Wie componeerde de Radetzkymars?",["Johann Strauss senior","Johann Strauss junior","Franz Lehár","Johannes Brahms"],0],
+ ["Welk metaal geeft vuurwerk een groene kleur?",["Strontium","Natrium","Magnesium","Barium"],3],
+ ["Hoeveel liter zit er in een magnumfles champagne?",["1 liter","1,5 liter","2 liter","3 liter"],1],
+ ["Hoe groot is de kans dat je met twee dobbelstenen dubbel gooit?",["1 op 4","1 op 6","1 op 12","1 op 36"],1],
+ ["Hoeveel ogen staan er samen op alle kanten van een dobbelsteen?",["18","20","21","24"],2],
+ ["Uit hoeveel stenen bestaat een gewoon dominospel?",["21","24","28","36"],2],
+ ["Hoeveel stuks zitten er in een gros?",["100","120","144","200"],2],
+ ["Hoe groot is een vel papier van formaat A0?",["Een halve vierkante meter","1 vierkante meter","1,5 vierkante meter","2 vierkante meter"],1],
+ ["Welk scheikundig element heeft het symbool W?",["Wismut","Waterstof","IJzer","Wolfraam"],3],
+ ["Welke planeet draait het snelst om haar as?",["Aarde","Mars","Jupiter","Saturnus"],2],
+ ["Op welke planeet is het gemiddeld het warmst?",["Mercurius","Venus","Mars","Jupiter"],1],
+ ["Welke kleur heeft het bloed van een octopus?",["Rood","Groen","Blauw","Geel"],2],
+ ["Hoe heet het kleinste botje van je lichaam?",["Hamer","Aambeeld","Stijgbeugel","Spaakbeen"],2],
+ ["Welke stof maakt een chilipeper heet?",["Capsaïcine","Piperine","Cafeïne","Solanine"],0],
+ ["Welk land heeft de langste kustlijn?",["Rusland","Canada","Indonesië","Noorwegen"],1],
+ ["Welk land heeft de meeste eilanden?",["Indonesië","Filipijnen","Zweden","Noorwegen"],2],
+ ["Hoeveel landen grenzen aan Duitsland?",["7","8","9","10"],2],
+ ["Wat is het grootste eiland in de Middellandse Zee?",["Sardinië","Cyprus","Kreta","Sicilië"],3],
+ ["Wat is het grootste meer van Afrika?",["Victoriameer","Tanganyikameer","Malawimeer","Tsjaadmeer"],0],
+ ["Welke zee heeft geen kust?",["Koraalzee","Sargassozee","Beringzee","Zee van Marmara"],1],
+ ["Welk landdier heeft de hoogste bloeddruk?",["Olifant","Paard","Nijlpaard","Giraf"],3],
+ ["Welke kleur heeft de zwarte doos van een vliegtuig?",["Zwart","Rood","Geel","Oranje"],3],
+ ["Uit welk land komt halloumi?",["Griekenland","Turkije","Cyprus","Libanon"],2],
+ ["Waarmee betaal je in Hongarije?",["Zloty","Forint","Leu","Euro"],1],
+ ["Met welke taal is het Fins nauw verwant?",["Zweeds","Russisch","Lets","Ests"],3],
+ ["Wie schilderde De tuin der lusten?",["Pieter Bruegel","Jheronimus Bosch","Jan van Eyck","Albrecht Dürer"],1],
+ ["In welke stad hangt de Guernica van Picasso?",["Barcelona","Parijs","Madrid","Bilbao"],2],
+ ["Welk land won in 1930 het eerste WK voetbal?",["Brazilië","Argentinië","Italië","Uruguay"],3],
+ ["Welk Waddeneiland hoort bij Noord-Holland?",["Vlieland","Texel","Terschelling","Ameland"],1]];
 const PRICE=10,RUIL=15,LOON=[6,4,3,2,1,1],MINI=[6,4,3,2,1,1];
 
 // ---------- spullen uit de winkel ----------
@@ -177,7 +179,7 @@ async function haalStand(){
   if(!nieuw)for(let i=0;!d?.len&&i<(kopie()?12:40)&&(kopie()||gespeeld().some(id=>id!==S.r));i++){if(i===4)LAAD.stap("De vorige stand wordt opgehaald");await even()}
   const k=kopie();return k&&(!d?.len||k.spel===d.spel&&k.n>(d.n||0))?k:d;
 }
-function bewaar(){chk=JSON.parse(JSON.stringify({teams:G.teams.map(kaal),velden:G.velden,los:G.los,vallen:G.vallen,iglo:G.iglo,pot:G.pot,done:G.done,cur:G.cur,qi:G.qi,fast:G.fast,stil:G.stil,mstil:G.mstil,beurt:G.beurt,gerrit:G.gerrit,eis:G.eis,tol:G.tol,bal:G.bal,koop:G.koop,wil:G.wil,gehad:G.gehad,soorten:G.soorten,rust:G.rust,bonus:G.bonus,len:G.len,aan:G.aan,spel:G.spel,n:G.n,uitleg:G.uitleg}));return stuurStand()}
+function bewaar(){chk=JSON.parse(JSON.stringify({teams:G.teams.map(kaal),velden:G.velden,los:G.los,vallen:G.vallen,iglo:G.iglo,pot:G.pot,done:G.done,cur:G.cur,qi:G.qi,fast:G.fast,stil:G.stil,mstil:G.mstil,beurt:G.beurt,gerrit:G.gerrit,eis:G.eis,tol:G.tol,bal:G.bal,koop:G.koop,wil:G.wil,gehad:G.gehad,soorten:G.soorten,rust:G.rust,bonus:G.bonus,len:G.len,aan:G.aan,spel:G.spel,n:G.n,uitleg:G.uitleg,volg:G.volg}));return stuurStand()}
 const stand=()=>Object.fromEntries(G.teams.map(t=>[t.id,[t.ol,t.vp,t.tas]]));
 
 // geluid, gemaakt in de browser zelf
@@ -188,7 +190,7 @@ function klank(f,d=.12,o={}){if(G.stil)return;try{AC=AC||new (window.AudioContex
   else{const s=AC.createOscillator();s.type=o.w||"triangle";s.frequency.setValueAtTime(f,t);if(o.naar)s.frequency.exponentialRampToValueAtTime(o.naar,t+d);s.connect(g);s.start(t);s.stop(t+d+.02)}}catch{}}
 const reeks=(a,s=.09,o={})=>a.forEach((f,i)=>klank(f,s*2,{...o,na:i*s}));
 const geluid={hop:()=>klank(420+R()*80,.09,{naar:620,v:.06}),munt:()=>reeks([988,1319],.07),kwijt:()=>reeks([330,247,196],.1,{w:"sawtooth",v:.05}),winst:()=>reeks([523,659,784,1047],.1),knal:()=>klank(1800,.7,{ruis:1,v:.3}),worp:()=>reeks([300,340,380,420,460],.05,{v:.05}),bel:()=>reeks([1568,1319,1568,1319],.12,{w:"sine"}),nieuws:()=>reeks([392,523,659,523,784],.11),meeuw:()=>reeks([1100,900,1100,800],.12,{w:"sawtooth",v:.04}),tik:()=>klank(900,.04,{v:.05}),fuut:()=>klank(400,.6,{naar:1800,w:"sine",v:.06})};
-Object.assign(geluid,{bots:()=>{klank(170,.16,{w:"square",v:.09,naar:80});klank(900,.12,{ruis:1,v:.12})},plons:()=>klank(1100,.6,{ruis:1,v:.2}),kraak:()=>{for(let i=0;i<4;i++)klank(2600,.06,{ruis:1,v:.14,na:i*.09})},rommel:()=>klank(260,.9,{ruis:1,v:.26}),beer:()=>{klank(95,.9,{w:"sawtooth",v:.12,naar:60});klank(400,.8,{ruis:1,v:.14})},gooi:()=>klank(700,.16,{ruis:1,v:.05,naar:1500}),plof:()=>{klank(520,.16,{ruis:1,v:.2});klank(150,.09,{v:.06,naar:90})},uil:()=>reeks([392,330],.16,{w:"sine",v:.12}),start:()=>reeks([784,1047],.12,{v:.16}),toeter:()=>{for(const f of [220,277,330])klank(f,.8,{w:"sawtooth",v:.06})},klaar:()=>reeks([523,659,784,659,784,1047],.11,{v:.13})});
+Object.assign(geluid,{bots:()=>{klank(170,.16,{w:"square",v:.09,naar:80});klank(900,.12,{ruis:1,v:.12})},plons:()=>klank(1100,.6,{ruis:1,v:.2}),kraak:()=>{for(let i=0;i<4;i++)klank(2600,.06,{ruis:1,v:.14,na:i*.09})},rommel:()=>klank(260,.9,{ruis:1,v:.26}),beer:()=>{klank(95,.9,{w:"sawtooth",v:.12,naar:60});klank(400,.8,{ruis:1,v:.14})},gooi:()=>klank(700,.16,{ruis:1,v:.05,naar:1500}),plof:()=>{klank(520,.16,{ruis:1,v:.2});klank(150,.09,{v:.06,naar:90})},snurk:()=>{klank(150,.8,{w:"sawtooth",v:.05,naar:70});klank(420,.8,{ruis:1,v:.12})},uil:()=>reeks([392,330],.16,{w:"sine",v:.12}),start:()=>reeks([784,1047],.12,{v:.16}),toeter:()=>{for(const f of [220,277,330])klank(f,.8,{w:"sawtooth",v:.06})},klaar:()=>reeks([523,659,784,659,784,1047],.11,{v:.13})});
 // muziek: vrije opnames van echte orkesten (zie muziek/bronnen.md)
 const HARD={bord:.32,spel:.3,eind:.5},band={};let speelt=null;
 function muziek(id){if(speelt===id)return;speelt=id;if(!id)return;const a=band[id]??=Object.assign(new Audio(`muziek/${id}.mp3?v=2`),{loop:true,volume:0});if(id==="spel"&&a.readyState)a.currentTime=0}
@@ -272,15 +274,15 @@ const top=t=>t.at===G.len,opWeg=()=>G.teams.filter(t=>!top(t));
 const vogels=()=>{for(let i=0;i<9;i++){const g=O.meeuwG();g.scale.setScalar(2);O.w.scene.add(g);const y=8+R()*26,z=20-y*.6,s=i*.25;tween(3600,p=>{g.position.set(-55+p*120-s*18,y+Math.sin(p*14+i)*1.4,z+4);g.rotation.y=Math.PI/2;g.vl.forEach(v=>v.rotation.z=v.k*Math.sin(p*70+i)*.7)}).then(()=>O.w.scene.remove(g))}};
 const NIEUWS={
  bal:{n:"Daar komt de grote sneeuwbal!",u:"Hij rolt over het pad omlaag. Wie geraakt wordt, valt tot 8 plekken terug.",k:"grote sneeuwbal",async f(){const m=opWeg().map(hoogte);await rolbal(Math.max(...m,Math.round(G.len*.3))+3,Math.max(10,Math.round(G.len*.4)),true)}},
- beer:{n:"De beer slaapt licht",u:"In de berggrot is deze beurt één oog minder genoeg.",k:"grot makkelijker",async f(){O.beer.boos=1;geluid.uil();O.doel=O.beer.thuis;await wait(2200);O.doel=null;O.beer.boos=0}},
+ beer:{n:"De beer slaapt diep",u:"In de berggrot is deze beurt één oog minder genoeg.",k:"grot makkelijker",async f(){O.beer.diep=1;O.doel=O.beer.thuis;geluid.snurk();await wait(1700);geluid.snurk();await wait(1700);O.doel=null;O.beer.diep=0}},
  kerstman:{n:"De Kerstman komt over!",u:"Hij laat zakken met oliebollen vallen. Kom je erlangs, dan mag je ze houden.",k:"zakken op de berg",async f(){geluid.bel();const g=O.nieuweKerst(),l=vrij().sort(()=>R()-.5).slice(0,Math.max(6,G.teams.length*2)).sort((a,b)=>N[a].p.x-N[b].p.x);g.rotation.y=Math.PI/2;let k=0;await tween(6200,p=>{const x=-62+p*124;g.position.set(x,34-Math.sin(p*Math.PI)*8+Math.sin(p*20)*.5,22);while(k<l.length&&N[l[k]].p.x<x){G.los[l[k]]=3;O.zetLos(l[k],1);O.hup(l[k]);geluid.tik();k++}O.vonk.een(x-3,g.position.y,22,-3,0,0,"#ffcf3f",1.2,1)});O.w.scene.remove(g);O.kerst=null;l.forEach(i=>{G.los[i]=3;O.zetLos(i,1)});await wait(700)}},
  korting:{n:"Uitverkoop!",u:"Vuurpijlen kosten deze beurt 7 in plaats van 10 oliebollen.",k:"vuurpijl voor 7",async f(){for(const i of O.kr){burst(N[i].p,"#ffcf3f",50);O.hup(i)}geluid.winst();await wait(1200)}},
  dooi:{n:"De dooi valt in",u:"Het steile ijspad is deze beurt gesloten.",k:"ijspad gesloten",async f(){O.dicht("ijs",1);geluid.kwijt();await wait(1200)}},
- brug:{n:"Een tree is kapot!",u:"De ladderbrug is deze beurt gesloten.",k:"ladderbrug gesloten",async f(){O.dicht("brug",1);geluid.kraak();await wait(1200)}},
+ brug:{n:"Een trede is kapot!",u:"De ladderbrug is deze beurt gesloten.",k:"ladderbrug gesloten",async f(){O.dicht("brug",1);geluid.kraak();await wait(1200)}},
  dubbel:{n:"Oliebollenregen",u:"Oliebollenvelden en katervelden tellen deze beurt dubbel.",k:"velden dubbel",async f(){geluid.winst();for(let i=0;i<90;i++)setTimeout(()=>gooiBol(vec((R()-.5)*60,34+R()*14,R()*30),vec(0,-4,0),2400),i*16);await wait(2400)}},
  storm:{n:"Sneeuwstorm!",u:"Een deel van de velden is veranderd.",k:"velden veranderd",async f(){O.sn.wind=1;geluid.fuut();await wait(1500);const l=gewoon().sort(()=>R()-.5).slice(0,Math.round(G.len*.4)),v=l.map(basis).sort(()=>R()-.5);l.forEach((i,k)=>{G.velden[i]=R()<.2?pick(["rad","geluk","vraag"]):v[k];O.zetVeld(i,veld(i));O.hup(i)});await wait(1500);O.sn.wind=0}},
  meeuwen:{n:"Meeuwenplaag",u:"Elk team raakt 2 oliebollen kwijt. Ze belanden in de grote pot.",k:"pot gevuld",async f(){geluid.meeuw();vogels();await wait(1900);for(const t of G.teams){G.pot-=gain(t,-2);roep(t,"au")}O.zetPot(G.pot);await wait(900)}},
- glad:{n:"Spekglad!",u:"Iedereen loopt deze beurt twee stappen extra.",k:"2 stappen extra",async f(){geluid.fuut();G.teams.forEach(t=>sprong(t,1,500));await wait(900)}},
+ glad:{n:"Spekglad!",u:"Elke dobbelsteen die je deze beurt gooit om te lopen, krijgt er 1 bij. Meer dobbelstenen is dus nog verder glijden!",k:"elke dobbelsteen +1",async f(){geluid.fuut();G.teams.forEach(t=>sprong(t,1,500));await wait(900)}},
  gemeente:{n:"Het kerstpakket van de burgemeester",u:"Het team met de minste oliebollen krijgt er 8 en een cadeautje.",k:"kerstpakket",async f(){const t=[...G.teams].sort((a,b)=>a.ol+a.vp*PRICE-b.ol-b.vp*PRICE)[0];O.doel=t.p;await wait(900);gain(t,8);geef(t);roep(t,"blij");sprong(t);await wait(1500);O.doel=null}}};
 // de grote sneeuwbal komt hooguit eens in de vijf beurten vanzelf langs
 const balMag=()=>G.beurt-(G.bal??-9)>=5;
@@ -308,9 +310,10 @@ const nieuw=y=>{const u=G.uitleg||={},n=u[y]||0;u[y]=n+1;return n<2&&!!UITLEG[y]
 async function halt(t,y,tekst,actie,d=2.4){
   const uit=nieuw(y),i=t.at,a=t.p.clone(),k=O.naast(i,d),b=a.clone().lerp(k,G.teams.some(x=>x!==t&&x.at===i)?0:.3);b.y=a.y;geluid.bel();O.hup(i);O.ver=-.24;O.doel=a.clone().lerp(k,.4);richt(t,k);t.doe="ren";await tween(420,p=>t.p.lerpVectors(a,b,p));t.doe=null;
   say(`${ww(t,"stopt","stoppen")} bij ${BIJ[y]}`,uit?`${UITLEG[y]} ${tekst}`:tekst,uit);kijk(NAAM[y],tekst,t.id);await wait(700);t.ry=0;await sprong(t,.6,380);if(actie)await actie();
-  await wait(uit?lees(UITLEG[y],tekst):1500+tekst.length*16);say();richt(t,a);t.doe="ren";await tween(300,p=>t.p.lerpVectors(b,a,p));t.doe=null;O.ver=0;O.doel=t.p}
+  await wait(uit?lees(UITLEG[y],tekst):1500+tekst.length*16);say();richt(t,a);t.doe="ren";await tween(300,p=>t.p.lerpVectors(b,a,p));t.doe=null;O.ver=RUIM;O.doel=t.p}
 
 // ---------- lopen ----------
+const RUIM=.28; // tijdens het lopen staat de camera iets verder weg
 const richt=(t,b)=>{t.ry=Math.atan2(b.x-t.p.x,b.z-t.p.z)};
 async function hop(t,to){const a=t.p.clone();vertrek(t,to);const b=slot(t);richt(t,b);geluid.hop();t.doe="sprong";await tween(400,p=>{t.p.lerpVectors(a,b,p);t.p.y=a.y+(b.y-a.y)*Math.min(1,p*1.5);t.h=Math.sin(p*Math.PI)*1.05});t.h=0;t.doe=null;t.a.f.delen.alles.scale.y=.8;erIs(t);O.hup(to);O.pluis.knal(b.x,b.y+.1,b.z,"#ffffff",6,2,.5,3);t.stat.stap++}
 async function vlieg(t,to,ms=1100,h=5,doe="val"){const a=t.p.clone();vertrek(t,to);const b=slot(t);richt(t,b);t.doe=doe;await tween(ms,p=>{const e=p*p*(3-2*p);t.p.lerpVectors(a,b,e);t.h=Math.sin(p*Math.PI)*h});t.h=0;t.doe=null;erIs(t);O.hup(to);O.pluis.knal(b.x,b.y+.1,b.z,"#ffffff",16,3.5,.6,4)}
@@ -348,7 +351,7 @@ async function meeuw(t){
   const [w,v]=k;gain(t,-[3,20,4][v]);O.gerrit.vliegt=1;const g=O.gerrit.g,vl=async(a,b)=>{O.ver=.7;await tween(1500,p=>{const e=p*p*(3-2*p);g.position.lerpVectors(a,b,e);g.position.y+=3.4+Math.sin(p*Math.PI)*3;g.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);g.vl.forEach(v=>v.rotation.z=v.k*Math.sin(p*40)*.7);O.doel=g.position});O.ver=0};
   say(`Gerrit vliegt naar ${w.name}`);geluid.meeuw();await vl(t.p.clone(),w.p.clone());O.doel=w.p;
   if(beschermd(w)){roep(w,"Mis poes!");say("Mislukt!",`${ww(w,"had","hadden")} een paraplu.`);await wait(1900);O.doel=t.p;say();return}
-  roep(w,"au");let n=1,it;if(v===1){w.vp--;hud();geluid.kwijt()}else if(v===2){it=pick(w.tas);kwijt(w,it);w.stat.pech++;geluid.kwijt()}else{n=-gain(w,-(4+(R()*5|0)));w.stat.pech++}
+  roep(w,"au");let n=1,it;if(v===1){w.vp--;w.stat.pech++;hud();geluid.kwijt()}else if(v===2){it=pick(w.tas);kwijt(w,it);w.stat.pech++;geluid.kwijt()}else{n=-gain(w,-(4+(R()*5|0)));w.stat.pech++}
   sprong(w,.8);await wait(700);await vl(w.p.clone(),t.p.clone());O.doel=t.p;if(v===2)geef(t,it);else if(v!==1)gain(t,n);else await pijlErbij(t);roep(t,"blij");say(v===2?`${SPUL[it].n} gestolen!`:v===1?"Een vuurpijl gestolen!":`${n} oliebollen gestolen!`,`Van ${w.name}, voor ${t.name}.`);await wait(1900);say();
 }
 // Gerrit verhuist na elk bezoek, het liefst naar een plek waar deze beurt niemand meer langskomt
@@ -376,9 +379,9 @@ async function loop(t,n){
     tel.e.textContent=n;tel.e.hidden=false;const o=N[t.at].to.filter(e=>!dicht(e,t));let w=o[0];
     if(o.length>1){O.ver=.55;const pl=pijlen(o.map(e=>e.n));say("Welke kant op?",`${ww(t,"kiest","kiezen")} op de telefoon.`);
       w=o[await kies(t,"Welke kant op?",`Nog ${n} ${n===1?"stap":"stappen"}.`,o.map(e=>e.s==="grot"?`De berggrot: gooi ${nodig()} of hoger, dan ben je in één keer een verdieping hoger`:e.s==="brug"?`De ladderbrug: ${scheelt()} vakjes korter, tol nu ${tol()} oliebollen${tol()<TOL[1]?". Daarna wordt hij 1 duurder voor iedereen":""}`:e.l))];pl();O.ver=0;say();kijk("Daar gaan we","Kijk naar de tv.",t.id);if(w.s==="brug"){gain(t,-tol());G.tol=Math.min(TOL[1],tol()+1)}if(w.s)t.van=t.at}
-    await hop(t,w.n);if(N[t.at].t==="grot"){weg(tel);await grot(t,true);return true}if(top(t)){n=0;break}tel.e.hidden=true;if(await langs(t)){weg(tel);return true}
+    O.ver=RUIM;await hop(t,w.n);if(N[t.at].t==="grot"){O.ver=0;weg(tel);await grot(t,true);return true}if(top(t)){n=0;break}tel.e.hidden=true;if(await langs(t)){O.ver=0;weg(tel);return true}
   }
-  weg(tel);t.ry=0;
+  O.ver=0;weg(tel);t.ry=0;
 }
 // springende gele pijlen boven de velden waar je uit kunt kiezen
 function pijlen(l,cijfers){const zw=(cijfers||[]).map((c,k)=>zweef(()=>{const p=N[l[k]].p.clone();p.y+=4.2;return p},c,"#ffe08a","getal cijfer",0));const ms=l.map(i=>{const b=new Bouw();b.add(W3.kegel(.75,1.1,4),"#ffcf3f",0,.5,0,{rx:Math.PI,ry:Math.PI/4});b.add(W3.blok(.55,1.1,.55,.08),"#ffcf3f",0,1.5,0);const m=b.mesh(W3.MAT.glans);m.i=i;O.w.scene.add(m);return m}),f=(dt,n)=>ms.forEach((m,k)=>{m.position.copy(N[m.i].p);m.position.y+=1+Math.abs(Math.sin(n/260))*.9;m.rotation.y=n/600});W3.elke.add(f);return ()=>{zw.forEach(weg);W3.elke.delete(f);ms.forEach(m=>{O.w.scene.remove(m);m.geometry.dispose()})}}
@@ -396,11 +399,11 @@ const beste=a=>a.indexOf(Math.max(...a));
 // welke voorwerpen kan een team nu gebruiken?
 const doelen=t=>G.teams.filter(x=>x!==t&&x.at>0&&x.at<G.len),ruilers=t=>G.teams.filter(x=>x!==t&&!top(x)&&hoogte(x)>hoogte(t)&&hoogte(x)-hoogte(t)<=12);
 const bruikbaar=t=>t.tas.filter(i=>!["paraplu","schoen"].includes(i)&&(i!=="reus"||doelen(t).length)&&(i!=="hoed"||ruilers(t).length)&&(i!=="bal"||G.teams.length>1));
-const gooiVraag=(t,l,q)=>({kind:"gooi",q,sub:`Je gooit twee dobbelstenen en loopt ze allebei.${t.gold?" Eén is van goud: die gooit 3 tot en met 8.":""} Dubbel is 3 oliebollen extra.`,opts:["Gooien",...l.map(i=>"Gebruik: "+SPUL[i].n)],ic:[null,...l]});
+const gooiVraag=(t,l,q)=>({kind:"gooi",q,sub:`Je gooit twee dobbelstenen en loopt ze allebei.${t.gold?" Eén is van goud: die gooit 3 tot en met 8.":""} Dubbel is 3 oliebollen extra.${ev("glad")?" Spekglad: elke dobbelsteen krijgt er 1 bij.":""}`,opts:["Gooien",...l.map(i=>"Gebruik: "+SPUL[i].n)],ic:[null,...l]});
 // een worp: twee dobbelstenen, of drie; de eerste is van goud voor wie goed was in de quizronde
-const dob=()=>1+(R()*6|0),stenen=(t,n=2)=>Array.from({length:n},(_,i)=>dob()+(t.gold&&!i?2:0)),som=l=>l.reduce((a,b)=>a+b,0),glad=()=>ev("glad")?2:0,stap=n=>`${n} ${n===1?"stap":"stappen"}`;
+const dob=()=>1+(R()*6|0),stenen=(t,n=2)=>Array.from({length:n},(_,i)=>dob()+(t.gold&&!i?2:0)),som=l=>l.reduce((a,b)=>a+b,0),glad=xy=>ev("glad")?xy.length:0,worpTekst=k=>`${k.xy.join(" + ")}${k.g?`, plus ${k.g} van het spekglad`:""}: ${stap(k.n)}`,stap=n=>`${n} ${n===1?"stap":"stappen"}`;
 // zelf kiezen hoeveel stappen, met de kiesdobbelsteen
-function kiesKeuze(t){const op=Array.from({length:11},(_,i)=>2+i),ks=op.map(x=>kom(t,x+glad()));return {op,auto:beste(ks.map(k=>waarde(t,k))),p:{q:"Hoeveel stappen?",sub:"",opts:op.map((x,i)=>stapTekst(t,x+glad(),ks[i])),ic:ks.map(k=>"v:"+k.y)}}}
+function kiesKeuze(t){const op=Array.from({length:11},(_,i)=>2+i),ks=op.map(x=>kom(t,x));return {op,auto:beste(ks.map(k=>waarde(t,k))),p:{q:"Hoeveel stappen?",sub:"",opts:op.map((x,i)=>stapTekst(t,x,ks[i])),ic:ks.map(k=>"v:"+k.y)}}}
 // voorwerpen die iets met het bord of een ander team doen
 async function gebruik(t,id){
   const o=G.teams.filter(x=>x!==t),dl=doelen(t),rl=ruilers(t);if((id==="reus"&&!dl.length)||(id==="hoed"&&!rl.length)){geef(t,id);say(SPUL[id].n,"Dat heeft nu geen zin meer. Hij gaat terug in de tas.");await wait(1700);say();return}
@@ -413,21 +416,21 @@ async function gebruik(t,id){
 }
 // een worp buiten de gezamenlijke ronde om: na het rad, of wie bij de berggrot omdraait; geeft het aantal stappen
 async function gooi(t,extra){
-  const d=draai(t,1,6,true),xy=stenen(t),n=som(xy)+glad(),dub=xy[0]===xy[1];t.ry=0;say(`${ww(t,"is","zijn")} aan de beurt`,extra?"Nog een keer gooien!":"Gooien doe je op je telefoon.");if(!extra)roep(t,"klaar");
+  const d=draai(t,1,6,true),xy=stenen(t),g=glad(xy),n=som(xy)+g,dub=xy[0]===xy[1];t.ry=0;say(`${ww(t,"is","zijn")} aan de beurt`,extra?"Nog een keer gooien!":"Gooien doe je op je telefoon.");if(!extra)roep(t,"klaar");
   await een(t,gooiVraag(t,[],"Jullie zijn aan de beurt"),()=>0);
   kijk(stap(n),"Kijk naar de tv.",t.id);await d.stop(xy,1);d.weg();if(dub)gain(t,3);
-  say(`${xy.join(" + ")}: ${stap(n)}`,dub?"Dubbel gegooid: 3 oliebollen erbij.":glad()?"Met 2 van de gladheid.":"");await wait(1100);say();return n;
+  say(worpTekst({xy,g,n}),dub?"Dubbel gegooid: 3 oliebollen erbij.":"");await wait(1100);say();return n;
 }
 // ---------- alle teams gooien tegelijk op de telefoon; daarna lopen ze achter elkaar ----------
 // Een plan: n = stappen, xy = de worp, item = een voorwerp dat in de eigen beurt nog iets doet
 const halte=()=>Math.round(G.len/2); // wie boven is, begint hier opnieuw
-const planTekst=k=>k.xy?`Je gooide ${k.xy.join(" + ")}: ${stap(k.n)}`:`Je zet ${stap(k.n)}`;
+const planTekst=k=>k.xy?`Je gooide ${worpTekst(k)}`:`Je zet ${stap(k.n)}`;
 async function plan(t){
   const zie=(x,klaar)=>{t.wrp=x+(klaar?" ✓":"");hud();if(klaar)geluid.tik()},q=top(t)?{...t,at:halte()}:t,l=bruikbaar(q);zie("gooit…");
-  const id=l[await persoon(t,()=>gooiVraag(t,l,"Gooien maar!"),()=>l.length&&R()<.6?1:0)-1],g=glad();if(id)kwijt(t,id);
-  if(id==="kies"){zie("kiest…");const k=kiesKeuze(q),v=k.op[await persoon(t,()=>k.p,()=>k.auto)];zie(v,1);return {n:v+g}}
-  const xy=stenen(t,id==="dubbel"?3:2);geluid.worp();zie(xy.join(" + "),1);
-  return {n:som(xy)+g,xy,dub:xy.length===2&&xy[0]===xy[1],item:id==="dubbel"?null:id};
+  const id=l[await persoon(t,()=>gooiVraag(t,l,"Gooien maar!"),()=>l.length&&R()<.6?1:0)-1];if(id)kwijt(t,id);
+  if(id==="kies"){zie("kiest…");const k=kiesKeuze(q),v=k.op[await persoon(t,()=>k.p,()=>k.auto)];zie(v,1);return {n:v}}
+  const xy=stenen(t,id==="dubbel"?3:2),g=glad(xy);geluid.worp();zie(xy.join(" + ")+(g?` (+${g})`:""),1);
+  return {n:som(xy)+g,xy,g,dub:xy.length===2&&xy[0]===xy[1],item:id==="dubbel"?null:id};
 }
 async function samenGooien(){
   const K=G.cur.keus||={},wie=G.cur.ord.slice(G.cur.i).map(T_).filter(t=>t&&!K[t.id]&&N[t.at].t!=="grot"&&(!top(t)||opnieuw()));if(!wie.length)return;
@@ -437,7 +440,7 @@ async function samenGooien(){
 // het plan uitvoeren als het team aan de beurt is; geeft het aantal stappen
 async function voerUit(t,k){
   t.wrp="";hud();t.ry=0;kijk(`${ww(t,"is","zijn")} aan de beurt`,"Kijk naar de tv.",t.id);if(k.item){say(SPUL[k.item].n,`${ww(t,"gebruikt","gebruiken")} ${SPUL[k.item].n.toLowerCase()}.`);await wait(1300);await gebruik(t,k.item)}
-  if(k.dub)gain(t,3);roep(t,"klaar");say(k.xy?`${k.xy.join(" + ")}: ${stap(k.n)}`:`${ww(t,"zet","zetten")} ${stap(k.n)}`,k.dub?"Dubbel gegooid: 3 oliebollen erbij.":glad()?"Met 2 van de gladheid.":"");await wait(1700);say();return k.n;
+  if(k.dub)gain(t,3);roep(t,"klaar");say(k.xy?worpTekst(k):`${ww(t,"zet","zetten")} ${stap(k.n)}`,k.dub?"Dubbel gegooid: 3 oliebollen erbij.":"");await wait(1700);say();return k.n;
 }
 // ---------- de berggrot: het begint met 5 of hoger, en dat getal geldt voor alle teams samen ----------
 // na elke mislukte worp gaat het 1 omlaag, tot en met 2
@@ -691,16 +694,16 @@ async function alleMini(dub,los){
 const nacht=()=>{O.nacht=isLaatste()?.95:clamp(Object.keys(G.done).length/Math.max(1,gespeeld().length+rest()),0,.8)};
 // extra: de quizmaster vraagt nog een beurt na dezelfde ronde, "met" of "zonder" de oliebollen van die ronde
 async function beurt(extra){
-  const start=ids=>{G.beurt++;G.cur={r:S.r,ids,ord:[...G.teams].sort((a,b)=>(top(a)?1:0)-(top(b)?1:0)||a.p.y-b.p.y).map(t=>t.id),i:0};const g=G.gerrit==null&&pick(O.gerrit.plek.filter(i=>!G.teams.some(t=>t.at===i)));if(g)gerritZet(g);hud()};
+  // de omgekeerde uitslag van de quizronde: de laatste begint; bij gelijke stand wie het laagst op de berg staat. Extra beurten houden die volgorde.
+  const start=(ids,l)=>{G.beurt++;if(l)G.volg=[...l].sort((a,b)=>a.g-b.g||hoogte(a.t)-hoogte(b.t)).map(x=>x.t.id);const plek=t=>{const i=(G.volg||[]).indexOf(t.id);return i<0?99:i};G.cur={r:S.r,ids,ord:[...G.teams].sort((a,b)=>plek(a)-plek(b)||hoogte(a)-hoogte(b)).map(t=>t.id),i:0};const g=G.gerrit==null&&pick(O.gerrit.plek.filter(i=>!G.teams.some(t=>t.at===i)));if(g)gerritZet(g);hud()};
   if(extra==="zonder"){for(const t of G.teams)t.gold=false;start([S.r]);kijk("Nog een beurt!","Kijk naar de tv.");say("Nog een beurt!");await wait(1700);say();await nieuws()}
   else if(!G.cur||G.cur.r!==S.r){
     nog=extra?S.r:null;
     G.ph="loon";for(const t of G.teams)t.gold=false;hud();loonKaart();veranderd.add(loonKaart);
     await poort({txt:"De opbrengst staat op de tv",knoppen:[["1","Deel uit en laat de teams lopen"]]});
     veranderd.delete(loonKaart);const l=loon(),ids=sinds();nog=null;card();l.forEach(x=>{x.t.gold=x.gold;gain(x.t,x.ol)});
-    // wie achteraan staat, begint
-    start(ids);
-    kijk("Kijk naar de tv","De oliebollen zijn verdeeld.");await wait(1700);await nieuws();
+    start(ids,l);
+    kijk("Kijk naar de tv","De oliebollen zijn verdeeld.");await wait(1500);say("De volgorde van deze beurt",`${opsom(G.cur.ord.map(T_))}. Wie laatste werd in de quizronde, begint.`,1);await wait(3200);say();await nieuws();
   }
   G.ph="lopen";if(ev("dooi"))O.dicht("ijs",1);if(ev("brug"))O.dicht("brug",1);
   await samenGooien();
