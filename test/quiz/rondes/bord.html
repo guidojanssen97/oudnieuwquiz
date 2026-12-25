@@ -45,6 +45,15 @@ button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:
 .ld{display:block!important;font:600 .62em/1.2 Archivo,sans-serif;opacity:.85}#hud .ld{font-size:1.15cqw;line-height:1.15;color:#dfe7ff}.rk .ld{font-size:1.45cqw}.rk span small:not(.ld,.goud){display:inline-block}.k .ld{font-size:.8em}
 .vs{display:flex;align-items:flex-start;gap:1.2cqw}.vs i{font-style:normal;opacity:.8}.vs .grp{display:flex;gap:1.6cqw}.vs b{max-width:15cqw}
 #tel .ld{font-size:13px}
+/* toonbank: wat er bij een kraam, de winkel, Gerrit, de beer of een iglo te koop is */
+#waar{position:absolute;right:9.6cqw;top:3.2cqw;width:51cqw;background:rgba(11,22,48,.95);border:.35cqw solid var(--gold);border-radius:2cqw;padding:1.1cqw 1.4cqw;display:grid;gap:.65cqw;font-size:1.65cqw;line-height:1.25;animation:schuif .35s cubic-bezier(.3,1.3,.5,1)}@keyframes schuif{from{transform:translateX(30%);opacity:0}}
+#waar h2{font-size:3.1cqw}#waar>p{font-weight:600}#waar .vt{color:var(--gold);font-weight:800;font-size:1.9cqw;text-align:center}
+.wr{display:grid;grid-template-columns:6.6cqw 1fr auto;gap:1.2cqw;align-items:center;background:#22396f;border:.3cqw solid transparent;border-radius:1.2cqw;padding:.7cqw 1.2cqw .7cqw .8cqw;transition:.25s}
+.wr .pl{display:flex;justify-content:center;gap:.1cqw;font-size:4.4cqw;line-height:1}.wr .pl .vp{vertical-align:0}.wr .pl .vp:not(:only-child){font-size:3.1cqw;width:.68em}.wr .pl canvas{width:5.8cqw;height:5.8cqw}
+.wr b{display:block;font:400 2.1cqw/1.15 "Archivo Black",sans-serif}.wr small{display:block;font-size:1.55cqw;font-weight:600}.wr em{font:800 1.55cqw/1 Archivo,sans-serif;color:#ff9aa5;margin-left:.6cqw;white-space:nowrap}
+.wr .pr{display:flex;gap:.4cqw;align-items:center;font:400 2.5cqw/1 "Archivo Black",sans-serif}
+.wr.duur{background:#1a2b56}.wr.duur .pl,.wr.duur .pr{opacity:.45}.wr.duur .om{color:#a9b6da}.wr.niet{opacity:.4}.wr.dit{border-color:var(--gold);background:#2f5a2f;transform:scale(1.03)}
+body.spel #waar{display:none}
 #say.uit{width:max-content;max-width:62cqw}#say.uit small{font-size:2cqw}
 #card{position:absolute;inset:6cqw 9cqw 9.2cqw;background:rgba(11,22,48,.96);border-radius:2cqw;padding:2.4cqw 3cqw;display:flex;flex-direction:column;gap:1.6cqw;justify-content:center;font-size:1.9cqw}
 #card h2{font-size:3.5cqw}
@@ -179,7 +188,7 @@ body:has(#card.zij:not([hidden])) :is(#hud,#rail,#turn){display:none}#card.zij .
 </style>
 </head>
 <body>
-<div id="tv"><canvas id="cv" aria-label="Spelbord: een besneeuwde berg met een route van de start naar de top"></canvas><div id="zw"></div><div id="rail"></div><div id="turn"></div><div id="say" hidden></div><div id="card" hidden></div><div id="hud"></div><div id="uitl" hidden></div><div id="stnd"></div><div id="roep"></div><div id="wis"></div></div>
+<div id="tv"><canvas id="cv" aria-label="Spelbord: een besneeuwde berg met een route van de start naar de top"></canvas><div id="zw"></div><div id="rail"></div><div id="turn"></div><div id="say" hidden></div><div id="waar" hidden></div><div id="card" hidden></div><div id="hud"></div><div id="uitl" hidden></div><div id="stnd"></div><div id="roep"></div><div id="wis"></div></div>
 <div id="laad" hidden><h2>De Oudejaarsberg</h2><p>Het spelbord wordt geladen</p></div>
 <div id="tel"></div>
 <div id="regie"></div>
@@ -189,7 +198,7 @@ body:has(#card.zij:not([hidden])) :is(#hud,#rail,#turn){display:none}#card.zij .
 <script>
 // laadt de onderdelen na elkaar; op de tv ook de 3D. Lukt iets niet, dan staat er op de tv wat er mis is.
 {
-const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=8","kunst.js?v=1","berg.js?v=11"]:[]),"spelen.js?v=11",...(tv?["samen.js?v=5"]:[]),"extra.js?v=2","bord.js?v=30"];
+const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=8","kunst.js?v=1","berg.js?v=11"]:[]),"spelen.js?v=11",...(tv?["samen.js?v=5"]:[]),"extra.js?v=2","bord.js?v=31"];
 el.hidden=!tv;let mis=false;
 const meld=(kop,uitleg,klein="")=>{if(!tv)return;mis=true;el.hidden=false;el.className="mis";el.replaceChildren(...[["h2",kop],["p",uitleg],["small",klein]].map(([t,x])=>Object.assign(document.createElement(t),{textContent:x})))};
 window.LAAD={meld,stap(t){if(!mis)el.querySelector("p").textContent=t},klaar(){if(!mis)el.hidden=true}};
