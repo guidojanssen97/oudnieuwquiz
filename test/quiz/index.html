@@ -81,6 +81,18 @@ code{overflow-wrap:anywhere}
 .tcard{border-left:8px solid;background:var(--bg2);border-radius:14px;padding:10px 16px;display:grid;gap:2px;font-size:clamp(16px,1.4vw,26px)}
 .tcard b{font-size:1.1em}
 .tcards.fig{grid-template-columns:repeat(var(--k,4),minmax(0,1fr))}.tcards.fig .tcard{padding:14px 14px 14px clamp(76px,6.4vw,124px);background-position:10px center;background-size:auto clamp(64px,5.6vw,108px);background-repeat:no-repeat;min-height:clamp(84px,7vw,136px);align-content:center}
+/* poppetjes kiezen */
+.kiesp{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3.4vh;padding-bottom:9vh}
+.kiesp h1{font-size:min(clamp(34px,5.4vw,104px),12vh)}
+.kiesp .pops{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1.2vw}
+.pp{display:grid;justify-items:center;align-content:start;gap:.8vh;padding:2vh .8vw;border-radius:22px;background:var(--bg2);border:4px solid var(--line);text-align:center}
+.pp img{width:min(100%,24vh);aspect-ratio:1}
+.pp b{font:400 clamp(12px,1.45vw,30px)/1.1 "Archivo Black",sans-serif}
+.pp span{font-weight:700;font-size:clamp(15px,1.45vw,28px);line-height:1.25;overflow-wrap:anywhere}
+.pp.weg{border-color:var(--c);background:color-mix(in srgb,var(--c) 26%,var(--bg2))}
+.pp.weg b{color:var(--c)}
+.kiesp .nog{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-weight:800;font-size:clamp(18px,1.8vw,34px);min-height:2.4em}
+.kiesp .nog span{padding:.3em .9em;border-radius:999px;background:var(--ink);color:var(--bg2)}
 .tcards.small .tcard{font-size:clamp(13px,1vw,18px);padding:6px 12px}
 .rows.many{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4vw}
 .rows.many .srow{font-size:clamp(15px,1.5vw,28px)}
@@ -221,8 +233,8 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <script src="lib/mqtt.min.js"></script>
 <script src="qdb.js?v=6"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="rounds.js?v=20"></script>
-<script src="nepspelers.js?v=4"></script>
+<script src="rounds.js?v=21"></script>
+<script src="nepspelers.js?v=5"></script>
 <script src="fragmenten.js?v=1"></script>
 <script src="feest.js?v=8"></script>
 <script>
@@ -265,7 +277,7 @@ function boot(){
   const db = QDB.db("");
   let S = { screen:"welkom", r:null, n:0 };
   let setup = { order:DEFAULT_ORDER, off:[], teams:{} };
-  let vast = []; // vaste teams, alleen met het spelbord aan
+  let vast = [], vastV = 0; // vaste teams, alleen met het spelbord aan; vastV telt de versies
   let players = {}, scores = {}, manual = {}, rteams = {};
   let status = "verbinden";
 
@@ -278,7 +290,10 @@ function boot(){
   const volgende = id => komend().find(x => x !== id); // de eerste ronde in de lijst die nog niet gespeeld is
   // na de ronde die de quizmaster als laatste aanwijst, komt de eindstand
   const isSlot = () => !!S.r && S.slot === S.r;
-  const hierna = () => S.screen === "welkom" ? volgende() : isSlot() ? undefined : volgende(S.screen === "stand" ? null : S.r);
+  const hierna = () => S.screen === "welkom" || S.screen === "kies" ? volgende() : isSlot() ? undefined : volgende(S.screen === "stand" ? null : S.r);
+  // vóór de eerste ronde kiezen de vaste teams hun poppetje; later op de avond kan het ook, en dan ga je terug naar waar je was
+  const eerstKiezen = () => bordAan() && playerList().length > 0 && !gespeeld().length && !(vast.length && vast.every(t => t.k));
+  const naKies = () => S.terug && S.terug !== "welkom" ? S.terug : null;
   const roundNo = id => QUIZ.nummer(setup, S, id);
   const playerList = () => QUIZ.playerList(players);
   const standings = () => QUIZ.standings(players, setup, scores, manual, rteams);
@@ -297,7 +312,11 @@ function boot(){
   db.doc("quiz/state").onSnapshot(s => { S = { screen:"welkom", r:null, n:0, ...(s.exists ? s.data() : {}) }; changed(); });
   db.doc("quiz/setup").onSnapshot(s => { setup = { order:DEFAULT_ORDER, off:[], teams:{}, ...(s.exists ? s.data() : {}) }; changed(); });
   db.doc("quiz/manual").onSnapshot(s => { manual = s.exists ? s.data() : {}; changed(); });
-  db.doc("quiz/vast").onSnapshot(s => { vast = s.exists ? s.data().list || [] : []; changed(); });
+  db.doc("quiz/vast").onSnapshot(s => {
+    const d = s.exists ? s.data() : { v:0 };
+    if (s.exists && d.v < vastV) return; // de echo van een eigen, al ingehaalde versie
+    vastV = d.v ?? vastV; vast = d.list || []; changed();
+  });
   db.collection("players").onSnapshot(s => { players = {}; for (const d of s.docs) players[d.id] = d.data(); changed(); fillLate(); });
   for (const id of Object.keys(ROUNDS)){
     db.collection(id + "/teams").onSnapshot(s => { rteams[id] = {}; for (const d of s.docs) rteams[id][d.id] = d.data(); changed(); });
@@ -305,6 +324,7 @@ function boot(){
   }
   QDB.onStatus(st => { status = st; drawStatus(); });
   if (view === "tv"){
+    db.collection("keuze").onSnapshot(s => { for (const d of s.docs) if (!keuzeGezien.has(d.id)){ keuzeGezien.add(d.id); keuzes.push([d.id, d.data()]); } verwerkKeuzes(); });
     NEPSPELERS.start({ db, frame:$("frame"), stand:() => ({ S, players, vast, rteams }) });
     // ?nep=3: een lege quiz begint met drie nepspelers en het spelbord aan
     const nep = Math.min(8, qs.get("nep") | 0);
@@ -318,11 +338,32 @@ function boot(){
   function toast(m){ const t = $("toast"); t.textContent = m; t.classList.remove("hide"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("hide"), 3500); }
 
   // ---------- teams per ronde ----------
-  async function zetVast(list){ vast = list; await db.doc("quiz/vast").set({ list }); }
+  async function zetVast(list){ vast = list; await db.doc("quiz/vast").set({ list, v:++vastV }); }
+  // de vaste teams maken, of bijwerken met wie erbij kwam of wegging
+  async function zorgVast(){
+    if (!vast.some(t => t.members.some(m => players[m]))) await zetVast(QUIZ.maakVast(players, 0, QUIZ.totalsMap(standings())));
+    else { const l = QUIZ.vastBij(vast, players); if (l) await zetVast(l); }
+  }
+  // Een poppetje kiezen gaat als los verzoekje (keuze/<id>) naar de tv. Die behandelt ze één voor één op volgorde
+  // van binnenkomst, dus wie het eerst kiest heeft hem. q = de quizmaster: mag altijd, en ruilt als het poppetje al weg is.
+  const vraagFig = (t, f) => db.doc("keuze/q" + Math.random().toString(36).slice(2, 10)).set({ t, f, q:1 });
+  const keuzes = [], keuzeGezien = new Set(); let keuzeBezig = false;
+  async function verwerkKeuzes(){
+    if (keuzeBezig) return; keuzeBezig = true;
+    try {
+      while (keuzes.length){
+        const [id, k] = keuzes.shift(), t = vast.find(t => t.id === k?.t);
+        try {
+          const l = t && (k.q || (S.screen === "kies" && t.members.includes(k.p))) ? QUIZ.kiesFig(vast, players, k.t, k.f, !!k.q) : null;
+          if (l){ const w = zetVast(l); changed(); await w; if (S.r && teamsOf(S.r).length && bordAan()) await formTeams(S.r); }
+          await db.doc("keuze/" + id).delete();
+        } catch (e) { toast("Lukt niet: " + e.message); }
+      }
+    } finally { keuzeBezig = false; }
+  }
   async function formTeams(rid){
     if (bordAan()){
-      if (!vast.some(t => t.members.some(m => players[m]))) await zetVast(QUIZ.maakVast(players, 0, QUIZ.totalsMap(standings())));
-      else { const l = QUIZ.vastBij(vast, players); if (l) await zetVast(l); }
+      await zorgVast();
       const oud = rteams[rid] || {}, nw = QUIZ.vastRonde(vast, roundNo(rid), oud), ids = nw.map(t => t.id);
       await Promise.all(Object.keys(oud).filter(t => !ids.includes(t)).map(t => db.doc(rid + "/teams/" + t).delete()));
       await Promise.all(nw.filter(t => JSON.stringify(oud[t.id]) !== JSON.stringify(t.doc)).map(t => db.doc(rid + "/teams/" + t.id).set(t.doc)));
@@ -345,6 +386,10 @@ function boot(){
   let lateBusy = false;
   async function fillLate(){
     if (view === "speel" || lateBusy || !QDB.synced) return;
+    if (S.screen === "kies" && view === "tv" && playerList().length && QUIZ.vastBij(vast, players) !== null){
+      lateBusy = true; try { await zorgVast(); } catch (e) { toast("Lukt niet: " + e.message); } finally { lateBusy = false; }
+      return;
+    }
     const rid = S.r; if (!rid || !(S.screen === "intro" || S.screen === "ronde")) return;
     const tl = teamsOf(rid); if (!tl.length) return;
     const inTeam = new Set(tl.flatMap(t => t.members));
@@ -365,6 +410,7 @@ function boot(){
   async function setState(patch){
     try {
       if (patch.r && (patch.screen === "intro" || patch.screen === "ronde")) await ensureTeams(patch.r);
+      if (patch.screen === "kies" && playerList().length) await zorgVast();
       const done = [...gespeeld()], id = patch.r || S.r;
       if (patch.screen === "ronde" && id){ // een ronde telt als gespeeld zodra hij begint, en doet dan ook mee in de stand
         if (!done.includes(id)) done.push(id);
@@ -374,11 +420,13 @@ function boot(){
     } catch (e) { toast("Lukt niet: " + e.message); }
   }
 
-  // volgende stap: welkom → intro → ronde → tussenstand → intro volgende … → eindstand
+  // volgende stap: welkom → poppetjes kiezen (met vaste teams) → intro → ronde → tussenstand → intro volgende … → eindstand
   function nextStep(){
     const nx = hierna();
     if (S.screen === "bord" && S.los) return setState({ screen:S.los.s, r:S.los.r });
-    if (S.screen === "welkom") return setState(nx ? { screen:"intro", r:nx } : { screen:"stand" });
+    if (S.screen === "welkom" && eerstKiezen()) return setState({ screen:"kies", terug:"welkom" });
+    if (S.screen === "kies" && naKies()) return setState({ screen:naKies() });
+    if (S.screen === "welkom" || S.screen === "kies") return setState(nx ? { screen:"intro", r:nx } : { screen:"stand" });
     if (S.screen === "intro") return setState({ screen:"ronde" });
     if (S.screen === "ronde") return setState({ screen:"klaar" });
     if (S.screen === "klaar") { if (bordNa(S.r)) return setState({ screen:"bord" }); if (!bordAan()) return setState({ screen:"stand" }); }
@@ -387,6 +435,7 @@ function boot(){
   function nowLabel(){
     const R = ROUNDS[S.r];
     if (S.screen === "welkom") return "Welkom en QR-code";
+    if (S.screen === "kies") return "Poppetjes kiezen";
     if (S.screen === "intro" && R) return `Uitleg ronde ${roundNo(S.r)}: ${R.name}`;
     if (S.screen === "ronde" && R) return `Ronde ${roundNo(S.r)}: ${R.name} (bezig)`;
     if (S.screen === "klaar" && R) return `Einde ronde ${roundNo(S.r)}: ${R.name}`;
@@ -398,7 +447,9 @@ function boot(){
   function nextLabel(){
     const nx = hierna();
     if (S.screen === "bord" && S.los) return "Terug naar " + ({ welkom:"het welkom", stand:"de tussenstand", eind:"de eindstand", klaar:"het einde van de ronde" }[S.los.s] || ROUNDS[S.los.r]?.name || "de quiz");
-    if (S.screen === "welkom") return nx ? "Uitleg " + ROUNDS[nx].name : "Tussenstand";
+    if (S.screen === "welkom" && eerstKiezen()) return "Poppetjes kiezen";
+    if (S.screen === "kies" && naKies()) return "Terug naar " + ({ intro:"de uitleg", klaar:"het einde van de ronde", stand:"de tussenstand", eind:"de eindstand" }[naKies()] || "de quiz");
+    if (S.screen === "welkom" || S.screen === "kies") return nx ? "Uitleg " + ROUNDS[nx].name : "Tussenstand";
     if (S.screen === "intro") return "Begin " + (ROUNDS[S.r]?.name || "ronde");
     if (S.screen === "ronde") return "Einde " + (ROUNDS[S.r]?.name || "ronde");
     if (S.screen === "klaar") { if (bordNa(S.r)) return "Het spelbord"; if (!bordAan()) return "Tussenstand"; }
@@ -451,6 +502,8 @@ function boot(){
     }
     $("frame").classList.add("hide"); $("screen").classList.remove("hide");
     if (frameFor && S.r !== frameFor){ $("frame").src = "about:blank"; frameFor = null; }
+    if (S.screen === "kies"){ lastScreenSig = ""; return drawKies(); }
+    kiesSig = "";
     const sig = S.screen + "|" + S.r + "|" + roundNo(S.r) + isSlot() + "|" + JSON.stringify(S.screen === "stand" || S.screen === "eind" || S.screen === "klaar" ? toonStand() : S.screen === "intro" ? [rteams[S.r], players, setup.teams?.[S.r]] : playerList());
     if (sig === lastScreenSig) return; lastScreenSig = sig;
     const sc = $("screen");
@@ -484,10 +537,22 @@ function boot(){
           ${t.parts.length && !many ? `<div class="parts">${t.parts.map(([id,v]) => `<span>${esc(id === "bonus" ? "bonus" : ROUNDS[id].name)} ${v > 0 ? "+" : ""}${v}</span>`).join(" · ")}</div>` : ""}</div>`; }).join("") || `<p class="mute empty">Nog geen spelers.</p>`}</div></div>`;
     } else sc.innerHTML = "";
   }
+  // poppetjes kiezen: alle zes naast elkaar, met eronder welk team hem heeft
+  let kiesSig = "", kiesWas = [];
+  const ledenVan = t => t.members.map(m => players[m]?.name).filter(Boolean).join(", ");
+  function drawKies(){
+    const nog = vast.filter(t => !t.k && ledenVan(t)), sig = JSON.stringify([vast, vast.map(ledenVan)]);
+    if (sig === kiesSig) return;
+    const eerste = !kiesSig, nu = vast.filter(t => t.k).map(t => t.id + t.fig); kiesSig = sig;
+    $("screen").innerHTML = sparks() + `<div class="kiesp"><h1>${vast.length && !nog.length ? "Iedereen heeft gekozen!" : "Kies je poppetje"}</h1>
+      <div class="pops">${QUIZ.FIGS.map(([f,n,c]) => { const t = vast.find(t => t.k && t.fig === f); return `<div class="pp${t ? " weg" : ""}${eerste || (t && !kiesWas.includes(t.id + f)) ? " pop" : ""}" style="--c:${c}"><img src="rondes/fig/${f}.webp" alt=""><b>${esc(n)}</b><span class="${t ? "" : "mute"}">${t ? esc(ledenVan(t)) : "nog vrij"}</span></div>`; }).join("")}</div>
+      <div class="nog">${!vast.length ? `Scan eerst de QR-code op het welkomstscherm.` : nog.length ? `Kiezen nog op de telefoon: ${nog.map(t => `<span>${esc(ledenVan(t))}</span>`).join("")}` : "Klaar voor de start."}</div></div>`;
+    kiesWas = nu;
+  }
   // met vaste teams: een podium met de figuren, hoe meer punten hoe hoger
   function podium(l){
     const m = Math.max(1, ...l.map(p => p.v));
-    return `<div class="podium">${l.map((p,i) => { const rk = l.findIndex(x => x.v === p.v); return `<div class="po${rk ? "" : " top"}" style="--h:${(Math.max(0, p.v) / m).toFixed(3)};--c:${p.color};--d:${((l.length - 1 - i) * .28).toFixed(2)}s"><img src="rondes/fig/${esc(p.id)}.webp" alt=""><div class="zuil"><b>${p.v > 0 ? "+" : ""}${p.v}</b><span>${esc(p.name)}${leden(p)}</span></div></div>`; }).join("")}</div>`;
+    return `<div class="podium">${l.map((p,i) => { const rk = l.findIndex(x => x.v === p.v); return `<div class="po${rk ? "" : " top"}" style="--h:${(Math.max(0, p.v) / m).toFixed(3)};--c:${p.color};--d:${((l.length - 1 - i) * .28).toFixed(2)}s"><img src="rondes/fig/${esc(vast.find(t => t.id === p.id)?.fig || p.id)}.webp" alt=""><div class="zuil"><b>${p.v > 0 ? "+" : ""}${p.v}</b><span>${esc(p.name)}${leden(p)}</span></div></div>`; }).join("")}</div>`;
   }
   function sparks(n = 18){
     const C = ["#ffd23f","#ff6b4a","#7cc6fe","#fff7ea","#ff8fc7"];
@@ -571,16 +636,18 @@ function boot(){
       <div class="ph"><span class="dot" id="${el.id}Dot"></span><span>Quizcode</span><span class="code">${esc(room)}</span><span class="mute" id="${el.id}St"></span></div>
       <div class="nowbox"><span class="lbl">Nu op de tv</span><b>${esc(nowLabel())}</b>
         <div class="btns" style="margin-top:6px"><button class="pri" data-a="next" ${nextLabel() ? "" : "disabled"}>Volgende: ${esc(nextLabel() || "klaar")} →</button></div>
+        ${S.screen === "kies" ? `<p class="flow">Gekozen: ${vast.filter(t => t.k).length} van de ${vast.length} teams. Elk team kiest op de eigen telefoon; wie het eerst kiest, heeft hem. Lukt het een team niet, kies dan hieronder bij "Poppetje per team". Ga je door terwijl een team nog niet koos, dan houdt het het poppetje dat daar staat.</p>${vast.some(t => !t.k) ? `<div class="btns"><button class="sm" data-a="loot">Loot voor wie nog niet koos</button></div>` : ""}` : ""}
         ${ROUNDS[S.r] && !S.los && ["intro","ronde","klaar","bord","stand"].includes(S.screen) ? `<div class="btns"><button class="sm slot" data-a="slot" aria-pressed="${isSlot()}">${isSlot() ? "✓ Dit is de laatste ronde (klik om terug te draaien)" : "Dit is de laatste ronde"}</button></div>${isSlot() ? `<p class="flow">${bordAan() ? "Na deze ronde komt op het spelbord de middernachtfinale, en daarna de eindstand." : "Na deze ronde komt de eindstand."}</p>` : ""}` : ""}
         <p class="flow">De rode knop zet de quiz één stap verder: uitleg → ronde → einde ronde${bordAan() ? " → spelbord" : " → tussenstand"} → volgende ronde. De vragen van een ronde start je rechts, in de bediening van die ronde.</p></div>
-      <div class="btns"><button class="sm" data-a="welkom">Welkom + QR</button><button class="sm" data-a="stand">Tussenstand</button><button class="sm" data-a="eind">Eindstand</button>${bordAan() && ROUNDS[S.r] ? `<button class="sm" data-a="bord">Spelbord</button>` : ""}${bordAan() && pl.length && active().length && S.screen !== "bord" ? `<button class="sm" data-a="mini" title="Speel tussendoor een minigame, daarna ga je terug naar waar je was">Losse minigame</button>` : ""}
+      <div class="btns"><button class="sm" data-a="welkom">Welkom + QR</button>${bordAan() && pl.length && !["kies","ronde","bord"].includes(S.screen) ? `<button class="sm" data-a="kies" title="Laat de teams op hun telefoon een poppetje kiezen">Poppetjes kiezen</button>` : ""}<button class="sm" data-a="stand">Tussenstand</button><button class="sm" data-a="eind">Eindstand</button>${bordAan() && ROUNDS[S.r] ? `<button class="sm" data-a="bord">Spelbord</button>` : ""}${bordAan() && pl.length && active().length && S.screen !== "bord" ? `<button class="sm" data-a="mini" title="Speel tussendoor een minigame, daarna ga je terug naar waar je was">Losse minigame</button>` : ""}
         </div>
       ${view === "regie" ? "" : `<div class="nowbox"><b>Regie op een ander scherm</b><p class="flow">Staat de tv als tweede scherm aan deze laptop? Open de regie in een eigen venster en houd dat op de laptop. Of scan de code met een tablet of telefoon. Laat dit niet aan de teams zien, want in de regie staan de antwoorden.</p>
         <div class="btns" style="align-items:center"><a class="knop" href="${esc(regieUrl)}" target="_blank" rel="noopener" data-a="regievenster">Open regie in eigen venster</a><button class="sm" data-a="regieqr">Toon code voor een ander apparaat</button></div><div id="regieQr" class="hide"></div></div>`}
       <div class="nowbox"><b>Spelbord met vaste teams</b><p class="flow">${bordAan() ? "Iedereen houdt de hele avond hetzelfde team, in de rondes en op het bord. De uitslag van een ronde wordt oliebollen. Wie om middernacht de meeste vuurpijlen heeft, wint de avond." : "Zet dit aan om de quiz als bordspel te spelen: vaste teams, en na de rondes lopen, winkelen en minigames."}</p>
         <div class="btns"><button class="sm" data-a="bordaan" aria-pressed="${bordAan()}">${bordAan() ? "Staat aan, zet uit" : "Staat uit, zet aan"}</button>${bordAan() ? `<select data-bord="elke" aria-label="Hoe vaak het bord" style="min-height:36px;font-size:14px">${[1,2,3].map(n => `<option value="${n}"${n === (setup.bordElke || 1) ? " selected" : ""}>${n === 1 ? "bord na elke ronde" : "bord na elke " + n + " rondes"}</option>`).join("")}</select>` : ""}</div>
         ${bordAan() && pl.length ? `<div class="btns" style="margin-top:6px"><select id="${el.id}Vast" aria-label="Aantal vaste teams" style="min-height:36px;font-size:14px">${[1,2,3,4,5,6].filter(n => n <= pl.length).map(n => `<option value="${n}"${n === (vast.length || QUIZ.vastAantal(pl.length)) ? " selected" : ""}>${n} ${n === 1 ? "team" : "teams"}</option>`).join("")}</select><button class="sm" data-a="vast">${vast.length ? "Teams opnieuw maken" : "Teams maken"}</button></div>
-        ${vast.length ? `<div class="tl" style="margin-top:6px">${pl.map(p => `<div class="t" style="grid-template-columns:14px minmax(0,1fr) auto"><i style="background:${vast.find(t => t.members.includes(p.id))?.c || "#888"}"></i><span>${esc(p.name)}</span><select data-lid="${esc(p.id)}" aria-label="Team van ${esc(p.name)}" style="min-height:36px;font-size:14px">${vast.map(t => `<option value="${t.id}"${t.members.includes(p.id) ? " selected" : ""}>${esc(QUIZ.FIGS.find(f => f[0] === t.fig)[1])}</option>`).join("")}</select></div>`).join("")}</div>` : ""}` : ""}</div>
+        ${vast.length ? `<b style="margin-top:8px">Poppetje per team</b><p class="flow">Kies je een poppetje dat al bezet is, dan ruilen de twee teams. De punten en de plek op het bord blijven staan.</p><div class="tl">${vast.map(t => `<div class="t" style="grid-template-columns:32px minmax(0,1fr) auto"><img src="rondes/fig/${esc(t.fig)}.webp" alt="" width="32" height="32"><span>${esc(ledenVan(t) || "leeg")}${S.screen === "kies" && !t.k ? ` <small class="mute">kiest nog</small>` : ""}</span><select data-fig="${esc(t.id)}" aria-label="Poppetje van ${esc(ledenVan(t))}" style="min-height:36px;font-size:14px">${S.screen === "kies" && !t.k ? `<option value="" selected>nog niet gekozen</option>` : ""}${QUIZ.FIGS.map(([f,n]) => { const w = vast.find(x => x !== t && x.fig === f && (x.k || S.screen !== "kies")); return `<option value="${f}"${f === t.fig && (t.k || S.screen !== "kies") ? " selected" : ""}>${esc(n)}${w ? " (ruilen)" : ""}</option>`; }).join("")}</select></div>`).join("")}</div><b style="margin-top:8px">Team per speler</b>
+          <div class="tl">${pl.map(p => `<div class="t" style="grid-template-columns:14px minmax(0,1fr) auto"><i style="background:${vast.find(t => t.members.includes(p.id))?.c || "#888"}"></i><span>${esc(p.name)}</span><select data-lid="${esc(p.id)}" aria-label="Team van ${esc(p.name)}" style="min-height:36px;font-size:14px">${vast.map(t => `<option value="${t.id}"${t.members.includes(p.id) ? " selected" : ""}>${esc(QUIZ.FIGS.find(f => f[0] === t.fig)[1])}</option>`).join("")}</select></div>`).join("")}</div>` : ""}` : ""}</div>
       ${rondeLijst()}
       <div><h3>Spelers (${pl.length})</h3><div class="tl">${pl.map(t => `<div class="t"><i style="background:${t.color}"></i><span>${esc(t.name)}</span><b>${st.find(x => x.id === t.id)?.total ?? 0}</b><button class="sm" data-a="delplayer" data-t="${esc(t.id)}">Verwijder</button></div>`).join("") || `<span class="mute">Nog niemand. Telefoons scannen de QR-code op het welkomstscherm.</span>`}</div><div class="btns" style="margin-top:8px"><button class="sm" data-a="nep">Nepspeler erbij</button></div></div>
       <div><h3>Punten invullen</h3><p class="mute" style="margin:0 0 6px;font-size:14px">De telefoonrondes, Net niet en de puzzelronde tellen zelf. Bij de puzzelronde klik je in de bediening aan wie een verband raadde of fout antwoordde; hier kun je per team nog punten bijtellen. Bonuspunten per speler vul je hier ook in.</p>
@@ -623,8 +690,13 @@ function boot(){
     else if (a === "regieqr"){ regieQr = !regieQr; drawPanel($("menuPanel")); }
     else if (a === "next") nextStep();
     else if (a === "bordaan") db.doc("quiz/setup").set({ ...setup, bord:!bordAan() });
-    else if (a === "vast"){ if (vast.length && !armed(b)) return; const n = +$(b.closest(".panel").id + "Vast")?.value || 0; zetVast(QUIZ.maakVast(players, n, QUIZ.totalsMap(standings()))).then(() => S.r && formTeams(S.r)).then(() => toast("De vaste teams zijn gemaakt"), e => toast("Lukt niet: " + e.message)); }
+    else if (a === "vast"){ if (vast.length && !armed(b)) return; const n = +$(b.closest(".panel").id + "Vast")?.value || 0; zetVast(QUIZ.maakVast(players, n, QUIZ.totalsMap(standings()), S.screen === "kies" || S.screen === "welkom" ? null : vast)).then(() => S.r && formTeams(S.r)).then(() => toast("De vaste teams zijn gemaakt"), e => toast("Lukt niet: " + e.message)); }
     else if (a === "welkom" || a === "stand" || a === "eind" || a === "bord") setState({ screen:a });
+    else if (a === "kies") setState({ screen:"kies", terug:S.screen });
+    else if (a === "loot"){ // de vrije poppetjes willekeurig over de teams die nog niet kozen
+      const vrij = QUIZ.FIGS.map(f => f[0]).filter(f => !vast.some(t => t.k && t.fig === f)).sort(() => Math.random() - .5);
+      vast.filter(t => !t.k).forEach((t,i) => vraagFig(t.id, vrij[i]).catch(e => toast("Lukt niet: " + e.message)));
+    }
     else if (a === "mini") setState({ screen:"bord", r:S.r || active()[0], los:{ s:S.screen || "welkom", r:S.r || null } });
     else if (a === "intro" || a === "ronde") setState({ screen:a, r });
     else if (a === "slot") setState({ slot:isSlot() ? null : S.r });
@@ -652,6 +724,7 @@ function boot(){
     toast("Alles gewist");
   }
   function panelChange(e){
+    const fi = e.target.closest("select[data-fig]"); if (fi){ const f = fi.value; fi.blur(); if (f) vraagFig(fi.dataset.fig, f).catch(e => toast("Lukt niet: " + e.message)); return; }
     const be = e.target.closest("select[data-bord]"), li = e.target.closest("select[data-lid]");
     if (be){ db.doc("quiz/setup").set({ ...setup, bordElke:+be.value }); be.blur(); return; }
     if (li){ const id = li.dataset.lid, L = vast.map(t => ({ ...t, members:[...t.members.filter(m => m !== id), ...(t.id === li.value ? [id] : [])] })); li.blur(); zetVast(QUIZ.vastBij(L, players) || L).then(() => S.r && formTeams(S.r)).catch(e => toast("Lukt niet: " + e.message)); return; }
@@ -689,7 +762,7 @@ function boot(){
     } else {
       $("qmFrame").classList.add("hide");
       if (qmFor){ $("qmFrame").src = "about:blank"; qmFor = null; }
-      $("qmNote").innerHTML = inRound ? `<b>${esc(R.name)}</b><p class="mute">Deze ronde bedien je op de laptop bij de tv: klik in het scherm en gebruik spatie en de pijltjestoetsen. Met H verberg je de knoppen.</p>`
+      $("qmNote").innerHTML = S.screen === "kies" ? `<p class="mute">De teams kiezen nu op hun telefoon een poppetje. Links zie je wie nog moet kiezen en kun je helpen.</p>` : inRound ? `<b>${esc(R.name)}</b><p class="mute">Deze ronde bedien je op de laptop bij de tv: klik in het scherm en gebruik spatie en de pijltjestoetsen. Met H verberg je de knoppen.</p>`
         : `<p class="mute">Kies een ronde of druk op de rode knop. Tijdens een telefoonronde verschijnt hier de bediening met antwoorden, handig op een tweede scherm of tablet.</p>`;
     }
   }

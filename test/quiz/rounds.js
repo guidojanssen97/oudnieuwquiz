@@ -98,9 +98,10 @@ function addLate(rid, teamsArr, player, cfg, players){
 // ---------- vaste teams voor de hele avond (als het spelbord aan staat) ----------
 const FIGS = [["pip","Pinguïns","#4cc9ff"],["sne","Sneeuwpoppen","#ff6b78"],["kur","Kurken","#ffcf3f"],["den","Dennetjes","#4fe08f"],["ren","Rendieren","#ffa02e"],["bal","Kerstballen","#c792fe"]];
 const vastAantal = n => n < 6 ? n : Math.max(3, Math.min(6, Math.round(n / 3)));
-// list: [{id, fig, name, c, members}]; een team van één speler heet naar die speler
+// list: [{id, fig, name, c, members, k}]; een team van één speler heet naar die speler
+// id is het vaste kenmerk (punten en bordstand hangen eraan), fig het poppetje; k = dat poppetje is echt gekozen, anders is het voorlopig
 function vastNaam(t, players, solo){ return solo && t.members.length === 1 && players[t.members[0]] ? String(players[t.members[0]].name) : FIGS.find(f => f[0] === t.fig)[1]; }
-function maakVast(players, n, totals){
+function maakVast(players, n, totals, oud){
   const ps = playerList(players); if (!ps.length) return [];
   n = Math.max(1, Math.min(6, ps.length, n || vastAantal(ps.length)));
   const g = Array.from({ length:n }, () => []), som = Array(n).fill(0);
@@ -109,7 +110,21 @@ function maakVast(players, n, totals){
     g[i].push(p.id); som[i] += totals?.[p.id] || 0;
   }
   const solo = n === ps.length;
-  return g.map((members,i) => { const t = { id:FIGS[i][0], fig:FIGS[i][0], c:FIGS[i][2], members }; return { ...t, name:vastNaam(t, players, solo) }; });
+  // bij opnieuw indelen houdt elk team zijn poppetje
+  const was = g.map((_,i) => oud?.find(t => t.id === FIGS[i][0])), vrij = FIGS.map(f => f[0]).filter(f => !was.some(t => t?.fig === f));
+  return g.map((members,i) => {
+    const id = FIGS[i][0], fig = was[i]?.fig || vrij.splice(Math.max(0, vrij.indexOf(id)), 1)[0];
+    const t = { id, fig, c:FIGS.find(f => f[0] === fig)[2], members, ...(was[i]?.k ? { k:1 } : {}) };
+    return { ...t, name:vastNaam(t, players, solo) };
+  });
+}
+// team id kiest een poppetje; geeft de nieuwe lijst, of null als het niet kan (al gekozen door een ander) of niets verandert.
+// Had een ander team het nog maar voorlopig, dan ruilen ze. Met dwing (de quizmaster) ruilen ze altijd.
+function kiesFig(list, players, id, fig, dwing){
+  const t = list?.find(t => t.id === id), ander = list?.find(x => x !== t && x.fig === fig);
+  if (!t || !FIGS.some(f => f[0] === fig) || (ander?.k && !dwing) || (t.fig === fig && t.k)) return null;
+  const solo = list.every(t => t.members.length <= 1), zet = (x, f, k) => { const n = { ...x, fig:f, c:FIGS.find(q => q[0] === f)[2], ...k }; return { ...n, name:vastNaam(n, players, solo) }; };
+  return list.map(x => x === t ? zet(x, fig, { k:1 }) : x === ander ? zet(x, t.fig) : x);
 }
 // weggehaalde spelers eruit, nieuwe spelers bij het kleinste team; geeft null als er niets verandert
 function vastBij(list, players){
@@ -152,5 +167,5 @@ function standings(players, setup, scores, manual, rteams){
 }
 const totalsMap = st => Object.fromEntries(st.map(p => [p.id, p.total]));
 
-window.QUIZ = { FIGS, maakVast, vastBij, vastRonde, vastAantal, ROUNDS, DEFAULT_ORDER, KIND, KIND_SHORT, AUTO, TEAMS, COLORS, order, active, gespeeld, komend, nummer, teamCfg, sizeLabel, howLabel, playerList, teamList, makeTeams, addLate, standings, totalsMap, okColor };
+window.QUIZ = { FIGS, maakVast, kiesFig, vastBij, vastRonde, vastAantal, ROUNDS, DEFAULT_ORDER, KIND, KIND_SHORT, AUTO, TEAMS, COLORS, order, active, gespeeld, komend, nummer, teamCfg, sizeLabel, howLabel, playerList, teamList, makeTeams, addLate, standings, totalsMap, okColor };
 })();
