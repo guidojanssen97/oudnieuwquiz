@@ -230,7 +230,7 @@ function card(h,zij){const c=$("card");c.hidden=!h;c.classList.toggle("zij",!!zi
 // Tussen twee rondes: het scherm in vakken, één per team, precies boven de stand van dat team. Er loopt dan niemand,
 // dus iedereen kan zijn poppetje iets laten doen tot de quizmaster verdergaat.
 const inVakken=()=>!!O?.w.vakken;
-async function vakken(aan){if(!O||aan===inVakken())return;await wissel(()=>{const e=$("vak"),n=G.teams.length;document.body.classList.toggle("vakken",aan);
+async function vakken(aan){if(!O||aan===inVakken())return;await wissel(()=>{const e=$("vak"),n=G.teams.length;if(aan)for(const t of G.teams)if(t.mee&&t.a?.f.kunst)KUNST.stop(t.a.f);document.body.classList.toggle("vakken",aan);
   if(!aan){O.w.vakken=null;e.innerHTML="";return O.w}
   place(true);const b=(97.6-(n-1)*.9)/n,x=i=>i<=0?0:i>=n?1:(1.2+i*(b+.9)-.45)/100;
   O.w.vakken=G.teams.map((t,i)=>({t,x:x(i),b:x(i+1)-x(i),px:0,pb:1,cam:new T3.PerspectiveCamera(30,1,.5,900),volg:()=>t.p,voor:()=>{for(const o of G.teams)if(o.a)o.a.visible=o===t}})); // staan er twee op één vakje, dan ziet elk vak alleen het eigen poppetje
@@ -791,7 +791,7 @@ function kreet(id,v){
   if(!v||roepTijd[id]===v.n)return;const eerst=!(id in roepTijd);roepTijd[id]=v.n;const t=G.teams.find(t=>t.members.includes(id));if(!(eerst&&Date.now()-v.n>4000)&&spel?.juich?.(id))return;if(eerst&&Date.now()-v.n>4000||!t||document.body.classList.contains("spel"))return;
   if(!$("card").hidden)return;
   if(v.w==="bal"){const d=!t.weg&&SB.lucht<12&&mikpunt(t);if(d)worp(t,d)}
-  else if(["kunst","dans","ster","juich","boe"].includes(v.w)){if(t===G.active||t.weg||t.doe||t.stoot?.om)roep(t,{juich:"Hup hup!",boe:"Boeoe!"}[v.w]||"Zo meteen!");else if(t.a?.f.kunst?.wat===v.w&&t.a.f.kunst.a<1);else if(t.a?.f.kunst)t.straks=t.a.f.kunst.wat==="dans"&&v.w==="dans"?null:v.w;else kunstje(t,v.w)}
+  else if(["kunst","dans","ster","juich","boe"].includes(v.w)){if(t===G.active||t.weg||t.doe||t.stoot?.om)roep(t,{juich:"Hup hup!",boe:"Boeoe!"}[v.w]||"Zo meteen!");else if(t.a?.f.kunst&&t.mee)kunstje(t,v.w);/* een eigen keuze gaat voor op vanzelf meedansen */else if(t.a?.f.kunst?.wat===v.w&&t.a.f.kunst.a<1);else if(t.a?.f.kunst)t.straks=t.a.f.kunst.wat==="dans"&&v.w==="dans"?null:v.w;else kunstje(t,v.w)}
   else roep(t,"Hoi!")}
 
 async function tv(){
@@ -848,11 +848,11 @@ async function tv(){
 const dichtbij=(a,b)=>{const p=a.a.position,q=b.a.position;return {x:q.x-p.x,z:q.z-p.z,y:Math.abs(q.y-p.y),d:Math.hypot(q.x-p.x,q.z-p.z)}};
 const KE={t:0,geluid,get vonk(){return O.vonk},get fijn(){return O.kd.fijn},get wolk(){return O.kd.wolk},grond:(x,z)=>O.grond(x,z),
   // hoe krap is het links, rechts en voor dit poppetje? 0 = ruim, 1 = er staat iemand vlak naast
-  buur(f){const n={l:0,r:0,v:0},t=G.teams.find(t=>t.a?.f===f);if(t)for(const o of G.teams){if(o===t||!o.a||!o.p)continue;const {x,z,y,d}=dichtbij(t,o);if(y>2.4||d>3.4)continue;const k=1-clamp((d-2.1)/1.3,0,1);if(Math.abs(x)>Math.abs(z)*.45){const s=x>0?"r":"l";n[s]=Math.max(n[s],k)}if(z>Math.abs(x)*.6)n.v=Math.max(n.v,k)}return n}};
+  buur(f){const n={l:0,r:0,v:0},t=!inVakken()&&G.teams.find(t=>t.a?.f===f);if(t)for(const o of G.teams){if(o===t||!o.a||!o.p)continue;const {x,z,y,d}=dichtbij(t,o);if(y>2.4||d>3.4)continue;const k=1-clamp((d-2.1)/1.3,0,1);if(Math.abs(x)>Math.abs(z)*.45){const s=x>0?"r":"l";n[s]=Math.max(n[s],k)}if(z>Math.abs(x)*.6)n.v=Math.max(n.v,k)}return n}};
 const vrijVoor=t=>t!==G.active&&!t.weg&&!t.doe&&!t.stoot?.om&&t.a&&!t.a.f.kunst;
-function kunstje(t,wat,stil,d){const s=KUNST.begin(t.a.f,wat,KE,{d});if(!s)return;t.ry=0;if(!stil)roep(t,s.roep);
-  // wie vlakbij staat te wachten, danst vanzelf mee tot dezelfde tel
-  if(wat==="dans"&&!stil)G.teams.filter(o=>o!==t&&vrijVoor(o)&&(q=>q.y<1.5&&q.d<6)(dichtbij(t,o))).forEach((o,i)=>setTimeout(()=>{const k=t.a?.f.kunst;if(k?.wat==="dans"&&vrijVoor(o)&&k.d-k.a>1.5)kunstje(o,"dans",1,k.d-k.a)},D(350+i*220)))}
+function kunstje(t,wat,stil,d){const s=KUNST.begin(t.a.f,wat,KE,{d});if(!s)return;t.mee=!!stil;t.ry=0;if(!stil)roep(t,s.roep);
+  // wie vlakbij staat te wachten, danst vanzelf mee tot dezelfde tel, behalve in de vakken: daar kiest elk team zelf
+  if(wat==="dans"&&!stil&&!inVakken())G.teams.filter(o=>o!==t&&vrijVoor(o)&&(q=>q.y<1.5&&q.d<6)(dichtbij(t,o))).forEach((o,i)=>setTimeout(()=>{const k=t.a?.f.kunst;if(k?.wat==="dans"&&!inVakken()&&vrijVoor(o)&&!o.straks&&k.d-k.a>1.5)kunstje(o,"dans",1,k.d-k.a)},D(350+i*220)))}
 function kunstBeeld(m,dt,t){const f=m.a.f,k=f.kunst;KE.t=t;
   if(k&&(m.weg||m.doe||m.stoot?.om)){KUNST.stop(f);m.straks=null}
   else if(!k&&m.straks&&!f.na_){const w=m.straks;m.straks=null;if(vrijVoor(m))kunstje(m,w)}

@@ -139,6 +139,10 @@ body.spel #waar{display:none}
 @keyframes roep{0%{transform:scale(2.4) rotate(-6deg);opacity:0}18%{transform:scale(.92) rotate(2deg);opacity:1}28%{transform:none}80%{transform:none;opacity:1}100%{transform:scale(.8);opacity:0}}
 #wis::before{content:"";position:absolute;left:50%;top:50%;width:0;height:0;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 0 #0b1630}
 #wis.dicht::before{box-shadow:0 0 0 130cqw #0b1630;animation:dicht .4s ease-in both}#wis.open::before{box-shadow:0 0 0 130cqw #0b1630;animation:open .42s ease-out both}@keyframes dicht{from{width:130cqw;height:130cqw}to{width:0;height:0}}@keyframes open{from{width:0;height:0}to{width:130cqw;height:130cqw}}#uitl .gel{font-size:1.6cqw;color:#bfe3ff;margin-top:.5cqw}.cijfer{font-size:3.4cqw!important}
+#vak div{position:absolute;top:0;bottom:0;border:.35cqw solid;border-width:.35cqw .2cqw}
+#vak span{position:absolute;left:50%;bottom:11.6cqw;transform:translateX(-50%);white-space:nowrap;background:rgba(8,17,38,.86);border-radius:99cqw;padding:.45cqw 1.1cqw;font:800 1.35cqw/1.2 Archivo,sans-serif}
+body.vakken #rail,body.vakken #turn{display:none}body.vakken #say{top:2.6cqw;font-size:2cqw;padding:.6cqw 1.6cqw}body.vakken #say small{font-size:1.4cqw}
+body.spel #vak{display:none}
 #rail{position:absolute;right:1.2cqw;top:3.2cqw;bottom:11cqw;width:7.4cqw;border-radius:2cqw;background:rgba(8,17,38,.72)}
 #rail::before{content:"";position:absolute;left:50%;top:3.6cqw;bottom:3.4cqw;width:.8cqw;margin-left:-.4cqw;border-radius:1cqw;background:linear-gradient(#ffcf3f,#7cc6fe 60%,#fff)}
 #rail i{position:absolute;left:0;right:0;text-align:center;font:400 1.35cqw/1 "Archivo Black",sans-serif;color:var(--gold)}#rail i:first-child{top:1.2cqw}#rail i:last-child{bottom:1.2cqw;color:#fff}
@@ -188,7 +192,7 @@ body:has(#card.zij:not([hidden])) :is(#hud,#rail,#turn){display:none}#card.zij .
 </style>
 </head>
 <body>
-<div id="tv"><canvas id="cv" aria-label="Spelbord: een besneeuwde berg met een route van de start naar de top"></canvas><div id="zw"></div><div id="rail"></div><div id="turn"></div><div id="say" hidden></div><div id="waar" hidden></div><div id="card" hidden></div><div id="hud"></div><div id="uitl" hidden></div><div id="stnd"></div><div id="roep"></div><div id="wis"></div></div>
+<div id="tv"><canvas id="cv" aria-label="Spelbord: een besneeuwde berg met een route van de start naar de top"></canvas><div id="vak"></div><div id="zw"></div><div id="rail"></div><div id="turn"></div><div id="say" hidden></div><div id="waar" hidden></div><div id="card" hidden></div><div id="hud"></div><div id="uitl" hidden></div><div id="stnd"></div><div id="roep"></div><div id="wis"></div></div>
 <div id="laad" hidden><h2>De Oudejaarsberg</h2><p>Het spelbord wordt geladen</p></div>
 <div id="tel"></div>
 <div id="regie"></div>
@@ -198,7 +202,7 @@ body:has(#card.zij:not([hidden])) :is(#hud,#rail,#turn){display:none}#card.zij .
 <script>
 // laadt de onderdelen na elkaar; op de tv ook de 3D. Lukt iets niet, dan staat er op de tv wat er mis is.
 {
-const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=8","kunst.js?v=2","berg.js?v=11"]:[]),"geluid.js?v=1","spelen.js?v=11",...(tv?["samen.js?v=5"]:[]),"extra.js?v=2","bord.js?v=32"];
+const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=10","kunst.js?v=2","berg.js?v=13"]:[]),"geluid.js?v=1","spelen.js?v=11",...(tv?["samen.js?v=5"]:[]),"extra.js?v=2","bord.js?v=33"];
 el.hidden=!tv;let mis=false;
 const meld=(kop,uitleg,klein="")=>{if(!tv)return;mis=true;el.hidden=false;el.className="mis";el.replaceChildren(...[["h2",kop],["p",uitleg],["small",klein]].map(([t,x])=>Object.assign(document.createElement(t),{textContent:x})))};
 window.LAAD={meld,stap(t){if(!mis)el.querySelector("p").textContent=t},klaar(){if(!mis)el.hidden=true}};

@@ -42,7 +42,7 @@ const vrij=t=>!t.doe&&!t.om&&!t.f.kunst&&tijd-begin>t.klaar+1;
 function roep(t,x){t.bel?.e.remove();const e=document.createElement("b");e.className="bel";e.innerHTML=`<i>${esc(x)}</i>`;$("zw").append(e);t.bel={e,over:1.9}}
 function kunstje(t,wat,mee,d){const s=KUNST.begin(t.f,wat,env,{d});if(!s)return;t.mee=!!mee;t.ry=0;if(!mee)roep(t,s.roep);
   // de buren dansen mee tot dezelfde tel
-  if(wat==="dans"&&!mee){const i=A.indexOf(t);[A[i-1],A[i+1]].forEach((o,j)=>o&&setTimeout(()=>{const k=t.f.kunst;if(k?.wat==="dans"&&vrij(o)&&k.d-k.a>1.5)kunstje(o,"dans",1,k.d-k.a)},350+j*220))}}
+  if(wat==="dans"&&!mee){const i=A.indexOf(t);[A[i-1],A[i+1]].forEach((o,j)=>o&&setTimeout(()=>{const k=t.f.kunst;if(k?.wat==="dans"&&vrij(o)&&!o.straks&&k.d-k.a>1.5)kunstje(o,"dans",1,k.d-k.a)},350+j*220))}}
 let lucht=0;const ballen=[];
 function worp(t){const l=A.filter(o=>o!==t);if(!l.length||lucht>11)return;const o=pick(l),k=Math.sign(o.x-t.x);lucht++;t.ry=k*1.25;t.f.gooi=1;setTimeout(()=>{geluid.gooi();const b=new Bouw();b.add(W3.bol(.36,12,9),"#ffffff");const m=b.mesh(MAT.stof);m.castShadow=true;w.scene.add(m);ballen.push({m,o,k,p:0,van:vec(t.x+k*.6,t.top+2.1,.7),d:clamp(.35+Math.abs(o.x-t.x)*.05,.4,1.1)})},250);setTimeout(()=>{t.ry=0},1200)}
 function kreet(id,wat){const t=A.find(t=>t.lid?.includes(id));if(!t)return;

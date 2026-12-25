@@ -115,7 +115,7 @@ function maak({len=36,icoon,kort=true}){
   const gerritPlek=[];for(let i=4;i<len-1;i++)if(!N[i].vast&&goed(i,"meeuw")&&!(i-gerritPlek.at(-1)<3))gerritPlek.push(i);
   // nu alles een plek heeft: de sneeuw daar vlak maken en het landschap bouwen
   const DING=dingen();PLAT=[...DING,...gerritPlek.map(i=>({p:naast(i,DIEP.meeuw),r:.5})),...(grot.i<0?[]:[grot.in,grot.uit]).flatMap(q=>[-5,-3,-1.2,1.2,3,4.6].map(x=>({p:V(q.x+x,q.y+.1,q.z+.7),r:2.2})))].map(({p,r})=>({x:p.x,z:p.z,y:p.y-.16,r:r+.25,boven:S.filter(q=>q.y>p.y-1.5&&Math.hypot(q.x-p.x,q.z-p.z)<9)}));
-  const land=terrein();sc.add(land);
+  const land=terrein();
   // ijstrap met sneeuwranden, en de ladderbrug met een bordesje bij elk veld
   if(trap[0]){const p=trap[0].p;sc.add(lint(p,1.35,0,new T.MeshStandardMaterial({color:"#4fbdf0",roughness:.12,metalness:.1,envMapIntensity:.7,side:T.DoubleSide})));for(const k of [-1,1])b.add(new T.TubeGeometry(new T.CatmullRomCurve3(p.filter((_,i)=>i%4===0).map((q,j)=>{const n=j*4,m=p[Math.min(60,n+2)],o=p[Math.max(0,n-2)],x=m.x-o.x,z=m.z-o.z,l=Math.hypot(x,z)||1;return V(q.x-z/l*k*1.6,q.y-.06,q.z+x/l*k*1.6)})),50,.4,10),"#ffffff");for(const n of [0,60])for(const k of [-1,1])b.add(bol(.42,12,8),"#ffffff",p[n].x+k*1.6,p[n].y-.06,p[n].z)}
   if(trap[1]){const p=trap[1].p,L=[[],[]];for(let i=0;i<=60;i+=2){const m=p[Math.min(60,i+9)],o=p[Math.max(0,i-9)],r=Math.atan2(m.x-o.x,m.z-o.z);b.add(blok(2.9,.14,.32,.05),i%4?"#a9713f":"#c08850",p[i].x,p[i].y-.08,p[i].z,{ry:r});if(i%10===0)[-1,1].forEach((k,n)=>{const x=p[i].x+Math.cos(r)*k*1.45,z=p[i].z-Math.sin(r)*k*1.45;b.add(cil(.08,.08,1.5,8),"#7a4a26",x,p[i].y+.5,z);b.add(bol(.12,8,6),"#ffffff",x,p[i].y+1.27,z);L[n].push(V(x,p[i].y+1.12,z))})}
@@ -220,11 +220,11 @@ function maak({len=36,icoon,kort=true}){
   const raden=[];N.forEach((n,i)=>{if(n.t!=="rad")return;const p=plaats(i);b.add(cil(.16,.22,2,8),"#5b2433",p.x,p.y+1,p.z-.15);const m=new T.Mesh(cil(1.25,1.25,.18,32),[MAT.stof,0,0].map((_,k)=>new T.MeshStandardMaterial(k?{map:doek(128,128,c=>{for(let j=0;j<8;j++){c.fillStyle=["#e5344a","#ffcf3f","#2f8cff","#1fa866"][j%4];c.beginPath();c.moveTo(64,64);c.arc(64,64,64,j*TAU/8,(j+1)*TAU/8);c.fill()}c.fillStyle="#fff";c.beginPath();c.arc(64,64,14,0,TAU);c.fill()}),roughness:.4}:{color:"#ffffff"})));m.rotation.x=Math.PI/2;const g=new T.Group();g.add(m);g.position.set(p.x,p.y+2.3,p.z+.05);sc.add(g);raden.push(g)});
   const glow=new T.InstancedMesh(bol(.3,8,6),new T.MeshBasicMaterial({color:"#ffe49a"}),lamp.length);lamp.forEach((p,i)=>glow.setMatrixAt(i,new T.Matrix4().makeTranslation(...p)));sc.add(glow);
   const halo=new T.BufferGeometry();halo.setAttribute("position",new T.Float32BufferAttribute([...lamp,...vl.map(v=>v.slice(0,3))].flat(),3));const hm=new T.PointsMaterial({size:5.5,map:W3.gloed,color:"#ffb84d",transparent:true,opacity:.2,depthWrite:false,blending:T.AdditiveBlending});sc.add(new T.Points(halo,hm));
-  // lichtsnoeren langs het pad
-  const ls=[];ST.forEach(([z,y,x0,x1],k)=>{if(k===5)return;let vorig=null;for(let i=0;i<=10;i++){const f=opStuk(k,mix(x0,x1,.06+i*.088)),p=op(f),q=V(p.x,p.y+1.15,p.z+2.62),weg=[...kortP.filter((_,j)=>KORT[j].s!=="grot"),...Object.values(gbaan)];
+  // lichtsnoeren langs het pad, met palen die in de vakken na de minigame even weg zijn omdat ze daar voor de poppetjes staan
+  const paalB=new Bouw(),ls=[];ST.forEach(([z,y,x0,x1],k)=>{if(k===5)return;let vorig=null;for(let i=0;i<=10;i++){const f=opStuk(k,mix(x0,x1,.06+i*.088)),p=op(f),q=V(p.x,p.y+1.15,p.z+2.62),weg=[...kortP.filter((_,j)=>KORT[j].s!=="grot"),...Object.values(gbaan)];
     // geen paal of snoer waar een zijpad of glijbaan over de rand komt, of waar de grond wegloopt
-    const over=r=>weg.some(l=>l.some(s=>Math.abs(s.y-p.y)<2.6&&Math.hypot(s.x-r.x,s.z-r.z)<2.3));if(over(q)||p.y-grond(q.x,q.z)>.5){vorig=null;continue}if(vorig&&over(vorig.clone().lerp(q,.5)))vorig=null;b.add(cil(.13,.15,1.5,8),"#e5344a",q.x,q.y-.6,q.z);b.add(bol(.2),"#ffffff",q.x,q.y+.2,q.z);if(vorig)ls.push(...boog(vorig.toArray(),q.toArray(),8,.28).slice(0,-1));vorig=q}});const snoer=lampjes(ls,.1);sc.add(snoer);
-  sc.add(b.mesh(),ramen(vl));
+    const over=r=>weg.some(l=>l.some(s=>Math.abs(s.y-p.y)<2.6&&Math.hypot(s.x-r.x,s.z-r.z)<2.3));if(over(q)||p.y-grond(q.x,q.z)>.5){vorig=null;continue}if(vorig&&over(vorig.clone().lerp(q,.5)))vorig=null;paalB.add(cil(.13,.15,1.5,8),"#e5344a",q.x,q.y-.6,q.z);paalB.add(bol(.2),"#ffffff",q.x,q.y+.2,q.z);if(vorig)ls.push(...boog(vorig.toArray(),q.toArray(),8,.28).slice(0,-1));vorig=q}});const snoer=lampjes(ls,.1),palen=paalB.mesh();sc.add(snoer,palen);
+  sc.add(W3.knip(b.mesh()),W3.knip(land),ramen(vl)); // in stukken, zodat alleen getekend wordt wat in beeld is
 
   // ---------- beweging ----------
   const los=new Map(),val=new Map(),cam={p:V(0,46,84),k:V(0,14,0)},o={w,N,len,top:len,naast,lift,kabel,gbaan,vonk,pluis,sn,poti,grond,op,meeuwG,gerrit,pijl,doel:null,ver:0,nacht:0,schok:0,kerst:null,vast:null,kr,grot,beer,deuren,dingen:DING,krap,hoger,trap};
@@ -279,8 +279,10 @@ function maak({len=36,icoon,kort=true}){
     // camera: overzicht, of achter wie loopt
     const a=o.doel,wijd=clamp(1.9/w.cam.aspect,1,1.7);let cp,ck;if(o.vast)[cp,ck]=o.vast;else if(a){const z=1+o.ver;cp=V(a.x*.93,a.y+7.4*z,a.z+14.5*z);ck=V(a.x,a.y+2.5,a.z-1)}else{const zj=o.zij?-19*wijd:0;cp=V(Math.sin(t*.09)*5+zj,34,91*wijd);ck=V(zj,11.6,2)}
     const e=zacht(o.vast?2:a?3.4:1.9,dt);cam.p.lerp(cp,e);cam.k.lerp(ck,e);o.schok=Math.max(0,o.schok-dt*1.5);w.cam.position.copy(cam.p);if(o.schok)w.cam.position.add(V((R()-.5)*o.schok,(R()-.5)*o.schok,0));w.cam.lookAt(cam.k);
+    // elk team een eigen vak: de camera staat recht voor het poppetje, met de voeten net boven de stand onder in beeld
+    snoer.visible=palen.visible=!w.vakken;if(w.vakken)w.vakken.forEach((k,i)=>{const f=k.volg(),tg=Math.tan(k.cam.fov*Math.PI/360),d=Math.max(7.4,3.5/k.cam.aspect)/2/tg,h=d*2*tg,q=V(f.x+Math.sin(t*.22+i*1.7)*.35,f.y+2.3,f.z+d),l=V(f.x,f.y+h*.2,f.z);k.cam.position.copy(q);k.cam.lookAt(l)});
     // schaduw scherp houden rond wat je ziet
-    const f=a||V(0,12,4);li.d.target.position.copy(f);li.d.position.copy(f).add(li.van);const c=li.d.shadow.camera,br=a?22:46;if(c.right!==br){c.left=c.bottom=-br;c.right=c.top=br;c.updateProjectionMatrix()}
+    const f=!w.vakken&&a||V(0,12,4);li.d.target.position.copy(f);li.d.position.copy(f).add(li.van);const c=li.d.shadow.camera,br=a&&!w.vakken?22:46;if(c.right!==br){c.left=c.bottom=-br;c.right=c.top=br;c.updateProjectionMatrix()}
     o.stap?.(dt,t)};
   o.spring=(p,k)=>{cam.p.copy(p);cam.k.copy(k)};return o}
 return {maak,sleeBouw,kerstslee,mensje};
