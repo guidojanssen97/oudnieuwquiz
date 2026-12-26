@@ -312,7 +312,7 @@ kurk(A){
 // ---------- 9. schaatsen op de vaart ----------
 // Een ovale baan. Te hard de bocht in: je glijdt steeds verder weg en vliegt er dan uit. De verkeerde schaats remt.
 schaats(A){
-  const RONDES=3,BA=Math.min(A.n,6),BR=1.32,W=BA*BR+1,S=A.n>6?20:18,RB=5+W/2,LAP=2*S+TAU*RB,D0=S*.5,GRENS=11,H=S/2,b=new Bouw();
+  const RONDES=3,BA=Math.min(A.n,6),BR=1.32,W=BA*BR+1,S=A.n>6?26:24,RB=5+W/2,LAP=2*S+TAU*RB,D0=S*.5,GRENS=11,H=S/2,b=new Bouw();
   buiten(A,{ver:1.6,licht:34/A.s**.5});grondvlak(A,"#e6eeff",-.05,260);
   // de plek op de baan: d meter vanaf de streep, o meter naast het midden (plus is de buitenkant)
   const plek=(d,o)=>{let s=((d+D0)%LAP+LAP)%LAP,r=RB+o;if(s<S)return [-H+s,r,1,0,0];s-=S;if(s<Math.PI*RB){const a=s/RB;return [H+r*Math.sin(a),r*Math.cos(a),Math.cos(a),-Math.sin(a),1]}s-=Math.PI*RB;if(s<S)return [H-s,-r,-1,0,0];const a=(s-S)/RB;return [-H-r*Math.sin(a),-r*Math.cos(a),-Math.cos(a),Math.sin(a),1]};
@@ -328,7 +328,7 @@ schaats(A){
   const ZA=-RB-W/2,wk=[];for(const s of [-1,1]){const x=s*(H+RB+2),z=ZA-10;b.add(cil(1.7,2.8,7.5,12),s>0?"#e9d9bd":"#b8604a",x,3.6,z);b.add(halve(1.95),"#6d4527",x,7.3,z);const g=new T.Group(),q=new Bouw();for(let k=0;k<4;k++){const a=k*TAU/4;q.add(blok(.22,5.8,.16,.05),"#5b3a22",Math.sin(a)*2.9,Math.cos(a)*2.9,0,{rz:-a});q.add(blok(1.05,4.2,.08,.03),"#fffaf0",Math.sin(a)*3.5+Math.cos(a)*.6,Math.cos(a)*3.5-Math.sin(a)*.6,0,{rz:-a})}g.add(q.mesh());g.position.set(x,7.3,z+2.3);A.sc.add(g);wk.push(g)}
   dorp(A,b,ZA-9,-H-RB+3,H+RB-3);bos(b,50,-60,60,ZA-34,ZA-14,()=>true,1.2);bos(b,16,-60,60,ZA,14,(x,z)=>Math.abs(x)>H+RB+W/2+4);A.sc.add(b.mesh());publiek(A,rij(-H-2,H+2,0,ZA-2.9,Math.round(S*1.3),.8));slingers(A,[[[-H-4,5,ZA-4],[0,5.3,ZA-4],30,1.1],[[0,5.3,ZA-4],[H+4,5,ZA-4],30,1.1]]);A.langs(3,0,ZA-1.9);
   // startplek door loting; de achterste rij rijdt naar verhouding een fractie sneller
-  const vlgr=A.sp.map((_,i)=>i).sort(()=>R()-.5),EIND=RONDES*LAP,FG=A.n>8?1.12:1.08;
+  const vlgr=A.sp.map((_,i)=>i).sort(()=>R()-.5),EIND=RONDES*LAP,FG=A.n>8?1.24:1.2;
   A.sp.forEach((p,i)=>{const q=vlgr[i],r=q/BA|0,k=q%BA;p.d0=p.d=-.9-r*1.9;p.o0=p.o=-W/2+.5+(k+.5)*BR;p.tempo=(EIND-p.d)/(EIND+.9);p.s=p.slip=p.ronde=0;p.vast=p.eigen=1;p.mis=p.vlieg=0;p.g.scale.multiplyScalar(FG)});
   const zet=(p,dt=0)=>{const [x,z,dx,dz]=plek(p.d,p.o);p.x=x;p.z=z;p.ry=Math.atan2(dx,dz)};A.sp.forEach(p=>zet(p));
   let af=0,laatste=0;const br=H+RB+W/2+1.6;A.cam={p:V(0,br*1.1+4,br*1.16+6),k:V(0,.2,-.4)};A.stand([[`Ronde 1 van ${RONDES}`,"#ffcf3f"]]);
