@@ -5,11 +5,11 @@ const {META,PAD}=SPELEN;
 // nieuwe spellen staan eerst alleen op de testpagina; haal een spel uit deze lijst om het ook in de echte quiz te zetten
 const PROEF=[],TEST=/\/test\//.test(location.pathname);
 const NIEUW={
- bakken:{n:"Oliebollen bakken",tel:"punten",duel:1,eigen:1,u:"Jouw oliebollen liggen recht voor je poppetje. Tik een bol op je telefoon aan om hem eruit te scheppen. Goudbruin levert 2 punten op, bijna goed 1. Rauw of zwart is niets waard.",s:"Schep ze er goudbruin uit"},
- orkest:{n:"Vuurwerkorkest",maat:"pijlen onthouden",heel:1,duel:1,eigen:1,u:"Onthoud de volgorde van de vuurpijlen en speel hem samen na. Ieder heeft zijn eigen kleuren op de telefoon. Na elke ronde wordt de reeks langer. Bij de tweede fout ligt je team eruit.",s:"Kijk, onthoud en speel na"},
- toren:{n:"Champagnetoren",maat:"glazen",heel:1,duel:1,eigen:1,u:"Zet om de beurt een glas op de toren van je team. Wie niet aan de beurt is, houdt de toren recht door hem naar links of rechts te duwen. Valt hij om, dan is het klaar. Bij 12 glazen is de toren af.",s:"Stapelen en recht houden"},
- kleed:{n:"Kleed de Kerstman aan",maat:"dingen goed",heel:1,duel:1,eigen:1,u:"Kijk goed hoe de Kerstman eruitziet. Daarna gaat het gordijn dicht en kleden jullie hem uit het hoofd aan. Ieder doet zijn eigen deel. Overleggen mag!",s:"Kijk goed en kleed hem na"},
- boom:{n:"Kerstboom optuigen",soort:"ploeg",gem:1,heel:1,duel:1,eigen:1,u:"De helft van je ploeg ziet het voorbeeld, de andere helft hangt de versiering op. Roep dus wat waar moet hangen! Na de eerste boom wisselen jullie. Wie als eerste twee bomen af heeft, wint.",s:"Roepen en ophangen"}};
+ bakken:{n:"Oliebollen bakken",tel:"punten",duel:1,eigen:1,u:"Tik je oliebollen op je telefoon aan om ze eruit te scheppen. Goudbruin is 2 punten, bijna goed 1, rauw of zwart niets.",s:"Schep ze er goudbruin uit"},
+ orkest:{n:"Vuurwerkorkest",maat:"pijlen onthouden",heel:1,duel:1,eigen:1,u:"Onthoud de volgorde van de vuurpijlen en speel hem samen na. Ieder heeft eigen kleuren. Zijn je hartjes op, dan ligt je team eruit.",s:"Kijk, onthoud en speel na"},
+ toren:{n:"Champagnetoren",maat:"glazen",heel:1,duel:1,eigen:1,u:"Zet om de beurt een glas op de toren. De anderen houden hem recht met links en rechts. Valt hij om, dan is het klaar.",s:"Stapelen en recht houden"},
+ kleed:{n:"Kleed de Kerstman aan",maat:"dingen goed",heel:1,duel:1,eigen:1,u:"Kijk goed naar de Kerstman. Daarna gaat het gordijn dicht en kleden jullie hem uit het hoofd aan. Overleggen mag!",s:"Kijk goed en kleed hem na"},
+ boom:{n:"Kerstboom optuigen",soort:"ploeg",gem:1,heel:1,duel:1,eigen:1,u:"De ene helft ziet het voorbeeld, de andere helft hangt op. Roep wat waar moet! Daarna wisselen. Eerst twee bomen af wint.",s:"Roepen en ophangen"}};
 for(const k in NIEUW)if(TEST||!PROEF.includes(k))META[k]=NIEUW[k];
 
 // ---------- wat telefoon en tv allebei moeten weten ----------
@@ -132,7 +132,7 @@ SPEL.orkest=A=>{
   for(let i=0;i<NC;i++){b.add(cil(.72,.8,1.9,20),KLEUR[i],CX(i),HP+1.1,ZM);b.add(cil(.78,.78,.2,20),"#27304f",CX(i),HP+2.05,ZM);b.add(cil(.76,.76,.16,20),"#ffffff",CX(i),HP+.65,ZM)}
   const borden=Array.from({length:NC},(_,i)=>{const m=bordje(TEKEN[i],KLEUR[i],{h:1.25});m.position.set(CX(i),HP+1.15,ZM+1.1);m.s0=m.scale.clone();A.sc.add(m);return m});
   dorp(A,b,-17,-40,40);bos(b,14,-38,38,-12,6,x=>Math.abs(x)>X+3);
-  S.forEach(q=>{b.add(blok(W-.7,.7,3.4,.16),"#e9eeff",q.x,.3,2.6);b.add(blok(W-.6,.16,3.5,.05),q.t.c,q.x,.68,2.6);const n=q.l.length,k=Math.min(1.7,(W-1.5)/Math.max(1,n-1));q.l.forEach((p,j)=>{vast(p);p.x=q.x+(j-(n-1)/2)*k;p.z=2.4+(n>3&&j%2?1:0);p.y=.76;p.ry=0;p.kleuren=n>=NC?[j%NC]:Array.from({length:NC},(_,c)=>c).filter(c=>c%n===j);p.w=p.v=0});q.hart=2;q.pos=0;q.staat="";q.rond=0;q.tel=tekst(A,q.x,.72,4.7,.62);q.hb=tekst(A,q.x,.1,5,.55)});A.sc.add(b.mesh());publiek(A,rij(-X,X,0,-9.8,Math.round(X*1.6)));
+  S.forEach(q=>{b.add(blok(W-.7,.7,3.4,.16),"#e9eeff",q.x,.3,2.6);b.add(blok(W-.6,.16,3.5,.05),q.t.c,q.x,.68,2.6);const n=q.l.length,k=Math.min(1.7,(W-1.5)/Math.max(1,n-1));q.l.forEach((p,j)=>{vast(p);p.x=q.x+(j-(n-1)/2)*k;p.z=2.4+(n>3&&j%2?1:0);p.y=.76;p.ry=0;p.kleuren=n>=NC?[j%NC]:Array.from({length:NC},(_,c)=>c).filter(c=>c%n===j);p.w=p.v=0});q.hart=n<2&&Math.max(...A.maten)>1?3:2;q.pos=0;q.staat="";q.rond=0;q.tel=tekst(A,q.x,.72,4.7,.62);q.hb=tekst(A,q.x,.1,5,.55)});A.sc.add(b.mesh());publiek(A,rij(-X,X,0,-9.8,Math.round(X*1.6)));
   A.langs(X+1.5,0,1);A.cam={p:V(0,7.4,15.5+X*.84+Math.max(0,X-14)*.7),k:V(0,5.7,-2)};A.camK=2;
   const pijlen=[],schiet=(x,y,z,kl,teken,groot)=>pijlen.push({x,y,z,kl,teken,groot,v:groot?13:10,a:0,top:groot?.62:.45});let reeks=[],fase="wacht",nog=.6,i=0,rond=0;
   for(let k=0;k<3;k++)reeks.push(R()*NC|0);const meer=()=>{let c;do c=R()*NC|0;while(c===reeks[reeks.length-1]&&c===reeks[reeks.length-2]);reeks.push(c)};
