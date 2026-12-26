@@ -7,21 +7,21 @@ const META={
  schots:{n:"Van de schots",maat:"tellen volgehouden",zwaar:1,u:"Duw de rest van de ijsschots en blijf er zelf op. Pas op: de schots brokkelt af.",stick:1,a:"Beuken",duel:1,s:"Loop en beuk"},
  regen:{n:"Oliebollenregen",u:"Vang zo veel mogelijk oliebollen. Een gouden is er 3 waard. Van een ijspegel word je duizelig.",stick:1,duel:1,tel:"oliebollen",s:"Loop eronder"},
  slee:{n:"Sleerace",plek:1,u:"Glij als eerste de berg af. Ontwijk de bomen, pak de gele pijlen en spring over de stenen.",stick:1,a:"Springen",duel:1,s:"Stuur en spring"},
- slinger:{n:"Over de lichtslinger",maat:"sprongen",u:"Spring op tijd over de lichtslinger. Kort tikken is een klein sprongetje, inhouden is een hoge sprong. Hij draait steeds sneller. Bij de tweede keer raken lig je eruit.",a:"Spring!",hou:1,duel:1,s:"Tik: laag. Inhouden: hoog"},
+ slinger:{n:"Over de lichtslinger",maat:"sprongen",u:"Spring op tijd over de lichtslinger. Kort tikken is laag, inhouden is hoog. Bij de tweede keer raken lig je eruit.",a:"Spring!",hou:1,duel:1,s:"Tik: laag. Inhouden: hoog"},
  kleur:{n:"Kleur bekennen",maat:"rondes",u:"Kijk naar het bord en ren naar een tegel met dat teken. De andere tegels vallen weg.",stick:1,duel:1,s:"Ren naar de tegel"},
- sneeuw:{n:"Sneeuwballengevecht",maat:"tellen volgehouden",u:"Raak de andere teams. Zijn je hartjes op, dan lig je eruit. Achter een muurtje ben je veilig voor sneeuwballen.",stick:1,a:"Gooien",duel:1,s:"Loop en gooi"},
- pakjes:{n:"Pakjes naar de slee",u:"De Kerstman strooit pakjes. Draag er hooguit 3 naar je slee, of pik ze van de slee van een ander. Goud telt voor 3. Tikt een pakje? Breng het snel naar de slee van een ander!",stick:1,a:"Beuken",duel:1,tel:"pakjes",s:"Halen, pikken en beuken"},
+ sneeuw:{n:"Sneeuwballengevecht",maat:"tellen volgehouden",u:"Raak de andere teams. Zijn je hartjes op, dan lig je eruit. Achter een muurtje ben je veilig.",stick:1,a:"Gooien",duel:1,s:"Loop en gooi"},
+ pakjes:{n:"Pakjes naar de slee",u:"Breng pakjes naar je slee, hooguit 3 tegelijk, of pik ze van een ander. Goud telt voor 3. Tikt een pakje? Breng het snel naar een ander!",stick:1,a:"Beuken",duel:1,tel:"pakjes",s:"Halen, pikken en beuken"},
  kurk:{n:"Kurkenknaller",plek:1,u:"Tik zo snel als je kunt en laat als eerste de kurk knallen.",a:"Schudden!",duel:1,s:"Tik, tik, tik!"},
- schaats:{n:"Schaatsen op de vaart",plek:1,u:"Tik om en om links en rechts. De verkeerde kant remt je af. Houd in voor de rode bochten, want met te veel vaart vlieg je eruit.",lr:1,duel:1,s:"Om en om tikken"},
+ schaats:{n:"Schaatsen op de vaart",plek:1,u:"Tik om en om links en rechts. De verkeerde kant remt je af. Houd in voor de rode bochten, anders vlieg je eruit.",lr:1,duel:1,s:"Om en om tikken"},
  stil:{n:"Loop maar stil",plek:1,u:"Houd de knop in om te lopen. Laat los zodra de nachtwaker omkijkt, anders moet je een stuk terug.",a:"Lopen",hou:1,duel:1,s:"Inhouden is lopen"},
  hockey:{n:"IJshockey",soort:"ploeg",u:"Twee ploegen, één puck. De ploeg die als eerste drie keer scoort, wint.",stick:1,a:"Schieten",duel:1,s:"Loop en schiet"},
  rotjes:{n:"Rotjesregen",maat:"tellen volgehouden",u:"Blijf uit de rode cirkels, daar valt vuurwerk. Bij de derde knal lig je eruit.",stick:1,duel:1,s:"Blijf uit het rood"},
- touw:{n:"Trek ze in het wak",soort:"ploeg",gem:1,u:"Houd de knop in om te trekken en laat op tijd los om uit te rusten. Alleen trekken helpt weinig. Druk je allemaal op hetzelfde moment, dan geef je samen een harde ruk. Tel dus hardop af!",a:"Trekken",hou:1,duel:1,s:"Samen drukken, samen rusten"},
- bob:{n:"Bobsleerace",soort:"ploeg",gem:1,u:"Je zit met je hele ploeg in één slee. Iedereen stuurt mee. Springen lukt alleen als minstens de helft tegelijk drukt.",stick:1,a:"Springen",duel:1,s:"Samen sturen en springen"},
- pop:{n:"Sneeuwpop bouwen",soort:"ploeg",u:"Rol sneeuwballen tot de ring eronder goud wordt en duw ze naar je eigen cirkel. Beuk tegen een bal van de ander en je pakt hem af. De eerste ploeg met drie ballen op elkaar wint.",stick:1,a:"Beuken",duel:1,s:"Duw en beuk"},
- reus:{n:"De sneeuwreus",soort:"een",u:"De groep steekt alle vuurkorven aan door erbij te blijven staan. De reus wint als iedereen tegelijk bevroren is. Een bevroren vriend ontdooi je door ernaast te gaan staan.",stick:1,a:"Sprinten",s:"Steek de vuren aan",een:{a:"Bevriezen",s:"Vang ze allemaal",u:"Jullie zijn de reus. Loop naar de anderen toe en blaas ze bevroren."}},
- helling:{n:"Oliebollenhelling",soort:"een",u:"De groep klimt naar boven en luidt samen de bel vaak genoeg. Boven rolt één team oliebollen naar beneden. Schuil achter de rotsen of spring eroverheen.",stick:1,a:"Springen",s:"Klim naar de bel",een:{a:"Rollen",s:"Rol ze omver",u:"Jullie staan boven. Loop heen en weer en rol oliebollen naar beneden."}},
- dief:{n:"Oliebollendieven",soort:"een",u:"De groep steelt oliebollen uit de kramen en brengt ze naar de slee. Eén team zoekt met een schijnwerper en pakt alleen wie een oliebol draagt. Komt het licht eraan? Laat hem vallen en raap hem later weer op. Bij de kramen en de dennetjes ben je altijd veilig.",stick:1,a:"Sprinten",b:"Laat vallen",s:"Steel en verstop je",een:{a:"Fel licht",b:"",s:"Zoek de dieven",u:"Jullie sturen de schijnwerper. Houd een dief met een oliebol even in het licht om hem te betrappen. Bij de kramen kan het licht niet komen."}}};
+ touw:{n:"Trek ze in het wak",soort:"ploeg",gem:1,u:"Houd in om te trekken, laat los om uit te rusten. Druk je allemaal tegelijk, dan geef je een harde ruk. Tel dus hardop af!",a:"Trekken",hou:1,duel:1,s:"Samen drukken, samen rusten"},
+ bob:{n:"Bobsleerace",soort:"ploeg",gem:1,u:"Iedereen stuurt samen één slee. Springen lukt alleen als minstens de helft tegelijk drukt.",stick:1,a:"Springen",duel:1,s:"Samen sturen en springen"},
+ pop:{n:"Sneeuwpop bouwen",soort:"ploeg",u:"Rol een sneeuwbal tot de ring goud wordt en duw hem naar je eigen cirkel. Drie ballen op elkaar wint. Beuk om een bal af te pakken.",stick:1,a:"Beuken",duel:1,s:"Duw en beuk"},
+ reus:{n:"De sneeuwreus",soort:"een",u:"De groep steekt alle vuurkorven aan door erbij te staan en ontdooit bevroren vrienden. De reus wint als iedereen tegelijk bevroren is.",stick:1,a:"Sprinten",s:"Steek de vuren aan",een:{a:"Bevriezen",s:"Vang ze allemaal",u:"Jullie zijn de reus. Loop naar de anderen en blaas ze bevroren."}},
+ helling:{n:"Oliebollenhelling",soort:"een",u:"De groep klimt omhoog en luidt de bel. Boven rolt één team oliebollen omlaag. Schuil achter de rotsen of spring eroverheen.",stick:1,a:"Springen",s:"Klim naar de bel",een:{a:"Rollen",s:"Rol ze omver",u:"Jullie staan boven. Loop heen en weer en rol oliebollen omlaag."}},
+ dief:{n:"Oliebollendieven",soort:"een",u:"De groep brengt oliebollen naar de slee. Eén team zoekt met een schijnwerper. Komt het licht? Laat je oliebol vallen, of schuil bij een kraam of dennetje.",stick:1,a:"Sprinten",b:"Laat vallen",s:"Steel en verstop je",een:{a:"Fel licht",b:"",s:"Zoek de dieven",u:"Jullie sturen de schijnwerper. Houd een dief met een oliebol even in het licht."}}};
 // wat een speler op zijn telefoon krijgt: het team dat alleen staat, heeft soms een andere knop
 const rol=(id,alleen)=>alleen&&META[id].een?{...META[id],...META[id].een}:META[id];
 // verdeel de teams over twee kanten: ploegen zo gelijk mogelijk in aantal spelers, of één team (nummer al) alleen. Geeft per team 0 of 1.
@@ -29,18 +29,11 @@ function verdeel(soort,maten,al=0){const k=maten.length;if(!soort)return null;if
   let best=1e9,l=[];for(let m=1;m<2**k-(k>1?1:0);m+=2){let v=0,c=0;for(let i=0;i<k;i++){const q=m>>i&1;v+=q?maten[i]:-maten[i];c+=q?1:-1}const sc=Math.abs(v)*10+Math.abs(c);if(sc<best){best=sc;l=[]}if(sc===best)l.push(m)}
   const m=l[Math.random()*l.length|0];return maten.map((_,i)=>m>>i&1?0:1)}
 
-// even grote teams zonder computerspelers: uit een groter team staat er om de beurt iemand aan de kant, wie dat het minst vaak deed.
-// Zijn daarna twee ploegen nog niet even groot, dan rust er ook iemand uit de grootste ploeg.
-// teams: lijst van lijsten met spelers, zij: per team 0 of 1, keer: hoe vaak iemand al aan de kant stond. Geeft de spelers die toekijken.
-function wisselspelers(id,teams,zij,keer={}){const l=teams.map(t=>[...t]),uit=[],n=l.map(t=>Math.max(1,t.length)),doel=Math.max(Math.min(...n),Math.max(...n)-1);
-  const rust=mag=>{const kan=l.flatMap((t,i)=>mag(t,i)?t.map(m=>[m,i,(keer[m]||0)*100-t.length+Math.random()*.5]):[]).sort((a,b)=>a[2]-b[2])[0];if(!kan)return false;l[kan[1]]=l[kan[1]].filter(m=>m!==kan[0]);uit.push(kan[0]);return true};
-  l.forEach((_,q)=>{while(l[q].length>doel)rust((_,i)=>i===q)});
-  if(META[id].soort==="ploeg"&&!META[id].gem&&zij){const tel=k=>l.reduce((s,t,i)=>s+(zij[i]===k?teams[i].length?t.length:1:0),0);for(let v;v=tel(0)-tel(1);)if(!rust((_,i)=>zij[i]===(v>0?0:1)))break}
-  return uit}
-
-// één zin over hoe het eerlijk blijft als teams uit meer spelers bestaan
-const eerlijk=(id,maten)=>{const mx=Math.max(...maten),on=maten.some(m=>m!==mx);if(mx<2)return "";if(META[id].soort==="een")return "Hoe groter de groep, hoe meer ze samen moeten doen.";if(META[id].heel)return "";if(META[id].gem)return "Het gemiddelde van de ploeg telt. Een grotere ploeg is dus niet sterker.";if(META[id].soort)return "De ploegen zijn even groot.";
-  return "Het gemiddelde van je team telt."+(!on?"":META[id].zwaar?" Kleinere teams zijn sterker bij het beuken.":id==="sneeuw"?" Kleinere teams hebben meer hartjes per speler.":"")};
+// één korte zin over hoe het eerlijk blijft als teams niet even groot zijn. zij: per team aan welke kant het staat.
+const eerlijk=(id,maten,zij)=>{const M=META[id],mx=Math.max(...maten),on=maten.some(m=>m!==mx);if(mx<2)return "";if(M.soort==="een")return "Hoe groter de groep, hoe meer ze samen moeten doen.";
+  if(M.heel)return on&&id==="orkest"&&maten.includes(1)?"Wie alleen speelt, heeft een hartje extra.":"";
+  if(M.soort){const n=k=>maten.reduce((s,m,i)=>s+(zij?.[i]===k?m:0),0);return n(0)===n(1)?"":id==="pop"?"Bij de kleinste ploeg groeien de ballen sneller.":id==="hockey"?"De kleinste ploeg schaatst iets sneller.":M.gem?"Het gemiddelde van de ploeg telt.":""}
+  return "Het gemiddelde van je team telt."+(!on?"":M.zwaar?" Kleinere teams beuken harder.":id==="sneeuw"?" Kleinere teams hebben meer hartjes.":id==="pakjes"?" Grotere teams lopen wat sneller.":"")};
 
 // ---------- controller op de telefoon ----------
 function pad(el,id,stuur,alleen){
@@ -58,7 +51,7 @@ function pad(el,id,stuur,alleen){
   hart=setInterval(()=>{if(Date.now()-laatst>900&&(s.x||s.y||s.h||s.k||s.b))nu()},500);nu();
   return ()=>{clearInterval(hart);clearTimeout(wacht)}}
 const PAD={};
-if(!window.W3)return {META,PAD,pad,eerlijk,rol,verdeel,wisselspelers};
+if(!window.W3)return {META,PAD,pad,eerlijk,rol,verdeel};
 
 const {T,TAU,R,clamp,mix,zacht,sr,herzaad,Bouw,bol,halve,cil,kegel,ring,pil,doos,blok,ster,MAT,P,figuur,beweeg,ramen,lampjes,boog,doek,bordje}=W3;
 const V=(x,y,z)=>new T.Vector3(x,y,z),tussen=(a,b)=>a+R()*(b-a),af2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),pak=a=>a[R()*a.length|0],ST=(k,o={})=>new T.MeshStandardMaterial({color:k,roughness:.8,envMapIntensity:.4,...o});
@@ -71,7 +64,7 @@ function speel({id,teams,zij,rust=[],oefen=false,geluid={},roep=()=>{},stand=()=
   const maten=teams.map(t=>Math.max(1,t.leden.filter(l=>!rust.includes(l.id)).length)),mx=Math.max(...maten),mn=Math.min(...maten);A.maten=maten;A.soort=META[id].soort;A.zij=A.soort?zij||verdeel(A.soort,maten):null;
   A.speler=(l,t,ti)=>{const f=figuur(t.fig),n=new T.Group(),r=new T.Mesh(new T.RingGeometry(.72,.95,30),new T.MeshBasicMaterial({color:t.c}));r.rotation.x=-Math.PI/2;r.position.y=.07;n.add(f,r);sc.add(n);
     const p={id:l.id,naam:l.name,t,ti,kl:t.c,g:n,f,ring:r,x:0,y:0,z:0,vx:0,vy:0,vz:0,ry:0,zij:A.zij&&ti>=0?A.zij[ti]:0,in:{x:0,y:0,k:0,h:0,b:0},k0:0,b0:0,bot:!!l.bot,uit:false,v:0,hart:0,duizel:0,koel:0,schrik:0,laatst:0,th:0};
-    p.macht=META[id].zwaar&&maten[ti]?(mx/maten[ti])**.2:1;
+    p.macht=META[id].zwaar&&maten[ti]?(mx/maten[ti])**.13:1;
     p.bord=(extra=p.ex??"")=>{p.ex=extra;const s=[A.t>4&&(A.tagWeg||t.leden.length<2)?"":p.naam,extra].filter(x=>x!=="").join("  ");if(s===p.bs)return;p.bs=s;if(p.tag){p.tag.material.map.dispose();p.tag.material.dispose();n.remove(p.tag)}p.tag=null;if(!s)return;p.tag=bordje(s,t.c,{h:(A.tagH||(A.t>4?t.leden.length<2?.62:.5:.6))/n.scale.x*Math.min(1.25,A.s**.5)});p.tag.position.y=A.tagY||3.1;n.add(p.tag)};
     A.sp.push(p);return p};
   teams.forEach((t,ti)=>(t.leden.length?t.leden:[{id:"bot-"+t.id,name:t.name,bot:1}]).forEach(l=>rust.includes(l.id)||A.speler(l,t,ti)));
@@ -86,8 +79,10 @@ function speel({id,teams,zij,rust=[],oefen=false,geluid={},roep=()=>{},stand=()=
   // spellen met een eigen telefoonscherm: zie() stuurt een speler wat er op zijn scherm hoort. z hoort bij dit ene potje.
   A.z=R().toString(36).slice(2,8);A.zie=(p,d)=>{if(p.bot||!window.QDB?.stuur)return;const j=JSON.stringify(d),n=performance.now();if(j===p.zj&&n-p.zt<2500)return;p.zj=j;p.zt=n;try{QDB.stuur("zie-"+p.id+"/x",{...d,z:A.z,n:p.en||0})}catch{}};
   A.stand=stand; // tellers bovenin beeld: lijst van [tekst, kleur]
-  // elk team evenveel hartjes samen, zodat een groot team niet meer kan hebben
-  A.hartjes=h=>teams.forEach((t,ti)=>{const l=A.sp.filter(p=>p.ti===ti),H=Math.max(l.length,h*mn);l.forEach((p,j)=>p.hart=Math.floor(H/l.length)+(j<H%l.length?1:0))});
+  // ieder heeft h hartjes; wie in een kleiner team zit, krijgt er wat bij
+  A.hartjes=h=>teams.forEach((t,ti)=>{const l=A.sp.filter(p=>p.ti===ti),H=Math.round(h*l.length*(mx/l.length)**.35);l.forEach((p,j)=>p.hart=Math.floor(H/l.length)+(j<H%l.length?1:0))});
+  // twee ongelijke ploegen: hoeveel groter is de andere ploeg dan die van kant z?
+  A.scheef=z=>A.kant(1-z).length/Math.max(1,A.kant(z).length);
   A.maat=()=>Math.round(A.t*10)/10; // hoe ver kwam je: tellen, sprongen of rondes
   A.over=()=>A.sp.filter(p=>!p.uit);
   A.eruit=p=>{if(p.uit)return;p.uit=true;p.v=p.w=A.maat();g.kwijt()};
@@ -285,7 +280,7 @@ pakjes(A){
     if(vlucht){const f=vlucht;f.x+=f.s*13*A.s*dt;kerst.position.set(f.x,6.4+Math.sin(t*3)*.4,f.z);while(f.i<f.l.length&&(f.x*f.s)>mix(-X*.8,X*.8,(f.i+.5)/f.l.length)){nieuw(clamp(f.x,-X,X),clamp(f.z+Math.sin(f.i*2.4+f.sch)*Z*.5,-Z,Z),f.l[f.i]);f.i++;A.g.tik()}if(R()<.8)A.vonk.een(f.x-f.s*2,6.6,f.z,-f.s*3,tussen(-1,1),tussen(-1,1),"#ffe9a0",.7,1);if(f.x*f.s>X+12){vlucht=null;kerst.visible=false;nog=5.5;slot=12}}
     else if(golf<GOLF){nog-=dt;if(nog<0||(golf&&nog<3.5&&!pk.some(o=>!o.b&&!o.p)))stijg()}
     else{slot-=dt;if(slot<0){A.sp.forEach(p=>p.v=bases[p.ti].pt/A.maten[p.ti]);A.stop();return}}stand();
-    for(const p of A.sp){p.stoot=Math.max(0,(p.stoot||0)-dt);if(A.tik(p)&&p.koel<=0&&!p.st.length){p.vx+=Math.sin(p.ry)*11;p.vz+=Math.cos(p.ry)*11;p.stoot=.35;p.koel=.9;A.g.hop();wolk(A,p.x,.3,p.z,6)}A.loop(p,dt,(8.2-p.st.length*.75)*(A.maten[p.ti]/mnd)**.08,p.stoot>0?2:8);A.binnen(p,X,Z);
+    for(const p of A.sp){p.stoot=Math.max(0,(p.stoot||0)-dt);if(A.tik(p)&&p.koel<=0&&!p.st.length){p.vx+=Math.sin(p.ry)*11;p.vz+=Math.cos(p.ry)*11;p.stoot=.35;p.koel=.9;A.g.hop();wolk(A,p.x,.3,p.z,6)}A.loop(p,dt,(8.2-p.st.length*.75)*(A.maten[p.ti]/mnd)**.2,p.stoot>0?2:8);A.binnen(p,X,Z);
       const q=bases.find(q=>Math.hypot(p.x-q.x,p.z-q.z)<2.5);
       if(q?.t===p.t){const af=p.st.filter(o=>!o.tik);if(af.length){for(const o of af){o.p=null;o.b=q;q.l.push(o)}p.st=p.st.filter(o=>o.tik);A.g.munt();tel(q);A.vonk.knal(q.x,2,q.z,q.t.c,24,5,.7)}p.pik=0}
       else if(q&&p.duizel<=0){const tk=p.st.filter(o=>o.tik);if(tk.length){for(const o of tk){o.p=null;o.b=q;q.l.push(o);o.tik=Math.max(o.tik,2)}p.st=p.st.filter(o=>!o.tik);A.g.fuut();p.pik=-.6}
@@ -317,7 +312,7 @@ kurk(A){
 // ---------- 9. schaatsen op de vaart ----------
 // Een ovale baan. Te hard de bocht in: je glijdt steeds verder weg en vliegt er dan uit. De verkeerde schaats remt.
 schaats(A){
-  const RONDES=3,BA=Math.min(A.n,6),BR=1.32,W=BA*BR+1,S=A.n>6?20:18,RB=5+W/2,LAP=2*S+TAU*RB,D0=S*.5,GRENS=11,H=S/2,b=new Bouw();
+  const RONDES=3,BA=Math.min(A.n,6),BR=1.32,W=BA*BR+1,S=A.n>6?26:24,RB=5+W/2,LAP=2*S+TAU*RB,D0=S*.5,GRENS=11,H=S/2,b=new Bouw();
   buiten(A,{ver:1.6,licht:34/A.s**.5});grondvlak(A,"#e6eeff",-.05,260);
   // de plek op de baan: d meter vanaf de streep, o meter naast het midden (plus is de buitenkant)
   const plek=(d,o)=>{let s=((d+D0)%LAP+LAP)%LAP,r=RB+o;if(s<S)return [-H+s,r,1,0,0];s-=S;if(s<Math.PI*RB){const a=s/RB;return [H+r*Math.sin(a),r*Math.cos(a),Math.cos(a),-Math.sin(a),1]}s-=Math.PI*RB;if(s<S)return [H-s,-r,-1,0,0];const a=(s-S)/RB;return [-H-r*Math.sin(a),-r*Math.cos(a),-Math.cos(a),Math.sin(a),1]};
@@ -333,7 +328,7 @@ schaats(A){
   const ZA=-RB-W/2,wk=[];for(const s of [-1,1]){const x=s*(H+RB+2),z=ZA-10;b.add(cil(1.7,2.8,7.5,12),s>0?"#e9d9bd":"#b8604a",x,3.6,z);b.add(halve(1.95),"#6d4527",x,7.3,z);const g=new T.Group(),q=new Bouw();for(let k=0;k<4;k++){const a=k*TAU/4;q.add(blok(.22,5.8,.16,.05),"#5b3a22",Math.sin(a)*2.9,Math.cos(a)*2.9,0,{rz:-a});q.add(blok(1.05,4.2,.08,.03),"#fffaf0",Math.sin(a)*3.5+Math.cos(a)*.6,Math.cos(a)*3.5-Math.sin(a)*.6,0,{rz:-a})}g.add(q.mesh());g.position.set(x,7.3,z+2.3);A.sc.add(g);wk.push(g)}
   dorp(A,b,ZA-9,-H-RB+3,H+RB-3);bos(b,50,-60,60,ZA-34,ZA-14,()=>true,1.2);bos(b,16,-60,60,ZA,14,(x,z)=>Math.abs(x)>H+RB+W/2+4);A.sc.add(b.mesh());publiek(A,rij(-H-2,H+2,0,ZA-2.9,Math.round(S*1.3),.8));slingers(A,[[[-H-4,5,ZA-4],[0,5.3,ZA-4],30,1.1],[[0,5.3,ZA-4],[H+4,5,ZA-4],30,1.1]]);A.langs(3,0,ZA-1.9);
   // startplek door loting; de achterste rij rijdt naar verhouding een fractie sneller
-  const vlgr=A.sp.map((_,i)=>i).sort(()=>R()-.5),EIND=RONDES*LAP,FG=A.n>8?1.12:1.08;
+  const vlgr=A.sp.map((_,i)=>i).sort(()=>R()-.5),EIND=RONDES*LAP,FG=A.n>8?1.24:1.2;
   A.sp.forEach((p,i)=>{const q=vlgr[i],r=q/BA|0,k=q%BA;p.d0=p.d=-.9-r*1.9;p.o0=p.o=-W/2+.5+(k+.5)*BR;p.tempo=(EIND-p.d)/(EIND+.9);p.s=p.slip=p.ronde=0;p.vast=p.eigen=1;p.mis=p.vlieg=0;p.g.scale.multiplyScalar(FG)});
   const zet=(p,dt=0)=>{const [x,z,dx,dz]=plek(p.d,p.o);p.x=x;p.z=z;p.ry=Math.atan2(dx,dz)};A.sp.forEach(p=>zet(p));
   let af=0,laatste=0;const br=H+RB+W/2+1.6;A.cam={p:V(0,br*1.1+4,br*1.16+6),k:V(0,.2,-.4)};A.stand([[`Ronde 1 van ${RONDES}`,"#ffcf3f"]]);
@@ -379,7 +374,7 @@ hockey(A){
   A.sp.forEach(p=>{const l=A.sp.filter(q=>q.zij===p.zij),i=l.indexOf(p),rj=Math.ceil(l.length/3);p.x=(p.zij?1:-1)*(3.6+(i%rj)*2.6)*A.s;const inr=l.filter((_,j)=>j%rj===i%rj).length;p.z=((i/rj|0)-(inr-1)/2)*Math.min(3.4*A.s,Z*1.6/inr);p.x0=p.x;p.z0=p.z;p.ry=p.zij?-Math.PI/2:Math.PI/2;p.ring.material.color.set(KL[p.zij]);stok(p,KL[p.zij])});
   const bord=bordje("0 - 0","#ffffff",{h:1.5});bord.position.set(0,6.6,-Z-3);A.sc.add(bord);let sb=bord;const tel=()=>{A.sc.remove(sb);sb=bordje(`${st[0]} - ${st[1]}`,"#ffffff",{h:1.5});sb.position.set(0,6.6,-Z-3);A.sc.add(sb)};A.cam={p:V(0,17*A.s,19*A.s),k:V(0,.6,-1.2)};let pauze=0;
   return {altijd:altijd(A,()=>pm.position.set(puck.x,.2,puck.z)),stap(dt){if(pauze>0){pauze-=dt;if(pauze<=0){puck.x=puck.z=puck.vx=puck.vz=0;A.sp.forEach(p=>{p.x=p.x0;p.z=p.z0;p.vx=p.vz=0});if(Math.max(...st)>=3||goud){A.sp.forEach(p=>p.v=goud?+(p.zij===goud-1):st[p.zij]>st[1-p.zij]?1:0);A.stop()}}return}
-    for(const p of A.sp){A.loop(p,dt,8.2,3.2);A.binnen(p,X-.6,Z-.6);const s=A.tik(p),d=Math.hypot(puck.x-p.x,puck.z-p.z);if(d<1.5&&!(droog>36&&schop<.9)){const nx=(puck.x-p.x)/(d||1),nz=(puck.z-p.z)/(d||1);if(d<1.3){puck.x=p.x+nx*1.3;puck.z=p.z+nz*1.3;const r=(puck.vx-p.vx)*nx+(puck.vz-p.vz)*nz;if(r<0){puck.vx-=nx*r*1.35;puck.vz-=nz*r*1.35}puck.vx+=Math.sin(p.ry)*14*dt;puck.vz+=Math.cos(p.ry)*14*dt}puck.stil=0}
+    for(const p of A.sp){A.loop(p,dt,8.2*Math.max(1,A.scheef(p.zij))**.12,3.2);A.binnen(p,X-.6,Z-.6);const s=A.tik(p),d=Math.hypot(puck.x-p.x,puck.z-p.z);if(d<1.5&&!(droog>36&&schop<.9)){const nx=(puck.x-p.x)/(d||1),nz=(puck.z-p.z)/(d||1);if(d<1.3){puck.x=p.x+nx*1.3;puck.z=p.z+nz*1.3;const r=(puck.vx-p.vx)*nx+(puck.vz-p.vz)*nz;if(r<0){puck.vx-=nx*r*1.35;puck.vz-=nz*r*1.35}puck.vx+=Math.sin(p.ry)*14*dt;puck.vz+=Math.cos(p.ry)*14*dt}puck.stil=0}
       if(s&&d<2.5&&p.koel<=0){p.koel=.4;p.slag=.32;const gx=p.zij?-X:X,h=Math.hypot(p.in.x,p.in.y)>.2?Math.atan2(p.in.x,p.in.y):p.ry,g2=Math.atan2(gx-p.x,-p.z*.9);const v=((g2-h+Math.PI)%TAU+TAU)%TAU-Math.PI,hh=Math.abs(v)<.7?h+v*.7:h;puck.vx=Math.sin(hh)*23;puck.vz=Math.cos(hh)*23;A.g.bots?.();A.pluis.knal(puck.x,.4,puck.z,"#ffffff",14,5,.5,5);A.schok=.12}}A.duw(dt);
     droog+=dt;if(droog>26){if(!schop){A.roep("Gouden puck!","start","#ffcf3f");pm.material.color.set("#ffcf3f");pm.material.emissive.set("#a86b00")}schop+=dt;A.vonk.een(puck.x,.5,puck.z,tussen(-1,1),2,tussen(-1,1),"#ffcf3f",.6,2);if(schop>3.2){schop=.01;const g=R()<.5?-X:X,h=Math.atan2(g-puck.x,tussen(-GB,GB)*.7-puck.z),v=Math.min(24,16+(droog-26)*.4);puck.vx=Math.sin(h)*v;puck.vz=Math.cos(h)*v;A.g.bots?.();A.vonk.knal(puck.x,.5,puck.z,["#ffcf3f","#fff"],24,6,.6,4)}}
     puck.stil+=dt;if(puck.stil>6){puck.x=puck.z=puck.vx=puck.vz=0;puck.stil=0}const w=Math.exp(-.55*dt);puck.vx*=w;puck.vz*=w;const sp=Math.hypot(puck.vx,puck.vz);if(sp>25){puck.vx*=25/sp;puck.vz*=25/sp}puck.x+=puck.vx*dt;puck.z+=puck.vz*dt;if(Math.abs(puck.z)>Z-.6){puck.z=Math.sign(puck.z)*(Z-.6);puck.vz*=-.82;A.g.tik()}
@@ -405,5 +400,5 @@ rotjes(A){
 };
 // samen.js zet hier zijn spellen bij en gebruikt hetzelfde gereedschap
 const hulp={V,tussen,af2,pak,ST,K,KL,buiten,grondvlak,publiek,rij,dorp,bos,slingers,altijd,schaduwvlek,dichtst,naar,wolk,baan};
-return {META,PAD,pad,eerlijk,rol,verdeel,wisselspelers,speel,SPEL,hulp};
+return {META,PAD,pad,eerlijk,rol,verdeel,speel,SPEL,hulp};
 })();
