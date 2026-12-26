@@ -49,7 +49,7 @@ svg.map{display:block;width:100%;height:100%;touch-action:manipulation}
 .team .st{font-size:14px;color:var(--mute)}
 .team .st.ok{color:var(--sky);font-weight:800}
 .team .pts{font-family:"Archivo Black";font-size:clamp(18px,1.6vw,28px)}
-.team .gain{color:var(--acc);font-weight:800;font-size:15px}
+.team .gain{color:var(--acc);font-weight:800;font-size:15px;line-height:1.2;text-align:right;white-space:nowrap}
 .team .x{min-height:32px;padding:0 10px;font-size:13px}
 .team .lt{grid-column:2/-1;justify-self:start;min-height:30px;padding:0 10px;font-size:14px;font-weight:600;margin-top:-4px}
 .team .lt.good{border-color:#6ee7a8;color:#6ee7a8}.team .lt.bad{border-color:var(--acc);color:var(--acc)}
@@ -80,7 +80,7 @@ svg.map{display:block;width:100%;height:100%;touch-action:manipulation}
 @media(max-width:800px){#tv{grid-template-columns:1fr;height:auto}#stage{height:70vh}}
 
 /* Phone */
-#ph{max-width:640px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:16px}
+#ph{max-width:640px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:32px 16px 16px}
 #ph header{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:12px}
 #ph header h1{font-size:18px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .chip{white-space:nowrap;max-width:52vw;overflow:hidden;text-overflow:ellipsis}
@@ -386,7 +386,7 @@ function renderTV(){
     let st = "";
     const la = answers[t] && answers[t].qn === S.qn && answers[t].land != null ? answers[t] : null;
     if (ph === "open" || ph === "closed") st = got[t] ? `<span class="st ok">✓ binnen</span>` : la ? `<span class="st">land ingevuld</span>` : `<span class="st">${ph === "open" ? "denkt na…" : "geen antwoord"}</span>`;
-    if (ph === "reveal" && round){ const rp = round.pts?.[t]; st = rp ? `<span class="gain">+${rp.p}${rp.km != null ? " · " + rp.km + " km" : ""}</span>` : `<span class="st">—</span>`; }
+    if (ph === "reveal" && round){ const rp = round.pts?.[t]; st = rp ? `<span class="gain">+${rp.p}${rp.km != null ? "<br>" + rp.km + " km" : ""}</span>` : `<span class="st">—</span>`; }
     const landBtn = ph === "reveal" && la && needLand() ? `<button class="lt ${landGood(la) ? "good" : "bad"}" data-land="${esc(t)}" title="Klik om goed of fout te rekenen">${landGood(la) ? "✓" : "✗"} “${esc(la.land)}”</button>` : "";
     const del = ph === "idle" || ph === "reveal" ? `<button class="x" data-del="${esc(t)}" title="Team verwijderen">×</button>` : "";
     return `<div class="team"><span class="dot" style="background:${okColor(tm.color)}"></span><b>${esc(tm.name)}</b>${st || "<span></span>"}<span class="pts">${tot[t]}</span>${del}${landBtn}</div>`;
@@ -416,6 +416,34 @@ function renderTV(){
   const m = mapSvg(c, extra);
   $("tvMap").setAttribute("viewBox", m.vb);
   $("tvMap").innerHTML = m.inner;
+  if (ph === "reveal") legNamen();
+}
+if (mode === "tv"){ addEventListener("resize", () => { lastSig = ""; if (db) renderTV(); }); document.fonts?.addEventListener("loadingdone", () => { if (S.phase === "reveal") legNamen(); }); }
+// Namen bij de spelden zo neerzetten dat ze niet over elkaar, over de hoofdstad of buiten beeld vallen:
+// elke naam pakt de eerste vrije plek rond zijn speld, en anders de plek met de minste overlap.
+function legNamen(){
+  const svg = $("tvMap"), ctm = svg.getScreenCTM(); if (!ctm) return;
+  const b = svg.getBoundingClientRect(), inv = ctm.inverse(), a = new DOMPoint(b.left, b.top).matrixTransform(inv), z = new DOMPoint(b.right, b.bottom).matrixTransform(inv);
+  const vak = e => { const q = e.getBBox(); return [q.x, q.y, q.x + q.width, q.y + q.height]; };
+  const deel = (p, q) => Math.max(0, Math.min(p[2], q[2]) - Math.max(p[0], q[0])) * Math.max(0, Math.min(p[3], q[3]) - Math.max(p[1], q[1]));
+  const cap = svg.querySelector(".cap text"), weg = [...svg.querySelectorAll(".pin circle, .cap polygon")].map(vak);
+  // zet tekst t op de eerste vrije van de plekken [x,y] (linksboven), eventueel een paar regels hoger of lager, en altijd binnen beeld
+  const leg = (t, plekken) => {
+    const q = vak(t), w = q[2] - q[0], h = q[3] - q[1]; let best = null;
+    for (const rij of [0, 1, 2, 3, 4, 5, 6, 7]) for (const [x, y] of plekken(w, h)) for (const kant of rij ? [-1, 1] : [0]){
+      const l = Math.max(a.x + 4, Math.min(z.x - w - 4, x)), o = Math.max(a.y + 4, Math.min(z.y - h - 4, y + kant * rij * h)), v = [l, o, l + w, o + h];
+      const mis = weg.reduce((s, x) => s + deel(v, x), 0);
+      if (!best || mis < best.mis - 1) best = { mis, v };
+    }
+    t.setAttribute("x", +t.getAttribute("x") + best.v[0] - q[0]); t.setAttribute("y", +t.getAttribute("y") + best.v[1] - q[1]);
+    weg.push(best.v);
+  };
+  if (cap){ const [l, o, r, u] = vak(svg.querySelector(".cap polygon")), x = (l + r) / 2, y = (o + u) / 2; leg(cap, (w, h) => [[x - w / 2, u], [x - w / 2, o - h], [r + 6, y - h / 2], [l - w - 6, y - h / 2]]); }
+  for (const g of [...svg.querySelectorAll(".pin")].reverse()){
+    const t = g.querySelector("text"), [l, o, r, u] = vak(g.querySelector("circle")); if (!t) continue;
+    const x = (l + r) / 2, y = (o + u) / 2, d = (r - l) * .68;
+    leg(t, (w, h) => [[x + d, y - h * .9], [x + d, y - h / 2], [x + d, y - h * .1], [x - d - w, y - h * .9], [x - d - w, y - h / 2], [x - d - w, y - h * .1], [x - w / 2, y - d - h], [x - w / 2, y + d]]);
+  }
 }
 
 // antwoord van een nepspeler (nepspelers.js)
@@ -538,6 +566,6 @@ function drawPhoneMap(){
 }
 }
 </script>
-<script src="../feest.js?v=8"></script>
+<script src="../feest.js?v=9"></script>
 </body>
 </html>

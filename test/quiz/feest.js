@@ -309,6 +309,17 @@
   W.FEEST = { mode, vuurwerk, feest, scene, launch, kerstman };
   if (D.body) start(); else D.addEventListener("DOMContentLoaded", start);
 
+  // ---------- teamlijst rechts op de tv ----------
+  // Past de lijst niet (veel spelers of een laag scherm), dan wordt hij kleiner in plaats van afgekapt. De vragenrondes doen dit zelf.
+  if (inRound && !/^#(quizmaster|team|vragen)$/.test(location.hash)) addEventListener("DOMContentLoaded", () => {
+    if (D.body.classList.contains("tvm")) return;
+    for (const zij of D.querySelectorAll("#side, #answers")){ // #answers: de antwoorden bij Net niet
+      const pas = () => { for (let z = 1; z > .55; z -= .05){ zij.style.zoom = z; if (zij.scrollHeight <= zij.clientHeight + 1 && ![...zij.querySelectorAll("b")].some(b => b.scrollWidth > b.clientWidth + 1)) break; } };
+      new MutationObserver(pas).observe(zij, { childList:true, characterData:true, subtree:true });
+      addEventListener("resize", pas); D.fonts?.addEventListener("loadingdone", pas); pas();
+    }
+  });
+
   // ---------- spelers bij de teamnaam ----------
   // Staat er in een ronde alleen de naam van een vast team (zie quiz/vast), dan komen de spelers eronder.
   // Zo hoeft geen enkele ronde daar zelf iets voor te doen. Het spelbord regelt dit zelf, in bord.js.
