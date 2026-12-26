@@ -179,7 +179,7 @@ async function haalStand(){
   if(!nieuw)for(let i=0;!d?.len&&i<(kopie()?12:40)&&(kopie()||gespeeld().some(id=>id!==S.r));i++){if(i===4)LAAD.stap("De vorige stand wordt opgehaald");await even()}
   const k=kopie();return k&&(!d?.len||k.spel===d.spel&&k.n>(d.n||0))?k:d;
 }
-function bewaar(){chk=JSON.parse(JSON.stringify({teams:G.teams.map(kaal),velden:G.velden,los:G.los,vallen:G.vallen,iglo:G.iglo,pot:G.pot,done:G.done,cur:G.cur,qi:G.qi,fast:G.fast,stil:G.stil,mstil:G.mstil,beurt:G.beurt,gerrit:G.gerrit,eis:G.eis,tol:G.tol,bal:G.bal,wil:G.wil,gehad:G.gehad,soorten:G.soorten,bonus:G.bonus,len:G.len,aan:G.aan,spel:G.spel,n:G.n,uitleg:G.uitleg,volg:G.volg,gezien:G.gezien}));return stuurStand()}
+function bewaar(){chk=JSON.parse(JSON.stringify({teams:G.teams.map(kaal),velden:G.velden,los:G.los,zak:G.zak,vallen:G.vallen,iglo:G.iglo,pot:G.pot,done:G.done,cur:G.cur,qi:G.qi,fast:G.fast,stil:G.stil,mstil:G.mstil,beurt:G.beurt,gerrit:G.gerrit,eis:G.eis,tol:G.tol,bal:G.bal,wil:G.wil,gehad:G.gehad,soorten:G.soorten,bonus:G.bonus,len:G.len,aan:G.aan,spel:G.spel,n:G.n,uitleg:G.uitleg,volg:G.volg,gezien:G.gezien}));return stuurStand()}
 const stand=()=>Object.fromEntries(G.teams.map(t=>[t.id,[t.ol,t.vp,t.tas]]));
 
 const {klank,reeks,geluid}=KLANKEN(()=>G.stil);
@@ -283,7 +283,7 @@ const vogels=()=>{for(let i=0;i<9;i++){const g=O.meeuwG();g.scale.setScalar(2);O
 const NIEUWS={
  bal:{n:"Daar komt de grote sneeuwbal!",u:"Hij rolt over het pad omlaag. Wie geraakt wordt, valt tot 8 plekken terug.",k:"grote sneeuwbal",async f(){const m=opWeg().map(hoogte);await rolbal(Math.max(...m,Math.round(G.len*.3))+3,Math.max(10,Math.round(G.len*.4)),true)}},
  beer:{n:"De beer slaapt diep",u:"In de berggrot is deze beurt één oog minder genoeg.",k:"grot makkelijker",async f(){O.beer.diep=1;O.doel=O.beer.thuis;geluid.snurk();await wait(1700);geluid.snurk();await wait(1700);O.doel=null;O.beer.diep=0}},
- kerstman:{n:"De Kerstman komt over!",u:"Hij laat zakken met oliebollen vallen. Kom je erlangs, dan mag je ze houden.",k:"zakken op de berg",async f(){geluid.bel();const g=O.nieuweKerst(),l=vrij().sort(()=>R()-.5).slice(0,Math.max(6,G.teams.length*2)).sort((a,b)=>N[a].p.x-N[b].p.x);g.rotation.y=Math.PI/2;let k=0;await tween(6200,p=>{const x=-62+p*124;g.position.set(x,34-Math.sin(p*Math.PI)*8+Math.sin(p*20)*.5,22);while(k<l.length&&N[l[k]].p.x<x){G.los[l[k]]=3;O.zetLos(l[k],1);O.hup(l[k]);geluid.tik();k++}O.vonk.een(x-3,g.position.y,22,-3,0,0,"#ffcf3f",1.2,1)});O.w.scene.remove(g);O.kerst=null;l.forEach(i=>{G.los[i]=3;O.zetLos(i,1)});await wait(700)}},
+ kerstman:{n:"De Kerstman komt over!",u:"Voor elk team valt er één zak met 4 oliebollen. Kom je erlangs, dan is hij van jullie.",k:"zakken op de berg",async f(){geluid.bel();for(const i in G.los)O.zetLos(+i,0);G.los={};G.zak={};const g=O.nieuweKerst(),l=zakPlek().sort((a,b)=>N[a].p.x-N[b].p.x);g.rotation.y=Math.PI/2;let k=0;await tween(6200,p=>{const x=-62+p*124;g.position.set(x,34-Math.sin(p*Math.PI)*8+Math.sin(p*20)*.5,22);while(k<l.length&&N[l[k]].p.x<x){G.los[l[k]]=ZAK;O.zetLos(l[k],1);O.hup(l[k]);geluid.tik();k++}O.vonk.een(x-3,g.position.y,22,-3,0,0,"#ffcf3f",1.2,1)});O.w.scene.remove(g);O.kerst=null;l.forEach(i=>{G.los[i]=ZAK;O.zetLos(i,1)});await wait(700)}},
  korting:{n:"Uitverkoop!",u:"Vuurpijlen kosten deze beurt 7 in plaats van 10 oliebollen.",k:"vuurpijl voor 7",async f(){for(const i of O.kr){burst(N[i].p,"#ffcf3f",50);O.hup(i)}geluid.winst();await wait(1200)}},
  dooi:{n:"De dooi valt in",u:"Het steile ijspad is deze beurt gesloten.",k:"ijspad gesloten",async f(){O.dicht("ijs",1);geluid.kwijt();await wait(1200)}},
  brug:{n:"Een trede is kapot!",u:"De ladderbrug is deze beurt gesloten.",k:"ladderbrug gesloten",async f(){O.dicht("brug",1);geluid.kraak();await wait(1200)}},
@@ -292,6 +292,10 @@ const NIEUWS={
  meeuwen:{n:"Meeuwenplaag",u:"Elk team raakt 2 oliebollen kwijt. Ze belanden in de grote pot.",k:"pot gevuld",async f(){geluid.meeuw();vogels();await wait(1900);for(const t of G.teams){G.pot-=gain(t,-2);roep(t,"au")}O.zetPot(G.pot);await wait(900)}},
  glad:{n:"Spekglad!",u:"Elke dobbelsteen krijgt er deze beurt 1 bij. Een extra dobbelsteen loont dus!",k:"elke dobbelsteen +1",async f(){geluid.fuut();G.teams.forEach(t=>sprong(t,1,500));await wait(900)}},
  gemeente:{n:"Het kerstpakket van de burgemeester",u:"Het team met de minste oliebollen krijgt er 8 en een cadeautje.",k:"kerstpakket",async f(){const t=[...G.teams].sort((a,b)=>a.ol+a.vp*PRICE-b.ol-b.vp*PRICE)[0];O.doel=t.p;await wait(900);gain(t,8);geef(t);roep(t,"blij");sprong(t);await wait(1500);O.doel=null}}};
+// De Kerstman legt voor elk team één zak klaar, meestal twee tot vijf plekken voor het poppetje uit. Een team mag er per bezoek maar één pakken (G.zak),
+// zodat het team dat als eerste loopt niet alles meeneemt. Wat er nog lag van de vorige keer, verdwijnt.
+const ZAK=4;
+function zakPlek(){const l=[];for(const t of [...G.teams].sort((a,b)=>hoogte(a)-hoogte(b))){if(top(t)&&!opnieuw())continue;const van=top(t)?halte():hoogte(t),kan=vrij().filter(i=>!l.includes(i)&&i>van+1),dicht=kan.filter(i=>i<van+6),i=dicht.length?pick(dicht):kan.find(i=>i<van+11);if(i)l.push(i)}return l}
 // de grote sneeuwbal komt hooguit eens in de vijf beurten vanzelf langs
 const balMag=()=>G.beurt-(G.bal??-9)>=5;
 const geef=(t,id)=>{if(t.tas.length>=TASMAX)return null;id=id||pick(Object.keys(SPUL).filter(i=>i!=="reus"));t.tas.push(id);hud();return id};
@@ -311,7 +315,7 @@ const dicht=(e,t)=>(ev("dooi")&&e.s==="ijs")||(ev("brug")&&e.s==="brug")||(e.s==
 
 // ---------- uitleg bij de velden ----------
 // De eerste twee keer dat iemand op een soort veld komt, staat erbij wat je er kunt doen; daarna gaat het vlotter.
-const UITLEG={kraam:"Hier koop je vuurpijlen. Wie er om middernacht de meeste heeft, wint.",winkel:"Hier koop je een voorwerp voor een volgende worp.",meeuw:"Gerrit steelt voor een paar oliebollen iets van een ander team.",
+const UITLEG={kraam:"Hier koop je vuurpijlen. Wie er om middernacht de meeste heeft, wint.",winkel:"Hier koop je een voorwerp. Je zet het in vlak voordat je gooit.",meeuw:"Gerrit steelt voor een paar oliebollen iets van een ander team.",
  iglo:"Wie hier stopt, kan de iglo kopen. Daarna betaalt elk ander team tol.",pot:"Wie erlangs loopt, gooit er 2 oliebollen in. Wie er precies op stopt, krijgt de hele pot.",ol:"Hier vind je oliebollen.",kater:"Hier raak je oliebollen kwijt.",vraag:"Een quizvraag voor dit team. Goed is 5 oliebollen.",
  duel:"Daag een ander team uit voor een minigame. De inzet is 5 oliebollen.",geluk:"Kies een van de drie pakjes. Er kan iets goeds in zitten, of niets.",rad:"Draai aan het rad. Je kunt winnen, maar ook verliezen.",lift:"De skilift brengt je gratis een heel stuk omhoog.",glij:"Hier glij je een stuk naar beneden.",
  carbid:"Laat je omhoog schieten. Hoe meer carbid, hoe verder, maar het kan mislukken.",wak:"Ren over het ijs voor 6 oliebollen, of schuifel er veilig overheen.",lawine:"Geef de sneeuwbal een zet en raak de teams die lager op de berg staan.",wed:"Voorspel wie de volgende minigame wint. Goed is 5 oliebollen.",samen:"De minigame begint meteen, en de prijs van dit team telt dubbel."};
@@ -348,7 +352,7 @@ async function winkel(t){
   // drie voorwerpen: het liefst wat dit team kan betalen, aangevuld met duurdere
   const vol=t.tas.length>=TASMAX,hus=a=>a.sort(()=>R()-.5),al=Object.keys(SPUL),k3=[...hus(al.filter(i=>SPUL[i].p<=t.ol)),...hus(al.filter(i=>SPUL[i].p>t.ol))].slice(0,3).sort((a,b)=>SPUL[a].p-SPUL[b].p),kan=vol?0:k3.filter(i=>SPUL[i].p<=t.ol).length;
   const l=k3.map(i=>({b:ic(i,150),...SPUL[i],nee:vol?"":tekort(t,SPUL[i].p)}));let v;
-  await halt(t,"winkel","",()=>roep(t,kan?"Even winkelen!":vol?"Tas is vol!":"Te duur!"),async uit=>{v=await toonbank(t,{kop:"De dorpswinkel",uit:uit&&UITLEG.winkel,sub:vol?"De tas zit vol, dus er kan niets bij.":uit?"":"Eén voorwerp per bezoek, voor een volgende worp.",l},kan&&(async()=>{const k=await kies(t,"De dorpswinkel","Je mag één ding kopen. Je gebruikt het bij een volgende worp.",[...l.slice(0,kan).map(x=>`${x.n} (${x.p}): ${x.u}`),"Niets kopen"],()=>R()*kan|0,{ic:k3.slice(0,kan)});return k<kan?k:-1}));
+  await halt(t,"winkel","",()=>roep(t,kan?"Even winkelen!":vol?"Tas is vol!":"Te duur!"),async uit=>{v=await toonbank(t,{kop:"De dorpswinkel",uit:uit&&UITLEG.winkel,sub:vol?"De tas zit vol, dus er kan niets bij.":uit?"":"Eén voorwerp per bezoek. Je zet het in vlak voordat je gooit.",l},kan&&(async()=>{const k=await kies(t,"De dorpswinkel","Je mag één ding kopen. Je zet het in op je telefoon, vlak voordat je gooit.",[...l.slice(0,kan).map(x=>`${x.n} (${x.p}): ${x.u}`),"Niets kopen"],()=>R()*kan|0,{ic:k3.slice(0,kan)});return k<kan?k:-1}));
     if(v>=0){gain(t,-l[v].p);geef(t,k3[v]);roep(t,l[v].n+"!");await wait(900)}})}
 // een vuurpijl daalt draaiend neer boven het team, met vonken en gejuich
 async function pijlErbij(t,n=1){const b=new Bouw();W3.P.vuurpijl(b,0,0,0,1.5,t.c);const m=b.mesh(W3.MAT.glans);O.w.scene.add(m);const blij=!t.weg&&!t.doe;if(blij){t.ry=0;t.doe="juich"}geluid.winst();await tween(1500,p=>{m.position.copy(t.p);m.position.y+=3+5*(1-p)**3;m.rotation.y=p*14;if(R()<.6)O.vonk.een(m.position.x+(R()-.5)*1.6,m.position.y+R()*3,m.position.z+(R()-.5)*1.6,0,1,0,"#ffcf3f",.8,1)});O.w.scene.remove(m);m.geometry.dispose();burst(t.p,t.c,70,4);geluid.knal();t.vp+=n;hud();zweef(boven(t,4),`+${n} ${VP}`,"#ffe08a","getal");roep(t,"blij");await wait(500);if(blij&&t.doe==="juich")t.doe=null}
@@ -374,7 +378,8 @@ function gerritWeg(){
 function gerritZet(i){G.gerrit=i;O.gerrit.zet(i);O.zetVeld(i,"meeuw")}
 async function langs(t){ // dingen die je in het voorbijgaan tegenkomt; true = meteen stoppen
   const i=t.at;
-  if(G.los[i]){const n=G.los[i];delete G.los[i];O.zetLos(i,0);gain(t,n)}
+  if(G.los[i]&&(G.zak??={})[t.id])roep(t,"Die is voor een ander!");
+  else if(G.los[i]){const n=G.los[i];G.zak[t.id]=1;roep(t,"Een zak van de Kerstman!");delete G.los[i];O.zetLos(i,0);gain(t,n)}
   if(G.vallen[i]&&G.vallen[i]!==t.id){const v=T_(G.vallen[i]);delete G.vallen[i];O.zetVal(i,0);geluid.knal();O.schok=.5;O.vonk.knal(t.p.x,t.p.y+.6,t.p.z,["#ff8a1f","#ffcf3f","#fff"],80,9,1);
     if(beschermd(t)){say("Knal!",`Een rotje van ${v?.name||"iemand"}, maar de paraplu ving hem op.`);await wait(1500);say()}
     else{roep(t,"au");gain(t,-5);t.stat.pech++;vliegOp(t);say("Knal! Een rotje!",`Neergelegd door ${v?.name||"iemand"}. ${ww(t,"blijft","blijven")} van schrik staan.`);await wait(2100);say();return true}}
@@ -417,8 +422,8 @@ const waarde=(t,k)=>({leeg:0,kater:-4,glij:-7,kraam:t.ol>=prijs()?12:2,geluk:5,v
 const beste=a=>a.indexOf(Math.max(...a));
 // welke voorwerpen kan een team nu gebruiken?
 const doelen=t=>G.teams.filter(x=>x!==t&&x.at>0&&x.at<G.len),ruilers=t=>G.teams.filter(x=>x!==t&&!top(x)&&hoogte(x)>hoogte(t)&&hoogte(x)-hoogte(t)<=12);
-const bruikbaar=t=>t.tas.filter(i=>!["paraplu","schoen"].includes(i)&&(i!=="reus"||doelen(t).length)&&(i!=="hoed"||ruilers(t).length)&&(i!=="bal"||G.teams.length>1));
-const gooiVraag=(t,l,q)=>({kind:"gooi",q,sub:`Je gooit twee dobbelstenen en loopt ze allebei.${t.gold?" Eén is van goud: die gooit 3 tot en met 8.":""} Dubbel is 3 oliebollen extra. Minder dan 5 stappen? Dan krijg je oliebollen als troost.${ev("glad")?" Spekglad: elke dobbelsteen krijgt er 1 bij.":""}`,opts:["Gooien",...l.map(i=>"Gebruik: "+SPUL[i].n)],ic:[null,...l]});
+const bruik=l=>l.some(i=>!VANZELF.includes(i)),VANZELF=["paraplu","schoen"],bruikbaar=t=>t.tas.filter(i=>!VANZELF.includes(i)&&(i!=="reus"||doelen(t).length)&&(i!=="hoed"||ruilers(t).length)&&(i!=="bal"||G.teams.length>1));
+const gooiVraag=(t,l,q)=>({kind:"gooi",q,kan:l.length?1:0,sub:`Je gooit twee dobbelstenen en loopt ze allebei.${t.gold?" Eén is van goud: die gooit 3 tot en met 8.":""} Dubbel is 3 oliebollen extra. Minder dan 5 stappen? Dan krijg je oliebollen als troost.${ev("glad")?" Spekglad: elke dobbelsteen krijgt er 1 bij.":""}`,opts:["Gooien",...l.map(i=>"Gebruik: "+SPUL[i].n)],ic:[null,...l]});
 // een worp: twee dobbelstenen, of drie; de eerste is van goud voor wie goed was in de quizronde
 const dob=()=>1+(R()*6|0),stenen=(t,n=2)=>Array.from({length:n},(_,i)=>dob()+(t.gold&&!i?2:0)),som=l=>l.reduce((a,b)=>a+b,0),glad=xy=>ev("glad")?xy.length:0,worpTekst=k=>`${k.xy.join(" + ")}${k.g?`, plus ${k.g} van het spekglad`:""}: ${stap(k.n)}`,stap=n=>`${n} ${n===1?"stap":"stappen"}`;
 // Weinig gegooid: onder de 5 stappen vult de troostprijs aan tot 7, het gemiddelde van twee stenen. Zelf gekozen stappen (kiesdobbelsteen) tellen niet.
@@ -448,7 +453,7 @@ async function gooi(t,extra){
 const halte=()=>Math.round(G.len/2); // wie boven is, begint hier opnieuw
 const planTekst=k=>k.xy?`Je gooide ${worpTekst(k)}${worpLoon(k)?`, met ${worpLoon(k)} oliebollen erbij`:""}`:`Je zet ${stap(k.n)}`;
 async function plan(t){
-  const zie=(x,klaar)=>{t.wrp=x+(klaar?" ✓":"");hud();if(klaar)geluid.tik()},q=top(t)?{...t,at:halte()}:t,l=bruikbaar(q);zie("gooit…");
+  const zie=(x,klaar)=>{t.wrp=x+(klaar?" ✓":"");hud();if(klaar)geluid.tik()},q=top(t)?{...t,at:halte()}:t,l=bruikbaar(q);zie(l.length?"voorwerp of gooien?":"gooit…");
   const id=l[await persoon(t,()=>gooiVraag(t,l,"Gooien maar!"),()=>l.length&&R()<.6?1:0)-1];if(id)kwijt(t,id);
   if(id==="kies"){zie("kiest…");const k=kiesKeuze(q),v=k.op[await persoon(t,()=>k.p,()=>k.auto)];zie(v,1);return {n:v}}
   const xy=stenen(t,id==="dubbel"?3:2),g=glad(xy);geluid.worp();zie(xy.join(" + ")+(g?` (+${g})`:""),1);
@@ -456,7 +461,7 @@ async function plan(t){
 }
 async function samenGooien(){
   const K=G.cur.keus||={},wie=G.cur.ord.slice(G.cur.i).map(T_).filter(t=>t&&!K[t.id]&&N[t.at].t!=="grot"&&(!top(t)||opnieuw()));if(!wie.length)return;
-  O.doel=null;say(wie.length>1?"Iedereen gooit tegelijk!":`${ww(wie[0],"gooit","gooien")}`,"Gooien doe je op je telefoon.");kijk("Even wachten op de andere teams","Daarna lopen jullie achter elkaar.");
+  O.doel=null;const met=wie.filter(t=>bruikbaar(top(t)?{...t,at:halte()}:t).length);say(wie.length>1?"Iedereen gooit tegelijk!":`${ww(wie[0],"gooit","gooien")}`,met.length?`${opsom(met)}: jullie kunnen eerst een voorwerp inzetten!`:"Gooien doe je op je telefoon.");kijk("Even wachten op de andere teams","Daarna lopen jullie achter elkaar.");
   await Promise.all(wie.map(t=>plan(t).then(k=>{K[t.id]=k;bewaar();zendEigen()})));await wait(700);say();
 }
 // het plan uitvoeren als het team aan de beurt is; geeft het aantal stappen
@@ -897,9 +902,12 @@ function tel(){
     const worp=eigenDoc&&eigenDoc.r===S.r&&t&&eigenDoc.uit?.[t.id],vers=(eigenDoc&&eigenDoc.r===S.r&&eigenDoc.n>(prompt?.n||0)?eigenDoc:prompt)?.st,s=JSON.stringify([t?.id,t?.fig,t?.name,p,vers?.[t?.id],klaar.has(p?.id),worp,QUIZ.uitgelegd(st)]);if(s===sig&&!force)return;sig=s;
     const aan=t&&p?.teams?.includes(t.id)&&!klaar.has(p.id),wie=st?.teams?.find(x=>x.id===p?.team),sc=vers?.[t?.id]||[t?.ol??0,t?.vp??0,t?.tas??[]];
     if(aan&&was&&was!==p.id)sindsT=Date.now();was=aan?p.id:false; // geen misklik als er net een andere vraag verschijnt
-    const kop=t?`<div class="me">${face(t.fig,84)}<span>${esc(t.name)}</span><span class="r"><span>${OB} ${sc[0]}</span><span>${VP} ${sc[1]}</span></span></div>`:"",tas=(sc[2]||[]).length?`<div class="tasje">${sc[2].map(i=>`<span>${ic(i,90)}${SPUL[i].n}</span>`).join("")}</div>`:"";
+    const kop=t?`<div class="me">${face(t.fig,84)}<span>${esc(t.name)}</span><span class="r"><span>${OB} ${sc[0]}</span><span>${VP} ${sc[1]}</span></span></div>`:"",tas=(sc[2]||[]).length?`<div class="tasje">${sc[2].map(i=>`<span>${ic(i,90)}${SPUL[i].n}</span>`).join("")}</div>${bruik(sc[2])?`<p class="mute klein">Een voorwerp zet je in vlak voordat je gooit. De knoppen verschijnen hier vanzelf.</p>`:""}`:"";
     if(!t)el.innerHTML=`<div class="grow"><h2>Het spelbord</h2><p class="mute">Je krijgt zo een team. Kijk naar de tv.</p></div>`;
     else if(aan&&p.kind==="getal"){const m=p.max[t.id]||0;el.innerHTML=kop+`<h2>${esc(p.q)}</h2><p>${esc(p.sub)}</p><p class="regel" id="gv">0</p><input type="range" id="gi" min="0" max="${m}" value="0" aria-label="${esc(p.q)}"><button class="pri mid">Bieden</button>`;$("gi").oninput=e=>$("gv").textContent=e.target.value;el.querySelector("button").onclick=()=>stuur(t,+$("gi").value,p.id)}
+    // eerst de vraag of er een voorwerp wordt ingezet, met uitleg erbij; gewoon gooien staat eronder
+    else if(aan&&p.kan){el.innerHTML=kop+`<div><h2>Eerst een voorwerp inzetten?</h2><p class="mute">Dat kan alleen nu, voordat je gooit.</p></div>`+p.opts.map((o,i)=>i?`<button data-v="${i}" class="inzet">${ic(p.ic[i],90)}<span><b>${esc(SPUL[p.ic[i]].n)}</b><small>${esc(SPUL[p.ic[i]].u)}</small></span></button>`:"").join("")+`<button data-v="0" class="pri mid">Nee, gewoon gooien</button><p class="mute klein">${esc(p.sub)}</p>`;
+      el.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>stuur(t,+b.dataset.v,p.id))}
     else if(aan){const g=p.kind==="gooi";el.innerHTML=kop+(g?`<div class="grow">${face(t.fig)}<h2>${t.members.length===1&&p.q.startsWith("Jullie")?"Jij bent aan de beurt":esc(p.q)}</h2><p class="mute">${esc(p.sub)}</p></div>`:`<h2>${esc(p.q)}</h2>${p.sub?`<p>${esc(p.sub)}</p>`:""}`)+p.opts.map((o,i)=>`<button data-v="${i}" class="${g&&!i?"pri mid":""}">${p.ic?.[i]?ic(p.ic[i],90):""}<span>${esc(o)}${wieBij(o,t)}</span></button>`).join("");
       el.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>stuur(t,+b.dataset.v,p.id))}
     else{const [a,b]=worp&&p?.kind!=="los"?[worp,"Jullie lopen zo. Kijk naar de tv."]:klaar.has(p?.id)?["Verstuurd","Kijk naar de tv."]:p?.kind==="kijk"?[p.txt,p.sub]:p?.kind==="los"?["Tijd voor een minigame","De quizmaster kiest het spel."]:p?.kind==="klaar"?["Einde van deze beurt",p.na?"De quizmaster gaat zo verder.":"Je poppetje staat groot op de tv. Laat het iets doen!"]:p?.kind==="mini"?["Er is een duel bezig","Kijk naar de tv."]:wie?[`${ww(wie,"is","zijn")} aan de beurt`,"Kijk naar de tv."]:["Kijk naar de tv",""];
