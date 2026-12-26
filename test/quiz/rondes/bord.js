@@ -283,7 +283,7 @@ const vogels=()=>{for(let i=0;i<9;i++){const g=O.meeuwG();g.scale.setScalar(2);O
 const NIEUWS={
  bal:{n:"Daar komt de grote sneeuwbal!",u:"Hij rolt over het pad omlaag. Wie geraakt wordt, valt tot 8 plekken terug.",k:"grote sneeuwbal",async f(){const m=opWeg().map(hoogte);await rolbal(Math.max(...m,Math.round(G.len*.3))+3,Math.max(10,Math.round(G.len*.4)),true)}},
  beer:{n:"De beer slaapt diep",u:"In de berggrot is deze beurt één oog minder genoeg.",k:"grot makkelijker",async f(){O.beer.diep=1;O.doel=O.beer.thuis;geluid.snurk();await wait(1700);geluid.snurk();await wait(1700);O.doel=null;O.beer.diep=0}},
- kerstman:{n:"De Kerstman komt over!",u:"Voor elk team valt er één zak met 4 oliebollen. Kom je erlangs, dan is hij van jullie.",k:"zakken op de berg",async f(){geluid.bel();for(const i in G.los)O.zetLos(+i,0);G.los={};G.zak={};const g=O.nieuweKerst(),l=zakPlek().sort((a,b)=>N[a].p.x-N[b].p.x);g.rotation.y=Math.PI/2;let k=0;await tween(6200,p=>{const x=-62+p*124;g.position.set(x,34-Math.sin(p*Math.PI)*8+Math.sin(p*20)*.5,22);while(k<l.length&&N[l[k]].p.x<x){G.los[l[k]]=ZAK;O.zetLos(l[k],1);O.hup(l[k]);geluid.tik();k++}O.vonk.een(x-3,g.position.y,22,-3,0,0,"#ffcf3f",1.2,1)});O.w.scene.remove(g);O.kerst=null;l.forEach(i=>{G.los[i]=ZAK;O.zetLos(i,1)});await wait(700)}},
+ kerstman:{n:"De Kerstman komt over!",u:"Voor elke dorpswinkel zet hij een zak. Elk team dat erlangs komt, krijgt er 4 oliebollen uit.",k:"zakken bij de dorpswinkels",async f(){geluid.bel();for(const i in G.los)O.zetLos(+i,0);G.los={};G.zak={};const g=O.nieuweKerst(),l=zakPlek().sort((a,b)=>N[a].p.x-N[b].p.x);g.rotation.y=Math.PI/2;let k=0;await tween(6200,p=>{const x=-62+p*124;g.position.set(x,34-Math.sin(p*Math.PI)*8+Math.sin(p*20)*.5,22);while(k<l.length&&N[l[k]].p.x<x){G.los[l[k]]=ZAK;O.zetLos(l[k],1);O.hup(l[k]);geluid.tik();k++}O.vonk.een(x-3,g.position.y,22,-3,0,0,"#ffcf3f",1.2,1)});O.w.scene.remove(g);O.kerst=null;l.forEach(i=>{G.los[i]=ZAK;O.zetLos(i,1)});await wait(700)}},
  korting:{n:"Uitverkoop!",u:"Vuurpijlen kosten deze beurt 7 in plaats van 10 oliebollen.",k:"vuurpijl voor 7",async f(){for(const i of O.kr){burst(N[i].p,"#ffcf3f",50);O.hup(i)}geluid.winst();await wait(1200)}},
  dooi:{n:"De dooi valt in",u:"Het steile ijspad is deze beurt gesloten.",k:"ijspad gesloten",async f(){O.dicht("ijs",1);geluid.kwijt();await wait(1200)}},
  brug:{n:"Een trede is kapot!",u:"De ladderbrug is deze beurt gesloten.",k:"ladderbrug gesloten",async f(){O.dicht("brug",1);geluid.kraak();await wait(1200)}},
@@ -292,10 +292,10 @@ const NIEUWS={
  meeuwen:{n:"Meeuwenplaag",u:"Elk team raakt 2 oliebollen kwijt. Ze belanden in de grote pot.",k:"pot gevuld",async f(){geluid.meeuw();vogels();await wait(1900);for(const t of G.teams){G.pot-=gain(t,-2);roep(t,"au")}O.zetPot(G.pot);await wait(900)}},
  glad:{n:"Spekglad!",u:"Elke dobbelsteen krijgt er deze beurt 1 bij. Een extra dobbelsteen loont dus!",k:"elke dobbelsteen +1",async f(){geluid.fuut();G.teams.forEach(t=>sprong(t,1,500));await wait(900)}},
  gemeente:{n:"Het kerstpakket van de burgemeester",u:"Het team met de minste oliebollen krijgt er 8 en een cadeautje.",k:"kerstpakket",async f(){const t=[...G.teams].sort((a,b)=>a.ol+a.vp*PRICE-b.ol-b.vp*PRICE)[0];O.doel=t.p;await wait(900);gain(t,8);geef(t);roep(t,"blij");sprong(t);await wait(1500);O.doel=null}}};
-// De Kerstman legt voor elk team één zak klaar, meestal twee tot vijf plekken voor het poppetje uit. Een team mag er per bezoek maar één pakken (G.zak),
-// zodat het team dat als eerste loopt niet alles meeneemt. Wat er nog lag van de vorige keer, verdwijnt.
+// De Kerstman zet vlak voor elke dorpswinkel een zak neer. Elk team krijgt bij het langslopen één keer ZAK oliebollen uit elke zak,
+// dus het maakt niet uit wie er eerst komt. G.zak onthoudt per zak welke teams al geweest zijn; is iedereen geweest, dan is hij leeg.
 const ZAK=4;
-function zakPlek(){const l=[];for(const t of [...G.teams].sort((a,b)=>hoogte(a)-hoogte(b))){if(top(t)&&!opnieuw())continue;const van=top(t)?halte():hoogte(t),kan=vrij().filter(i=>!l.includes(i)&&i>van+1),dicht=kan.filter(i=>i<van+6),i=dicht.length?pick(dicht):kan.find(i=>i<van+11);if(i)l.push(i)}return l}
+const zakPlek=()=>N.flatMap((n,i)=>{if(n.t!=="winkel")return [];const v=vrij().filter(k=>k<i&&k>i-4);return v.length?[v.at(-1)]:[]});
 // de grote sneeuwbal komt hooguit eens in de vijf beurten vanzelf langs
 const balMag=()=>G.beurt-(G.bal??-9)>=5;
 const geef=(t,id)=>{if(t.tas.length>=TASMAX)return null;id=id||pick(Object.keys(SPUL).filter(i=>i!=="reus"));t.tas.push(id);hud();return id};
@@ -378,8 +378,7 @@ function gerritWeg(){
 function gerritZet(i){G.gerrit=i;O.gerrit.zet(i);O.zetVeld(i,"meeuw")}
 async function langs(t){ // dingen die je in het voorbijgaan tegenkomt; true = meteen stoppen
   const i=t.at;
-  if(G.los[i]&&(G.zak??={})[t.id])roep(t,"Die is voor een ander!");
-  else if(G.los[i]){const n=G.los[i];G.zak[t.id]=1;roep(t,"Een zak van de Kerstman!");delete G.los[i];O.zetLos(i,0);gain(t,n)}
+  if(G.los[i]){const n=G.los[i],al=(G.zak??={})[i]??=[];if(!al.includes(t.id)){al.push(t.id);roep(t,"Een zak van de Kerstman!");if(G.teams.every(q=>al.includes(q.id))){delete G.los[i];O.zetLos(i,0)}gain(t,n)}}
   if(G.vallen[i]&&G.vallen[i]!==t.id){const v=T_(G.vallen[i]);delete G.vallen[i];O.zetVal(i,0);geluid.knal();O.schok=.5;O.vonk.knal(t.p.x,t.p.y+.6,t.p.z,["#ff8a1f","#ffcf3f","#fff"],80,9,1);
     if(beschermd(t)){say("Knal!",`Een rotje van ${v?.name||"iemand"}, maar de paraplu ving hem op.`);await wait(1500);say()}
     else{roep(t,"au");gain(t,-5);t.stat.pech++;vliegOp(t);say("Knal! Een rotje!",`Neergelegd door ${v?.name||"iemand"}. ${ww(t,"blijft","blijven")} van schrik staan.`);await wait(2100);say();return true}}
