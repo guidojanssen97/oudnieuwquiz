@@ -37,6 +37,18 @@ input{min-height:52px;border-radius:14px;border:2px solid var(--line);background
 .me i{width:14px;height:14px;border-radius:50%}
 .rank{font-family:"Archivo Black",sans-serif;font-size:clamp(60px,22vw,120px);line-height:1;color:var(--gold)}
 #frame{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+/* balk boven de ronde: de leider van het team kan het antwoorden doorgeven */
+#balk{position:fixed;inset:0 0 auto;z-index:60;height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg2);border-bottom:1px solid var(--line);font-size:15px;line-height:1.2}
+#balk button{min-height:40px;padding:0 14px;font-size:15px;flex:none}
+#balk.nieuw{animation:nieuw 3s}
+@keyframes nieuw{0%,70%{background:var(--gold);color:var(--bg2)}}
+#balk:not(.hide)~#frame{top:calc(48px + env(safe-area-inset-top));height:calc(100% - 48px - env(safe-area-inset-top))}
+#geef{border:1px solid rgba(255,207,63,.22);border-radius:22px;padding:22px;width:min(420px,calc(100% - 32px));background:var(--bg2);color:var(--ink)}
+#geef::backdrop{background:rgba(4,9,22,.75)}
+#geef p{margin:10px 0 16px}
+#geef div{display:grid;gap:10px}
+#geef [data-geef]{border-color:var(--gold);overflow-wrap:anywhere}
+#geef [data-geef=""]{border-color:transparent;color:var(--mute)}
 #err{text-align:center;margin-top:12px}
 .tm{display:grid;gap:2px;padding:12px 18px;border-radius:16px;background:var(--bg2);border-left:6px solid var(--line);text-align:left;min-width:min(100%,300px)}
 .tm b{font-size:19px}
@@ -88,6 +100,8 @@ input{min-height:52px;border-radius:14px;border:2px solid var(--line);background
   <p id="err" class="mute"></p>
   <div class="foot hide" id="foot"><button id="bSwitch">Ik ben iemand anders</button></div>
 </div>
+<div id="balk" class="hide"><span>Jij antwoordt voor je team</span><button type="button" data-leider>Andere leider</button></div>
+<dialog id="geef" aria-labelledby="geefKop"><h2 id="geefKop">Wie wordt de leider?</h2><p class="mute">Diegene antwoordt vanaf nu voor jullie team. Een antwoord dat je nog niet hebt verstuurd, gaat niet mee.</p><div id="geefLijst"></div></dialog>
 <iframe id="frame" class="hide" title="Ronde"></iframe>
 
 <script src="lib/mqtt.min.js"></script>
@@ -144,6 +158,25 @@ function boot(){
     const b = e.target.closest("[data-take]"); if (!b) return;
     b.disabled = true;
     try { await db.doc(S.r + "/teams/" + b.dataset.take).update({ cap: meId() }); } catch (err) { $("err").textContent = "Lukt niet: " + err.message; }
+  });
+
+  // ---------- leider doorgeven ----------
+  // De leider is de speler wiens telefoon voor het hele team antwoordt (cap). Nepspelers kunnen het niet worden.
+  let geefAan = [], wasLeider = null;
+  const mijnTeam = () => QUIZ.teamList(rteams[S.r]).find(t => t.members.includes(meId()));
+  document.addEventListener("click", e => {
+    if (!e.target.closest("[data-leider]") || !geefAan.length) return;
+    $("geefLijst").innerHTML = geefAan.map(m => `<button type="button" data-geef="${esc(m)}">${nm(m)}</button>`).join("") + `<button type="button" data-geef="">Ik blijf de leider</button>`;
+    $("geef").showModal();
+  });
+  $("geef").addEventListener("click", async e => {
+    if (e.target === $("geef")) return $("geef").close(); // naast het venster getikt
+    const b = e.target.closest("[data-geef]"); if (!b) return;
+    const m = b.dataset.geef, t = mijnTeam();
+    $("geef").close();
+    if (!m || !t || !geefAan.includes(m)) return;
+    $("err").textContent = "";
+    try { await db.doc(S.r + "/teams/" + t.id).update({ cap:m }); } catch (err) { $("err").textContent = "Lukt niet: " + err.message; }
   });
 
   function drawColors(){
@@ -205,6 +238,17 @@ function boot(){
     const inRound = me && R && (S.screen === "intro" || S.screen === "ronde") && QUIZ.active(setup).includes(S.r);
     const team = inRound ? QUIZ.teamList(rteams[S.r]).find(t => t.members.includes(meId())) : null;
     const isCap = team && (R.ieder || team.cap === meId() || !team.members.includes(team.cap));
+    // alleen de leider van een team met meer spelers kan het doorgeven
+    geefAan = isCap && !R.ieder && R.kind === "phone" ? team.members.filter(m => m !== meId() && players[m] && !players[m].nep) : [];
+    if (!geefAan.length && $("geef").open) $("geef").close();
+    const speelt = !!geefAan.length && S.screen === "ronde";
+    $("balk").classList.toggle("hide", !speelt);
+    if (team && S.screen === "ronde"){ // net leider geworden: laat dat even merken
+      const nu = S.r + "|" + team.id + "|" + !!isCap, net = speelt && wasLeider === S.r + "|" + team.id + "|false";
+      if (nu !== wasLeider) $("balk").classList.toggle("nieuw", net);
+      if (net) navigator.vibrate?.(60);
+      wasLeider = nu;
+    } else wasLeider = null;
     // telefoonronde: wie namens het team speelt, krijgt de ronde zelf in beeld
     if (team && R.kind === "phone" && S.screen === "ronde" && isCap){
       const key = S.r + "|" + team.id;
@@ -250,7 +294,7 @@ function boot(){
         : `<div class="tm" style="border-color:${team.color}"><span class="mute">${team.name.startsWith("Team ") ? esc(team.name) : "Jouw team"}</span><b>Met ${mates.map(nm).join(", ").replace(/, ([^,]*)$/, " en $1")}</b></div>`;
       let what;
       if (R.kind !== "phone") what = `<div class="big">Kijk naar het scherm</div><p class="mute">${R.kind === "fysiek" ? "Deze ronde speel je zonder telefoon. Zoek je team op!" : "Deze ronde speel je zonder telefoon. Ga bij je team zitten."}</p>`;
-      else if (S.screen === "intro") what = `<div class="big">Zo begint het</div><p class="mute">${ieder ? "Iedereen speelt op de eigen telefoon. Jullie teamscore is het gemiddelde." : team && mates.length ? (isCap ? "Jij speelt op jouw telefoon voor het hele team." : nm(team.cap) + " speelt op diens telefoon voor jullie team.") : "Houd je telefoon bij de hand."}</p>`;
+      else if (S.screen === "intro") what = `<div class="big">Zo begint het</div><p class="mute">${ieder ? "Iedereen speelt op de eigen telefoon. Jullie teamscore is het gemiddelde." : team && mates.length ? (isCap ? "Jij speelt op jouw telefoon voor het hele team." : nm(team.cap) + " speelt op diens telefoon voor jullie team.") : "Houd je telefoon bij de hand."}</p>${geefAan.length ? `<button type="button" data-leider>Andere leider kiezen</button>` : ""}`;
       else what = `<div class="big">Kijk mee bij ${nm(team?.cap)}</div><p class="mute">Die telefoon antwoordt voor jullie team.</p><button data-take="${esc(team?.id || "")}">Ik neem het over</button>`;
       h = `${chip}<p class="mute" style="margin:0">Nu: ${esc(R.name)}</p>${teamTxt}${what}`;
     } else {
