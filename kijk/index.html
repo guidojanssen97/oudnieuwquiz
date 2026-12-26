@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oud en nieuw quiz: kijkversie</title>
+<meta name="description" content="Bekijk hoe de oud en nieuw quiz eruitzag: de tv, een telefoon en alle rondes. Alles speelt vanzelf.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1630;--bg2:#081126;--bg3:#16284d;--ink:#fff7ea;--mute:#c9d4ea;--acc:#ff4d5e;--gold:#ffcf3f;--line:rgba(255,247,234,.18)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif}
+h1,h2{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0}
+button{font:800 16px/1.2 Archivo,sans-serif;color:var(--ink);min-height:46px;padding:8px 18px;border:2px solid var(--line);border-radius:999px;background:transparent;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1a0610}
+button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#1a1206}
+:focus-visible{outline:3px solid #7cc6fe;outline-offset:2px}
+
+/* kijken: tv en telefoon naast elkaar, uitleg en knoppen eronder */
+#kijk{height:100vh;height:100dvh;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) auto;gap:14px 24px;padding:18px 24px;background:var(--bg)}
+#vak{display:grid;place-items:center;container-type:size}
+#beeld{position:relative;width:min(100cqw,100cqh*16/9);aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000;box-shadow:0 0 0 8px #050b1a}
+iframe{border:0;position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+#beeld iframe{width:1280px;height:720px}
+#regie{visibility:hidden}.metregie #regie{visibility:visible;z-index:2}
+#doek{position:absolute;inset:0;z-index:3;display:grid;place-content:center;gap:10px;text-align:center;padding:24px;background:var(--bg3);transition:opacity .35s}
+#doek.weg{opacity:0;pointer-events:none}
+#doek h2{font-size:clamp(24px,4cqw,54px)}
+#telkant{display:grid;align-content:center;justify-items:center;gap:12px}
+#toestel{--b:min(21vw,(100dvh - 240px)*.5);width:var(--b);aspect-ratio:390/780;position:relative;overflow:hidden;border-radius:26px;background:#000;box-shadow:0 0 0 8px #050b1a}
+#tel{width:390px;height:780px}
+#wie{font-weight:800;text-align:center;max-width:var(--b)}
+#onder{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 28px;align-items:center}
+#uitleg{min-height:112px;display:grid;align-content:center;gap:3px}
+#uitleg h2{font-size:22px}
+#uitleg p{max-width:78ch}
+#nu{color:var(--gold);font-weight:600;min-height:1.45em}
+.knoppen{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+#onder .knoppen{max-width:520px}
+@media(max-width:900px),(orientation:portrait){
+  html,body{height:auto}
+  #kijk{height:auto;min-height:100dvh;grid-template:auto auto auto/minmax(0,1fr);padding:12px;gap:14px;align-content:start}
+  #vak{container-type:inline-size}#beeld{width:100cqw;box-shadow:none;border-radius:8px}
+  #onder{grid-column:1;grid-row:2;grid-template-columns:minmax(0,1fr)}.knoppen{justify-content:flex-start}
+  #toestel{--b:min(76vw,340px)}
+}
+
+/* begin en keuzelijst */
+dialog{border:0;padding:0;margin:0;max-width:none;max-height:none;width:100%;height:100%;background:var(--bg);color:var(--ink);overflow:auto}
+.blad{max-width:1120px;margin:auto;padding:clamp(24px,6vh,72px) 24px;display:grid;gap:28px}
+#begin .blad{min-height:100%;align-content:center;max-width:860px}
+#begin h1{font-size:clamp(38px,7vw,76px)}
+#begin p{font-size:clamp(17px,1.6vw,20px);max-width:62ch}
+#begin .knoppen{justify-content:flex-start}
+#begin .pri{min-height:56px;padding:8px 28px;font-size:19px}
+.klein{color:var(--mute);font-size:15px!important}
+#lijst .kop{display:flex;justify-content:space-between;align-items:center;gap:16px}
+#lijst h1{font-size:clamp(28px,4vw,44px)}
+#lijst h2{font-size:20px;margin-bottom:10px}
+.rij{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px}
+.rij button{border-radius:12px;text-align:left;background:var(--bg3);border-color:transparent;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px}
+.rij button:hover{border-color:var(--ink)}
+.rij button[aria-current]{border-color:var(--gold)}
+.rij img{width:52px;height:40px;object-fit:cover;border-radius:6px;margin-left:-4px}
+@media(prefers-reduced-motion:reduce){#doek{transition:none}}
+</style>
+</head>
+<body>
+
+<main id="kijk">
+  <div id="vak"><div id="beeld">
+    <iframe id="tv" title="Het beeld op de tv" allow="autoplay" tabindex="-1"></iframe>
+    <iframe id="regie" title="Het scherm van de quizmaster" tabindex="-1"></iframe>
+    <div id="doek"><h2 id="doekKop">Oud en nieuw quiz</h2><p id="doekSub"></p></div>
+  </div></div>
+  <div id="telkant"><div id="toestel"><iframe id="tel" title="De telefoon van een speler" tabindex="-1"></iframe></div><p id="wie">De telefoon van Anna</p></div>
+  <div id="onder">
+    <div id="uitleg"><h2 id="kop"></h2><p id="tekst"></p><p id="nu" role="status"></p></div>
+    <div class="knoppen">
+      <button id="bLijst">Alle onderdelen</button>
+      <button id="bRegie" aria-pressed="false">Scherm quizmaster</button>
+      <button id="bGeluid" aria-pressed="true">Geluid</button>
+      <button id="bGroot">Volledig scherm</button>
+      <button id="bPauze" aria-pressed="false">Pauze</button>
+      <button id="bVolgende" class="pri">Volgende onderdeel</button>
+    </div>
+  </div>
+</main>
+
+<dialog id="begin"><div class="blad">
+  <h1>Oud en nieuw quiz</h1>
+  <p>Zo zag onze quizavond eruit. Teams speelden met hun eigen telefoon mee en alles kwam samen op de tv. Tussen de rondes klommen de teams op een spelbord naar de top van een berg, met minigames onderweg.</p>
+  <p>Je hoeft zelf niets te doen: verzonnen spelers spelen de quiz voor je na. Je ziet steeds de tv, met daarnaast de telefoon van één speler.</p>
+  <div class="knoppen"><button class="pri" id="bStart">Start de rondleiding</button><button id="bKies">Kies zelf een onderdeel</button></div>
+  <p class="klein">Kijk het liefst op een laptop, eventueel aangesloten op een tv. Er zit geluid bij.</p>
+</div></dialog>
+
+<dialog id="lijst"><div class="blad">
+  <div class="kop"><h1>Wat wil je zien?</h1><button id="bDicht">Sluiten</button></div>
+  <div id="groepen" style="display:grid;gap:28px"></div>
+</div></dialog>
+
+<script src="opslag.js?v=1"></script>
+<script src="../rounds.js?v=24"></script>
+<script src="../rondes/spelen.js?v=14"></script>
+<script src="../rondes/extra.js?v=3"></script>
+<script src="kijk.js?v=1"></script>
+</body>
+</html>
