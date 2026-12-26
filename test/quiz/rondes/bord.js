@@ -423,12 +423,12 @@ const beste=a=>a.indexOf(Math.max(...a));
 // welke voorwerpen kan een team nu gebruiken?
 const doelen=t=>G.teams.filter(x=>x!==t&&x.at>0&&x.at<G.len),ruilers=t=>G.teams.filter(x=>x!==t&&!top(x)&&hoogte(x)>hoogte(t)&&hoogte(x)-hoogte(t)<=12);
 const bruik=l=>l.some(i=>!VANZELF.includes(i)),VANZELF=["paraplu","schoen"],bruikbaar=t=>t.tas.filter(i=>!VANZELF.includes(i)&&(i!=="reus"||doelen(t).length)&&(i!=="hoed"||ruilers(t).length)&&(i!=="bal"||G.teams.length>1));
-const gooiVraag=(t,l,q)=>({kind:"gooi",q,kan:l.length?1:0,sub:`Je gooit twee dobbelstenen en loopt ze allebei.${t.gold?" Eén is van goud: die gooit 3 tot en met 8.":""} Dubbel is 3 oliebollen extra. Minder dan 5 stappen? Dan krijg je oliebollen als troost.${ev("glad")?" Spekglad: elke dobbelsteen krijgt er 1 bij.":""}`,opts:["Gooien",...l.map(i=>"Gebruik: "+SPUL[i].n)],ic:[null,...l]});
+const gooiVraag=(t,l,q)=>({kind:"gooi",q,kan:l.length?1:0,sub:`Je gooit twee dobbelstenen en loopt ze allebei.${t.gold?" Eén is van goud: die gooit 3 tot en met 8.":""} Dubbel is 3 oliebollen extra. Minder dan 7 stappen? Het verschil krijg je in oliebollen.${ev("glad")?" Spekglad: elke dobbelsteen krijgt er 1 bij.":""}`,opts:["Gooien",...l.map(i=>"Gebruik: "+SPUL[i].n)],ic:[null,...l]});
 // een worp: twee dobbelstenen, of drie; de eerste is van goud voor wie goed was in de quizronde
 const dob=()=>1+(R()*6|0),stenen=(t,n=2)=>Array.from({length:n},(_,i)=>dob()+(t.gold&&!i?2:0)),som=l=>l.reduce((a,b)=>a+b,0),glad=xy=>ev("glad")?xy.length:0,worpTekst=k=>`${k.xy.join(" + ")}${k.g?`, plus ${k.g} van het spekglad`:""}: ${stap(k.n)}`,stap=n=>`${n} ${n===1?"stap":"stappen"}`;
-// Weinig gegooid: onder de 5 stappen vult de troostprijs aan tot 7, het gemiddelde van twee stenen. Zelf gekozen stappen (kiesdobbelsteen) tellen niet.
-const troost=k=>k.xy&&k.n<5?7-k.n:0,worpLoon=k=>(k.dub?3:0)+troost(k),
- loonTekst=k=>{const n=worpLoon(k);return !n?"":k.dub&&troost(k)?`Dubbel én weinig stappen: ${n} oliebollen erbij.`:k.dub?`Dubbel gegooid: ${n} oliebollen erbij.`:`Weinig stappen, dus ${n} oliebollen als troost.`};
+// Weinig gegooid: onder de 7 stappen vult de troostprijs aan tot 7, het gemiddelde van twee stenen. Zelf gekozen stappen (kiesdobbelsteen) tellen niet.
+const troost=k=>k.xy&&k.n<7?7-k.n:0,worpLoon=k=>(k.dub?3:0)+troost(k),
+ loonTekst=k=>{const n=worpLoon(k);return !n?"":k.dub&&troost(k)?`Dubbel, en aangevuld tot 7: ${bollen(n)} erbij.`:k.dub?`Dubbel gegooid: ${bollen(n)} erbij.`:`Aangevuld tot 7: ${bollen(n)} erbij.`};
 // zelf kiezen hoeveel stappen, met de kiesdobbelsteen
 function kiesKeuze(t){const op=Array.from({length:11},(_,i)=>2+i),ks=op.map(x=>kom(t,x));return {op,auto:beste(ks.map(k=>waarde(t,k))),p:{q:"Hoeveel stappen?",sub:"",opts:op.map((x,i)=>stapTekst(t,x,ks[i])),ic:ks.map(k=>"v:"+k.y)}}}
 // voorwerpen die iets met het bord of een ander team doen
@@ -446,12 +446,12 @@ async function gooi(t,extra){
   const d=draai(t,1,6,true),xy=stenen(t),g=glad(xy),n=som(xy)+g,k={xy,g,n,dub:xy[0]===xy[1]};t.ry=0;say(`${ww(t,"is","zijn")} aan de beurt`,extra?"Nog een keer gooien!":"Gooien doe je op je telefoon.");if(!extra)roep(t,"klaar");
   await een(t,gooiVraag(t,[],"Jullie zijn aan de beurt"),()=>0);
   kijk(stap(n),"Kijk naar de tv.",t.id);await d.stop(xy,1);d.weg();gain(t,worpLoon(k));
-  say(worpTekst(k),loonTekst(k));await wait(troost(k)?1800:1100);say();return n;
+  say(worpTekst(k),loonTekst(k));await wait(troost(k)>2?1800:1100);say();return n;
 }
 // ---------- alle teams gooien tegelijk op de telefoon; daarna lopen ze achter elkaar ----------
 // Een plan: n = stappen, xy = de worp, item = een voorwerp dat in de eigen beurt nog iets doet
 const halte=()=>Math.round(G.len/2); // wie boven is, begint hier opnieuw
-const planTekst=k=>k.xy?`Je gooide ${worpTekst(k)}${worpLoon(k)?`, met ${worpLoon(k)} oliebollen erbij`:""}`:`Je zet ${stap(k.n)}`;
+const planTekst=k=>k.xy?`Je gooide ${worpTekst(k)}${worpLoon(k)?`, met ${bollen(worpLoon(k))} erbij`:""}`:`Je zet ${stap(k.n)}`;
 async function plan(t){
   const zie=(x,klaar)=>{t.wrp=x+(klaar?" ✓":"");hud();if(klaar)geluid.tik()},q=top(t)?{...t,at:halte()}:t,l=bruikbaar(q);zie(l.length?"voorwerp of gooien?":"gooit…");
   const id=l[await persoon(t,()=>gooiVraag(t,l,"Gooien maar!"),()=>l.length&&R()<.6?1:0)-1];if(id)kwijt(t,id);
@@ -467,7 +467,7 @@ async function samenGooien(){
 // het plan uitvoeren als het team aan de beurt is; geeft het aantal stappen
 async function voerUit(t,k){
   t.wrp="";hud();t.ry=0;kijk(`${ww(t,"is","zijn")} aan de beurt`,"Kijk naar de tv.",t.id);if(k.item){say(SPUL[k.item].n,`${ww(t,"gebruikt","gebruiken")} ${SPUL[k.item].n.toLowerCase()}.`);await wait(1300);await gebruik(t,k.item)}
-  gain(t,worpLoon(k));roep(t,"klaar");say(k.xy?worpTekst(k):`${ww(t,"zet","zetten")} ${stap(k.n)}`,loonTekst(k));await wait(troost(k)?2400:1700);say();return k.n;
+  gain(t,worpLoon(k));roep(t,"klaar");say(k.xy?worpTekst(k):`${ww(t,"zet","zetten")} ${stap(k.n)}`,loonTekst(k));await wait(troost(k)>2?2400:1700);say();return k.n;
 }
 // ---------- de berggrot: het begint met 5 of hoger, en dat getal geldt voor alle teams samen ----------
 // na elke mislukte worp gaat het 1 omlaag, tot en met 2
