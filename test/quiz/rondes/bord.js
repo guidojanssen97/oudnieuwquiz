@@ -643,9 +643,11 @@ async function wed(t){
 // zolang de laatste ronde niet is aangekondigd, gaat een team dat boven is halverwege opnieuw beginnen
 const opnieuw=()=>!isLaatste();
 async function omlaag(t){say("Met de slee naar beneden!",`${ww(t,"begint","beginnen")} halverwege opnieuw. Weer boven is weer een vuurpijl.`);geluid.fuut();roep(t,"Joehoe!");await sleeRit(t,halte());say()}
+// boven komen is 1 vuurpijl waard, voor elk team; het allereerste team krijgt er nog 10 oliebollen bij
+const EERST=10;
 async function bereikt(t){
-  const weer=G.aan.includes(t.id);if(!weer)G.aan.push(t.id);const k=weer?9:G.aan.length,n=k===1?3:k===2?2:1;O.ver=.5;geluid.winst();say(k===1?`${ww(t,"is","zijn")} als eerste op de top!`:`${ww(t,"is","zijn")} ${weer?"weer":"ook"} op de top!`,`Dat levert ${n} ${n===1?"vuurpijl":"vuurpijlen"} op.`);kijk("De top gehaald!","Kijk naar de tv.",t.id);
-  for(let i=0;i<6;i++){setTimeout(()=>{O.vonk.knal(t.p.x+(R()-.5)*10,t.p.y+5+R()*4,t.p.z-3,[t.c,"#fff","#ffcf3f"],70,8,1.3);geluid.knal()},D(i*260))}await wait(900);await pijlErbij(t,n);if(opnieuw())say("Volgende beurt: met de slee omlaag","Er is nog tijd om de berg een tweede keer te beklimmen.");else if(opWeg().length)say("Vanaf nu draaien zij aan het rad","Elke beurt een prijs, en uitzicht over de hele berg.");O.ver=0;await wait(2200);place()}
+  const weer=G.aan.includes(t.id);if(!weer)G.aan.push(t.id);const k=weer?9:G.aan.length;O.ver=.5;geluid.winst();say(k===1?`${ww(t,"is","zijn")} als eerste op de top!`:`${ww(t,"is","zijn")} ${weer?"weer":"ook"} op de top!`,k===1?`Dat levert 1 vuurpijl en ${EERST} oliebollen op.`:"Dat levert 1 vuurpijl op.");kijk("De top gehaald!","Kijk naar de tv.",t.id);
+  for(let i=0;i<6;i++){setTimeout(()=>{O.vonk.knal(t.p.x+(R()-.5)*10,t.p.y+5+R()*4,t.p.z-3,[t.c,"#fff","#ffcf3f"],70,8,1.3);geluid.knal()},D(i*260))}await wait(900);await pijlErbij(t);if(k===1){gain(t,EERST);await wait(900)}if(opnieuw())say("Volgende beurt: met de slee omlaag","Er is nog tijd om de berg een tweede keer te beklimmen.");else if(opWeg().length)say("Vanaf nu draaien zij aan het rad","Elke beurt een prijs, en uitzicht over de hele berg.");O.ver=0;await wait(2200);place()}
 async function land(t){
   if(top(t)){await bereikt(t);say();return}
   const y=t.gerrit===t.at?"meeuw":veld(t.at),m=maal();O.hup(t.at);t.gerrit=null;const langs=["kraam","winkel","meeuw"].includes(y);
@@ -759,11 +761,21 @@ async function finale(){
   G.active=null;O.doel=null;G.ph="eind";O.nacht=1;$("rail").hidden=true;muziek(null);hud();card();say();
   if(G.vuur){clearInterval(G.vuur);G.vuur=0;O.pijl.visible=true;O.pijl.position.y-=46;$("card").classList.remove("slot")}
   if(!G.bonus){
-    const per=punten(actief()),P=[["Quizkampioen","de meeste punten in de quizrondes",t=>Math.round(gem(t,per)*10)],["Minigamebaas","de meeste minigames gewonnen",t=>t.stat.mini],["Wandelaar","de meeste stappen gezet",t=>t.stat.stap],["Pechvogel","de meeste tegenslag",t=>t.stat.pech]];
+    // er is altijd minstens één bonusvuurpijl minder dan er teams zijn, en een team kan er hooguit één winnen
+    const per=punten(actief()),P=[["Quizkampioen","de meeste punten in de quizrondes",t=>Math.round(gem(t,per)*10)],["Minigamebaas","de meeste minigames gewonnen",t=>t.stat.mini],["Pechvogel","de meeste tegenslag",t=>t.stat.pech]].slice(0,Math.max(1,G.teams.length-1)),had=[];
     const rijk=G.teams.filter(t=>t.ol>=RUIL);
     if(rijk.length){say("De kramen ruimen op",`Elke ${RUIL} oliebollen die je over hebt, worden nog één vuurpijl.`);kijk("De kramen ruimen op","Kijk naar de tv.");await wait(2600);for(const t of rijk){const n=t.ol/RUIL|0;gain(t,-n*RUIL);t.vp+=n;hud();geluid.winst();burst(t.p,t.c,60);roep(t,"blij");say(`${n} ${n===1?"vuurpijl":"vuurpijlen"} voor ${t.name}`);await wait(1400)}bewaar()}
-    say("Eerst nog dit","Vier bonusvuurpijlen worden uitgereikt.");kijk("Bonusvuurpijlen!","Kijk naar de tv.");await wait(2600);say();
-    for(const [n,u,f] of P){const m=Math.max(...G.teams.map(f));card(`<p class="k">Bonusvuurpijl</p><h2>${n}</h2><p>Voor ${u}.</p><div class="wie" id="bw"></div>`);geluid.worp();await wait(2000);if(m<=0){$("bw").innerHTML="<b>Niemand</b>";await wait(1400);continue}const w=G.teams.filter(t=>f(t)===m);w.forEach(t=>t.vp++);$("bw").innerHTML=w.map(t=>`<div>${face(t.fig)}<b style="color:${t.c}">${esc(t.name)}</b>${lid(t)}</div>`).join("");faces($("bw"));hud();geluid.winst();await wait(2500)}
+    say(P.length>1?`Nog ${P.length===2?"twee":"drie"} bonusvuurpijlen`:"Nog één bonusvuurpijl",P.length>1?"Elk team kan er hooguit één winnen.":"");kijk("Bonusvuurpijlen!","Kijk naar de tv.");await wait(2600);say();
+    for(const [n,u,f] of P){
+      card(`<p class="k">Bonusvuurpijl</p><h2>${n}</h2><p>Voor ${u}.</p><div class="wie" id="bw"></div><p id="bu"></p>`);geluid.worp();await wait(2000);
+      // de beste die nog niets won; bij gelijke stand het team met de minste vuurpijlen en daarna de minste oliebollen
+      const m=Math.max(...G.teams.map(f)),l=G.teams.filter(t=>f(t)>0&&!had.includes(t)).sort((a,b)=>f(b)-f(a)||a.vp-b.vp||a.ol-b.ol),t=l[0];
+      if(!t){$("bw").innerHTML="<b>Niemand</b>";await wait(1400);continue}
+      const al=G.teams.filter(q=>f(q)===m&&f(t)<m),gelijk=l.filter(q=>f(q)===f(t)).length>1;had.push(t);t.vp++;
+      $("bw").innerHTML=`<div>${face(t.fig)}<b style="color:${t.c}">${esc(t.name)}</b>${lid(t)}</div>`;faces($("bw"));
+      $("bu").textContent=al.length?`${al.length>1?al.map(q=>q.name).join(" en ")+" hadden":ww(al[0],"had","hadden")} er al een, dus deze gaat door naar de volgende.`:gelijk?"Gelijke stand: dan wint het team met de minste vuurpijlen.":"";
+      hud();geluid.winst();await wait(al.length||gelijk?4200:2500)
+    }
     card();G.bonus=true;bewaar();
   }
   // iedereen klimt naar de top; daar gaan de vuurpijlen de lucht in
@@ -839,7 +851,7 @@ async function tv(){
     await poort({txt:"De tv toont de teams en de bedoeling",knoppen:[["1","Laat de berg zien"]]});card();
     // van de start naar de top
     G.ph="tocht";kijk("Kijk naar de tv","Een rondje over de berg.");muziek("bord");const zie=(i,a,b,v=1)=>{const p=N[i].p,q=i&&i<G.len&&/kraam|winkel/.test(N[i].t)?O.naast(i,2.4):p;O.vast=O.gbaan[i]?heelBaan(i):i===G.len?[vec(p.x,p.y+6.5,p.z+24),vec(p.x,p.y+6.2,p.z)]:[vec((p.x+q.x)/2*.97,p.y+5*v,p.z+12.5*v),vec((p.x+q.x)/2,p.y+2.4,(p.z+q.z)/2)];say(a,b)},eerste=t=>N.findIndex(n=>n.t===t);
-    for(const [i,a,b] of [[0,"De start","Hier begint iedereen, onder aan de Oudejaarsberg."],[O.kr[0],"De vuurpijlkraam","Hier koop je vuurpijlen, 10 oliebollen per stuk."],[eerste("wak"),"De steile ijstrap","Veel korter, maar niet zonder gevaar."],[O.grot.i,"De berggrot","De beer laat je door met 5 of hoger. Lukt het niet, dan wordt het voor iedereen makkelijker."],[eerste("winkel"),"De winkel","Voor dobbelstenen, rotjes en een reuzensneeuwbal."],[eerste("lawine"),"De losse sneeuwbal","Rolt over het pad en beukt teams omlaag."],[eerste("glij"),"De glijbaan","Kom je hierop, dan glij je een stuk terug."],[G.len,"De top!","Wie hier als eerste is, krijgt 3 vuurpijlen. De tweede krijgt er 2, de rest 1."]])if(i>=0){zie(i,a,b,i===G.len?1.35:1);await wait(4400+b.length*28)}O.vast=null;say();
+    for(const [i,a,b] of [[0,"De start","Hier begint iedereen, onder aan de Oudejaarsberg."],[O.kr[0],"De vuurpijlkraam","Hier koop je vuurpijlen, 10 oliebollen per stuk."],[eerste("wak"),"De steile ijstrap","Veel korter, maar niet zonder gevaar."],[O.grot.i,"De berggrot","De beer laat je door met 5 of hoger. Lukt het niet, dan wordt het voor iedereen makkelijker."],[eerste("winkel"),"De winkel","Voor dobbelstenen, rotjes en een reuzensneeuwbal."],[eerste("lawine"),"De losse sneeuwbal","Rolt over het pad en beukt teams omlaag."],[eerste("glij"),"De glijbaan","Kom je hierop, dan glij je een stuk terug."],[G.len,"De top!",`Wie hier komt, krijgt een vuurpijl. Het eerste team krijgt er ${EERST} oliebollen bij.`]])if(i>=0){zie(i,a,b,i===G.len?1.35:1);await wait(4400+b.length*28)}O.vast=null;say();
     G.gezien=true;await bewaar(); // vanaf nu mogen de poppetjes van alles doen
   }
   muziek("bord");let al=G.done[S.r]&&G.cur?.r!==S.r;if(!al)await beurt();
