@@ -2,6 +2,7 @@
 window.SPELEN=(()=>{
 // stick, a (grote knop met opschrift) en lr (links en rechts om en om) bepalen de controller.
 // soort: niets = ieder team voor zich, "ploeg" = twee ploegen van teams, "een" = één team tegen de rest (een: wat dat ene team anders doet).
+// Kan dat niet met gelijke aantallen teams, zoals bij drie, dan speelt bij "ploeg" elk team voor zich; apart: dat is altijd zo (zijden).
 // gem: de ploeg telt als gemiddelde, dan hoeven de ploegen niet even groot te zijn. De spellen met soort staan in samen.js.
 const META={
  schots:{n:"Van de schots",maat:"tellen volgehouden",zwaar:1,u:"Duw de rest van de ijsschots en blijf er zelf op. Pas op: de schots brokkelt af.",stick:1,a:"Beuken",duel:1,s:"Loop en beuk"},
@@ -14,10 +15,10 @@ const META={
  kurk:{n:"Kurkenknaller",plek:1,u:"Tik zo snel als je kunt en laat als eerste de kurk knallen.",a:"Schudden!",duel:1,s:"Tik, tik, tik!"},
  schaats:{n:"Schaatsen op de vaart",plek:1,u:"Tik om en om links en rechts. De verkeerde kant remt je af. Houd in voor de rode bochten, anders vlieg je eruit.",lr:1,duel:1,s:"Om en om tikken"},
  stil:{n:"Loop maar stil",plek:1,u:"Houd de knop in om te lopen. Laat los zodra de nachtwaker omkijkt, anders moet je een stuk terug.",a:"Lopen",hou:1,duel:1,s:"Inhouden is lopen"},
- hockey:{n:"IJshockey",soort:"ploeg",u:"Twee ploegen, één puck. De ploeg die als eerste drie keer scoort, wint.",stick:1,a:"Schieten",duel:1,s:"Loop en schiet"},
+ hockey:{n:"IJshockey",soort:"ploeg",u:"Twee ploegen, één puck. De ploeg die als eerste drie keer scoort, wint.",ul:"Elk team heeft een eigen doel. Wie als eerste drie keer scoort bij een ander team, wint.",stick:1,a:"Schieten",duel:1,s:"Loop en schiet"},
  rotjes:{n:"Rotjesregen",maat:"tellen volgehouden",u:"Blijf uit de rode cirkels, daar valt vuurwerk. Bij de derde knal lig je eruit.",stick:1,duel:1,s:"Blijf uit het rood"},
  touw:{n:"Trek ze in het wak",soort:"ploeg",gem:1,u:"Houd in om te trekken, laat los om uit te rusten. Druk je allemaal tegelijk, dan geef je een harde ruk. Tel dus hardop af!",a:"Trekken",hou:1,duel:1,s:"Samen drukken, samen rusten"},
- bob:{n:"Bobsleerace",soort:"ploeg",gem:1,u:"Iedereen stuurt samen één slee. Springen lukt alleen als minstens de helft tegelijk drukt.",stick:1,a:"Springen",duel:1,s:"Samen sturen en springen"},
+ bob:{n:"Bobsleerace",soort:"ploeg",gem:1,u:"Je stuurt samen één slee. Springen lukt alleen als minstens de helft tegelijk drukt.",stick:1,a:"Springen",duel:1,s:"Samen sturen en springen"},
  pop:{n:"Sneeuwpop bouwen",soort:"ploeg",u:"Rol een sneeuwbal tot de ring goud wordt en duw hem naar je eigen cirkel. Drie ballen op elkaar wint. Beuk om een bal af te pakken.",stick:1,a:"Beuken",duel:1,s:"Duw en beuk"},
  reus:{n:"De sneeuwreus",soort:"een",u:"De groep steekt alle vuurkorven aan door erbij te staan en ontdooit bevroren vrienden. De reus wint als iedereen tegelijk bevroren is.",stick:1,a:"Sprinten",s:"Steek de vuren aan",een:{a:"Bevriezen",s:"Vang ze allemaal",u:"Jullie zijn de reus. Loop naar de anderen en blaas ze bevroren."}},
  helling:{n:"Oliebollenhelling",soort:"een",u:"De groep klimt omhoog en luidt de bel. Boven rolt één team oliebollen omlaag. Schuil achter de rotsen of spring eroverheen.",stick:1,a:"Springen",s:"Klim naar de bel",een:{a:"Rollen",s:"Rol ze omver",u:"Jullie staan boven. Loop heen en weer en rol oliebollen omlaag."}},
@@ -29,10 +30,15 @@ function verdeel(soort,maten,al=0){const k=maten.length;if(!soort)return null;if
   let best=1e9,l=[];for(let m=1;m<2**k-(k>1?1:0);m+=2){let v=0,c=0;for(let i=0;i<k;i++){const q=m>>i&1;v+=q?maten[i]:-maten[i];c+=q?1:-1}const sc=Math.abs(v)*10+Math.abs(c);if(sc<best){best=sc;l=[]}if(sc===best)l.push(m)}
   const m=l[Math.random()*l.length|0];return maten.map((_,i)=>m>>i&1?0:1)}
 
+// aan welke kant staat elk team? Nooit twee teams tegen één: bij een oneven aantal krijgt elk team een eigen kant (0, 1, 2 en verder).
+const zijden=(id,maten,al)=>{const M=META[id],k=maten.length;return M.apart||M.soort==="ploeg"&&k%2?maten.map((_,i)=>i):verdeel(M.soort,maten,al)};
+// speelt elk team hier voor zich, elk met een eigen kant?
+const los=(id,zij)=>!!zij&&(!!META[id].apart||Math.max(...zij)>1);
+
 // één korte zin over hoe het eerlijk blijft als teams niet even groot zijn. zij: per team aan welke kant het staat.
 const eerlijk=(id,maten,zij)=>{const M=META[id],mx=Math.max(...maten),on=maten.some(m=>m!==mx);if(mx<2)return "";if(M.soort==="een")return "Hoe groter de groep, hoe meer ze samen moeten doen.";
   if(M.heel)return on&&id==="orkest"&&maten.includes(1)?"Wie alleen speelt, heeft een hartje extra.":"";
-  if(M.soort){const n=k=>maten.reduce((s,m,i)=>s+(zij?.[i]===k?m:0),0);return n(0)===n(1)?"":id==="pop"?"Bij de kleinste ploeg groeien de ballen sneller.":id==="hockey"?"De kleinste ploeg schaatst iets sneller.":M.gem?"Het gemiddelde van de ploeg telt.":""}
+  if(M.soort){const n=k=>maten.reduce((s,m,i)=>s+(zij?.[i]===k?m:0),0),L=los(id,zij);return maten.every((_,k)=>!n(k)||n(k)===n(0))?"":id==="pop"?`Bij ${L?"kleine teams":"de kleinste ploeg"} groeien de ballen sneller.`:id==="hockey"?`${L?"Kleine teams schaatsen":"De kleinste ploeg schaatst"} iets sneller.`:M.gem?`Het gemiddelde van ${L?"je team":"de ploeg"} telt.`:""}
   return "Het gemiddelde van je team telt."+(!on?"":M.zwaar?" Kleinere teams beuken harder.":id==="sneeuw"?" Kleinere teams hebben meer hartjes.":id==="pakjes"?" Grotere teams lopen wat sneller.":"")};
 
 // ---------- controller op de telefoon ----------
@@ -51,7 +57,7 @@ function pad(el,id,stuur,alleen){
   hart=setInterval(()=>{if(Date.now()-laatst>900&&(s.x||s.y||s.h||s.k||s.b))nu()},500);nu();
   return ()=>{clearInterval(hart);clearTimeout(wacht)}}
 const PAD={};
-if(!window.W3)return {META,PAD,pad,eerlijk,rol,verdeel};
+if(!window.W3)return {META,PAD,pad,eerlijk,rol,zijden,los};
 
 const {T,TAU,R,clamp,mix,zacht,sr,herzaad,Bouw,bol,halve,cil,kegel,ring,pil,doos,blok,ster,MAT,P,figuur,beweeg,ramen,lampjes,boog,doek,bordje}=W3;
 const V=(x,y,z)=>new T.Vector3(x,y,z),tussen=(a,b)=>a+R()*(b-a),af2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),pak=a=>a[R()*a.length|0],ST=(k,o={})=>new T.MeshStandardMaterial({color:k,roughness:.8,envMapIntensity:.4,...o});
@@ -61,11 +67,11 @@ const K=["#e5344a","#2f8cff","#ffcf3f","#1fa866","#a45bff"],KL=["#ff5a6b","#3d9b
 function speel({id,teams,zij,rust=[],oefen=false,geluid={},roep=()=>{},stand=()=>{},naKlaar}){
   herzaad(5+Object.keys(META).indexOf(id)*13);const w=W3.wereld(36),sc=w.scene,g=new Proxy(geluid,{get:(o,k)=>o[k]||(()=>{})});
   const A={id,w,sc,sp:[],teams,t:0,loopt:false,klaar:false,g,roep,oefen,cam:{p:V(0,18,21),k:V(0,.5,0)},schok:0};
-  const maten=teams.map(t=>Math.max(1,t.leden.filter(l=>!rust.includes(l.id)).length)),mx=Math.max(...maten),mn=Math.min(...maten);A.maten=maten;A.soort=META[id].soort;A.zij=A.soort?zij||verdeel(A.soort,maten):null;
+  const maten=teams.map(t=>Math.max(1,t.leden.filter(l=>!rust.includes(l.id)).length)),mx=Math.max(...maten),mn=Math.min(...maten);A.maten=maten;A.soort=META[id].soort;A.zij=zij||zijden(id,maten);A.los=los(id,A.zij);A.NZ=A.zij?Math.max(...A.zij)+1:0;A.KL=A.los?teams.map(t=>t.c):KL;
   A.speler=(l,t,ti)=>{const f=figuur(t.fig),n=new T.Group(),r=new T.Mesh(new T.RingGeometry(.72,.95,30),new T.MeshBasicMaterial({color:t.c}));r.rotation.x=-Math.PI/2;r.position.y=.07;n.add(f,r);sc.add(n);
-    const p={id:l.id,naam:l.name,t,ti,kl:t.c,g:n,f,ring:r,x:0,y:0,z:0,vx:0,vy:0,vz:0,ry:0,zij:A.zij&&ti>=0?A.zij[ti]:0,in:{x:0,y:0,k:0,h:0,b:0},k0:0,b0:0,bot:!!l.bot,uit:false,v:0,hart:0,duizel:0,koel:0,schrik:0,laatst:0,th:0};
+    const p={id:l.id,naam:l.name,t,ti,kl:t.c,g:n,f,ring:r,x:0,y:0,z:0,vx:0,vy:0,vz:0,ry:0,zij:A.zij&&ti>=0?A.zij[ti]:0,in:{x:0,y:0,k:0,h:0,b:0},k0:0,b0:0,bot:!!l.bot,uit:false,v:0,hart:0,duizel:0,koel:0,schrik:0,laatst:0,tx:0,th:0};
     p.macht=META[id].zwaar&&maten[ti]?(mx/maten[ti])**.13:1;
-    p.bord=(extra=p.ex??"")=>{p.ex=extra;const s=[A.t>4&&(A.tagWeg||t.leden.length<2)?"":p.naam,extra].filter(x=>x!=="").join("  ");if(s===p.bs)return;p.bs=s;if(p.tag){p.tag.material.map.dispose();p.tag.material.dispose();n.remove(p.tag)}p.tag=null;if(!s)return;p.tag=bordje(s,t.c,{h:(A.tagH||(A.t>4?t.leden.length<2?.62:.5:.6))/n.scale.x*Math.min(1.25,A.s**.5)});p.tag.position.y=A.tagY||3.1;n.add(p.tag)};
+    p.bord=(extra=p.ex??"")=>{p.ex=extra;const s=[p.naam,extra].filter(x=>x!=="").join("  ");if(s===p.bs)return;p.bs=s;if(p.tag){p.tag.material.map.dispose();p.tag.material.dispose();n.remove(p.tag)}p.tag=null;if(!s)return;p.tag=bordje(s,t.c,{h:(A.tagH||(A.t>4&&t.leden.length>1?.5:.6))/n.scale.x*Math.min(1.25,A.s**.5)});p.tag.position.y=A.tagY||3.1;n.add(p.tag)};
     A.sp.push(p);return p};
   teams.forEach((t,ti)=>(t.leden.length?t.leden:[{id:"bot-"+t.id,name:t.name,bot:1}]).forEach(l=>rust.includes(l.id)||A.speler(l,t,ti)));
   w.figuren=alle=>A.sp.filter(p=>alle||p.g.visible&&p.y>-1.5).map(p=>p.f);
@@ -74,15 +80,16 @@ function speel({id,teams,zij,rust=[],oefen=false,geluid={},roep=()=>{},stand=()=
   // twee ploegen: de ring onder je voeten toont je ploeg. Wie aan de kant staat, moedigt aan vanaf de rand (x van de eigen helft, y, z).
   A.kant=z=>A.sp.filter(p=>p.zij===z);
   A.bank=[];A.langs=(x,y,z)=>teams.forEach((t,ti)=>t.leden.filter(l=>rust.includes(l.id)).forEach(l=>{const f=figuur(t.fig),g=new T.Group(),k=A.zij?A.zij[ti]:+(ti>=teams.length/2),nr=A.bank.filter(b=>b.k===k).length,tag=bordje(l.name,t.c,{h:.6});tag.position.y=3.1;g.add(f,tag);g.position.set((k?1:-1)*(x+nr*2.2),y,z);f.doe="rust";sc.add(g);A.bank.push({id:l.id,f,t,k,hup:0})}));
-  A.ringen=()=>A.sp.forEach(p=>p.ring.material.color.set(KL[p.zij]));
-  A.wint=z=>{if(A.klaar)return;A.sp.forEach(p=>p.v=+(p.zij===z));A.stop()};
+  A.ringen=()=>A.sp.forEach(p=>p.ring.material.color.set(A.KL[p.zij]));
+  // ieder voor zich: ver(z) zegt hoe ver kant z kwam (0 tot 1), voor de volgorde achter de winnaar
+  A.wint=(z,ver)=>{if(A.klaar)return;A.sp.forEach(p=>p.v=p.zij===z?2:A.los&&ver?ver(p.zij):0);A.stop()};
   // spellen met een eigen telefoonscherm: zie() stuurt een speler wat er op zijn scherm hoort. z hoort bij dit ene potje.
   A.z=R().toString(36).slice(2,8);A.zie=(p,d)=>{if(p.bot||!window.QDB?.stuur)return;const j=JSON.stringify(d),n=performance.now();if(j===p.zj&&n-p.zt<2500)return;p.zj=j;p.zt=n;try{QDB.stuur("zie-"+p.id+"/x",{...d,z:A.z,n:p.en||0})}catch{}};
   A.stand=stand; // tellers bovenin beeld: lijst van [tekst, kleur]
   // ieder heeft h hartjes; wie in een kleiner team zit, krijgt er wat bij
   A.hartjes=h=>teams.forEach((t,ti)=>{const l=A.sp.filter(p=>p.ti===ti),H=Math.round(h*l.length*(mx/l.length)**.35);l.forEach((p,j)=>p.hart=Math.floor(H/l.length)+(j<H%l.length?1:0))});
-  // twee ongelijke ploegen: hoeveel groter is de andere ploeg dan die van kant z?
-  A.scheef=z=>A.kant(1-z).length/Math.max(1,A.kant(z).length);
+  // ongelijke kanten: hoeveel groter is de grootste andere kant dan die van kant z?
+  A.scheef=z=>Math.max(...[...Array(A.NZ).keys()].filter(k=>k!==z).map(k=>A.kant(k).length))/Math.max(1,A.kant(z).length);
   A.maat=()=>Math.round(A.t*10)/10; // hoe ver kwam je: tellen, sprongen of rondes
   A.over=()=>A.sp.filter(p=>!p.uit);
   A.eruit=p=>{if(p.uit)return;p.uit=true;p.v=p.w=A.maat();g.kwijt()};
@@ -106,14 +113,20 @@ function speel({id,teams,zij,rust=[],oefen=false,geluid={},roep=()=>{},stand=()=
     if(A.loopt){const v4=A.t>4;A.t+=dt;if(A.t>4&&!v4)A.sp.forEach(p=>p.bord());for(const p of A.sp)if(p.bot&&!p.uit)sp.bot?.(p,dt,A.t);sp.stap(dt,A.t)}else sp.rust?.(dt,klok);
     sp.altijd?.(dt,klok);for(const b of A.bank){b.hup=Math.max(0,b.hup-dt);b.f.doe=b.hup>0?"juich":A.beste?A.beste.includes(b.t)?"juich":"sip":"rust";beweeg(b.f,dt,t,1)}A.vonk.stap(dt);A.pluis.stap(dt);
     for(const p of A.sp){p.g.position.set(p.x,p.y,p.z);const v=Math.hypot(p.vx,p.vz);if(v>.6&&!p.vast&&A.loopt)p.ry=Math.atan2(p.vx,p.vz);let d=((p.ry-p.f.rotation.y+Math.PI)%TAU+TAU)%TAU-Math.PI;p.f.rotation.y+=d*zacht(14,dt);
-      if(A.loopt&&!p.uit&&!p.eigen)p.f.doe=p.y>.25?"sprong":p.duizel>0?"val":p.draagt?"draag":v>.9?"ren":"rust";beweeg(p.f,dt,t,clamp(v/6,.6,1.7));{const q=p.schrik>0&&A.loopt&&(p.schrik*14|0)%2;p.f.scale.setScalar(q?.84:1);if(!p.vast)p.ring.visible=!q}/* geraakt: kort trillen, maar nooit onzichtbaar */if(p.tag)p.tag.visible=p.g.visible}naambordjes(dt);
+      if(A.loopt&&!p.uit&&!p.eigen)p.f.doe=p.y>.25?"sprong":p.duizel>0?"val":p.draagt?"draag":v>.9?"ren":"rust";beweeg(p.f,dt,t,clamp(v/6,.6,1.7));{const q=p.schrik>0&&A.loopt&&(p.schrik*14|0)%2;p.f.scale.setScalar(q?.84:1);if(!p.vast)p.ring.visible=!q}/* geraakt: kort trillen, maar nooit onzichtbaar */if(p.tag)p.tag.visible=p.g.visible}
     if(A.klaar){einde+=dt;if(!oefen&&win.length&&(einde*5|0)!==((einde-dt)*5|0)){const p=pak(win);A.vonk.knal(p.x+tussen(-3,3),p.y+tussen(4,7),p.z+tussen(-2,2),[p.kl,"#ffffff","#ffcf3f"],34,6,1.1)}}
-    const c=A.cam,e=zacht(A.klaar?2.2:A.loopt?A.camK||5:1.7,dt);cp.lerp(c.p,e);ck.lerp(c.k,e);A.schok=Math.max(0,A.schok-dt*1.6);w.cam.position.copy(cp);if(A.schok)w.cam.position.add(V((R()-.5)*A.schok,(R()-.5)*A.schok,0));w.cam.lookAt(ck)};
+    const c=A.cam,e=zacht(A.klaar?2.2:A.loopt?A.camK||5:1.7,dt);cp.lerp(c.p,e);ck.lerp(c.k,e);A.schok=Math.max(0,A.schok-dt*1.6);w.cam.position.copy(cp);if(A.schok)w.cam.position.add(V((R()-.5)*A.schok,(R()-.5)*A.schok,0));w.cam.lookAt(ck);w.cam.updateMatrixWorld();naambordjes(dt)};
   // namen schuiven omhoog als ze anders over elkaar heen vallen
-  const pr=V(0,0,0);function naambordjes(dt){const l=[],cam=w.cam,as=cam.aspect;for(const p of A.sp){if(!p.tag||!p.g.visible)continue;const y0=A.tagY||3.1,sc=p.g.scale.y;pr.set(p.x,p.y+y0*sc,p.z).project(cam);if(pr.z>1)continue;const d=Math.max(1,cam.position.distanceTo(p.g.position)),k=1/(d*Math.tan(cam.fov*Math.PI/360));l.push({p,x:pr.x*as,y:pr.y,w:p.tag.scale.x*sc*k*.46,h:p.tag.scale.y*sc*k*.62,k,sc,y0})}
-    l.sort((a,b)=>a.y-b.y);l.forEach((a,i)=>{let y=a.y;for(let r=0;r<3;r++)for(let j=0;j<i;j++){const b=l[j];if(Math.abs(a.x-b.x)<a.w+b.w&&Math.abs(y-b.y)<(a.h+b.h)/2)y=b.y+(a.h+b.h)/2}const op=A.tagY&&!A.tagLos?0:Math.min(2.6,(y-a.y)/a.k/a.sc);a.y=y;a.p.th+=(op-a.p.th)*zacht(9,dt);a.p.tag.position.y=a.y0+a.p.th})}
+  const pr=V(0,0,0),re=V(0,0,0),bo=V(0,0,0);function naambordjes(dt){const l=[],cam=w.cam,as=cam.aspect;for(const p of A.sp){if(!p.tag||!p.g.visible)continue;const y0=A.tagY||3.1,sc=p.g.scale.y;pr.set(p.x,p.y+y0*sc,p.z).project(cam);if(!(pr.z<=1)||!isFinite(pr.x+pr.y))continue;const d=Math.max(1,cam.position.distanceTo(p.g.position)),k=1/(d*Math.tan(cam.fov*Math.PI/360)),ts=p.tag.userData.s??=p.tag.scale.clone();/* ver weg blijft een naam leesbaar */p.tag.scale.copy(ts).multiplyScalar(clamp(.064/(ts.y*sc*k),1,2.2));l.push({p,x:pr.x*as,y:pr.y,as,w:p.tag.scale.x*sc*k*.46,h:p.tag.scale.y*sc*k*.62,k,sc,y0})}
+    // elke naam zoekt de vrije plek die het dichtst bij zijn poppetje is: erboven, of er schuin naast, en altijd binnen beeld
+    // (wie vooraan staat kiest eerst; een naam blijft liever staan waar hij stond, zodat hij niet heen en weer springt)
+    re.setFromMatrixColumn(cam.matrixWorld,0);bo.setFromMatrixColumn(cam.matrixWorld,1);for(const a of l)a.p.dk=a.p.dk?a.p.dk+(a.k-a.p.dk)*zacht(1.5,dt):a.k;l.sort((a,b)=>b.p.dk-a.p.dk);const vast=!!A.tagY&&!A.tagLos,gezet=[];
+    for(const a of l){const p=a.p,mx=as*.985-a.w*1.1,my=.93-a.h/2;let bx=clamp(a.x,-mx,mx),by=Math.min(my,a.y),kost=1e9,kx=bx,ky=by;const ky0=by;
+      if(!vast)for(let i=-4;i<17;i++)for(let j=-4;j<5;j++){const x=clamp(a.x+j*a.w*.55,-mx,mx),y=Math.min(my,ky0+i*a.h/2),q=Math.abs(y-a.y)*(i<0?a.y>my?1.2:2.2:1)+Math.abs(x-a.x)*.7+.35*(Math.abs(x-a.x-p.tx)+Math.abs(y-a.y-p.th));if(q<kost&&!gezet.some(b=>Math.abs(x-b.x)<a.w+b.w&&Math.abs(y-b.y)<(a.h+b.h)/2*.97)){kost=q;kx=x;ky=y}}
+      gezet.push({x:kx,y:ky,w:a.w,h:a.h});const e=zacht(13,dt);p.tx+=(kx-a.x-p.tx)*e;p.th+=(ky-a.y-p.th)*e;
+      const ux=clamp(a.x+p.tx,-mx,mx)-a.x,uy=Math.min(my,a.y+p.th)-a.y,m=1/a.k/a.sc;p.tag.position.set(0,a.y0,0).addScaledVector(re,ux*m).addScaledVector(bo,uy*m)}}
   function eind(){
-    roep(oefen?"":"Klaar!","klaar");g.klaar?g.klaar():g.winst();const per=teams.map(t=>{let l=A.sp.filter(p=>p.t===t);if(!l.length)l=A.kant(A.zij[teams.indexOf(t)]);return {t,v:l.reduce((s,p)=>s+p.v,0)/l.length}}).sort((a,b)=>b.v-a.v);per.forEach((x,i)=>{x.pl=i&&Math.abs(per[i-1].v-x.v)<1e-6?per[i-1].pl:i&&A.soort?1:i;const M=META[id],l=A.sp.filter(p=>p.t===x.t),gm=l.length>1&&!M.heel?"gemiddeld ":"",nl=v=>v.toLocaleString("nl-NL",{maximumFractionDigits:1});x.txt=M.plek?gm+"plek "+nl(n-x.v):M.maat?`${gm}${nl(l.reduce((s,p)=>s+(p.w??p.v),0)/l.length)} ${M.maat}`:M.tel?`${gm}${nl(x.v)} ${M.tel}`:""});
+    roep(oefen?"":"Klaar!","klaar");g.klaar?g.klaar():g.winst();const per=teams.map(t=>{let l=A.sp.filter(p=>p.t===t);if(!l.length)l=A.kant(A.zij[teams.indexOf(t)]);return {t,v:l.reduce((s,p)=>s+p.v,0)/l.length}}).sort((a,b)=>b.v-a.v);per.forEach((x,i)=>{x.pl=i&&Math.abs(per[i-1].v-x.v)<1e-6?per[i-1].pl:i&&A.soort&&!A.los?1:i;const M=META[id],l=A.sp.filter(p=>p.t===x.t),gm=l.length>1&&!M.heel?"gemiddeld ":"",nl=v=>v.toLocaleString("nl-NL",{maximumFractionDigits:1});x.txt=M.plek?gm+"plek "+nl(n-x.v):M.maat?`${gm}${nl(l.reduce((s,p)=>s+(p.w??p.v),0)/l.length)} ${M.maat}`:M.tel?`${gm}${nl(x.v)} ${M.tel}`:""});
     const beste=per.filter(x=>!x.pl).map(x=>x.t);setTimeout(()=>{A.beste=beste;A.sp.forEach(p=>{p.schrik=0;p.eigen=1;if(beste.includes(p.t)){p.g.visible=true;if(sp.podium&&(p.y<-.5||Math.abs(p.x)>40)){const z=sp.podium;p.x=z[0]+(win.length-beste.length/2)*2;p.y=z[1];p.z=z[2]}p.vx=p.vz=0;p.ry=0;p.f.doe="juich";win.push(p)}else if(p.g.visible)p.f.doe="sip"});
       if(!oefen&&win.length){w.cam.near=.5;w.cam.updateProjectionMatrix();const m=win.reduce((s,p)=>s.add(V(p.x,p.y,p.z)),V(0,0,0)).multiplyScalar(1/win.length),b=Math.max(3,...win.map(p=>Math.abs(p.x-m.x)));A.cam={p:V(m.x,m.y+4.5+b*.5,m.z+8.5+b*1.5),k:V(m.x,m.y+1.6,m.z)}}},oefen?200:900);
     setTimeout(()=>naKlaar?.(per),oefen?1600:4200)}
@@ -365,6 +378,7 @@ stil(A){
 
 // ---------- 11. ijshockey ----------
 hockey(A){
+  if(A.los)return SPEL.hockeyLos(A);
   buiten(A,{n:.6});grondvlak(A,"#dfe9ff",-.06);const X=13*A.s,Z=7*A.s,GB=3.3*A.s,b=new Bouw();const ijs=new T.Mesh(new T.PlaneGeometry(X*2,Z*2),new T.MeshStandardMaterial({roughness:.12,metalness:.05,envMapIntensity:.8,map:doek(1024,552,(c,w,h)=>{c.fillStyle="#e4f5ff";c.fillRect(0,0,w,h);c.lineWidth=9;c.strokeStyle="#ff6b78";c.beginPath();c.moveTo(w/2,0);c.lineTo(w/2,h);c.stroke();c.strokeStyle="#4a9dff";c.beginPath();c.arc(w/2,h/2,88,0,TAU);c.stroke();for(const x of [.3,.7]){c.beginPath();c.moveTo(w*x,0);c.lineTo(w*x,h);c.stroke()}for(const x of [0,w]){c.fillStyle="rgba(74,157,255,.25)";c.beginPath();c.arc(x,h/2,120,0,TAU);c.fill();c.stroke()}})}));ijs.rotation.x=-Math.PI/2;ijs.position.y=.02;ijs.receiveShadow=true;A.sc.add(ijs);
   for(const s of [-1,1]){for(let x=-X;x<X;x+=2)b.add(blok(1.96,s>0?.55:1.1,.35,.1),"#ffffff",x+1,s>0?.25:.5,s*(Z+.2));for(let x=-X;x<X;x+=2)b.add(blok(1.96,.2,.4,.06),"#ffcf3f",x+1,s>0?.58:1.1,s*(Z+.2));for(const q of [-1,1])for(let z=GB+.6;z<Z;z+=1.5)b.add(blok(.35,.9,1.46,.1),"#ffffff",s*(X+.2),.4,q*(z+.3));
     const k=KL[s<0?0:1];for(const q of [-1,1])b.add(cil(.16,.16,2.3,10),k,s*X,1.15,q*GB);b.add(cil(.16,.16,GB*2,10),k,s*X,2.3,0,{rx:Math.PI/2});for(let i=0;i<=7;i++){b.add(cil(.03,.03,2.2,4),"#ffffff",s*(X+1.6),1.1,mix(-GB,GB,i/7));b.add(cil(.03,.03,GB*2,4),"#ffffff",s*(X+1.6),i*.3,0,{rx:Math.PI/2})}}
@@ -380,6 +394,30 @@ hockey(A){
     puck.stil+=dt;if(puck.stil>6){puck.x=puck.z=puck.vx=puck.vz=0;puck.stil=0}const w=Math.exp(-.55*dt);puck.vx*=w;puck.vz*=w;const sp=Math.hypot(puck.vx,puck.vz);if(sp>25){puck.vx*=25/sp;puck.vz*=25/sp}puck.x+=puck.vx*dt;puck.z+=puck.vz*dt;if(Math.abs(puck.z)>Z-.6){puck.z=Math.sign(puck.z)*(Z-.6);puck.vz*=-.82;A.g.tik()}
     if(Math.abs(puck.x)>X-.6){if(Math.abs(puck.z)<GB-.2){if(Math.abs(puck.x)>X+.6){const z=puck.x>0?0:1;st[z]++;if(droog>26)goud=z+1;droog=0;tel();A.roep("Doelpunt!","",KL[z]);A.g.toeter?A.g.toeter():A.g.winst();A.schok=.5;A.vonk.knal(puck.x,2,puck.z,[KL[z],"#fff","#ffcf3f"],90,10,1.2);A.sp.forEach(p=>{p.vx=p.vz=0;p.in.x=p.bot?0:p.in.x});pauze=1.8;puck.vx=puck.vz=0}}else{puck.x=Math.sign(puck.x)*(X-.6);puck.vx*=-.82;A.g.tik()}}},
    bot(p){const gx=p.zij?-X:X,l=A.sp.filter(q=>q.zij===p.zij),eerst=l.sort((a,b)=>Math.hypot(a.x-puck.x,a.z-puck.z)-Math.hypot(b.x-puck.x,b.z-puck.z))[0]===p;if(!eerst){naar(p,mix(-gx,puck.x,.5),puck.z*.6+(p.z0||0)*.4,.7);return}const s=Math.sign(gx),ach=(p.x-puck.x)*s<-.4;if(!ach)naar(p,puck.x-s*2.2,puck.z+(p.z>puck.z?1.4:-1.4),.85);else{naar(p,puck.x,puck.z,.85);if(Math.hypot(p.x-puck.x,p.z-puck.z)<1.9&&R()<.06)p.in.k++}}}},
+
+// ijshockey met drie of vijf teams: een ronde baan waar elk team een eigen doel verdedigt
+hockeyLos(A){
+  buiten(A,{n:.6});grondvlak(A,"#dfe9ff",-.06);const N=A.NZ,KL=A.KL,Q=(N>3?11.4:10.4)*A.s**.8,GB=2.9*A.s**.5,GH=Math.asin(GB/Q),b=new Bouw(),ri=KL.map((_,z)=>Math.PI/2+z*TAU/N);
+  const ijs=new T.Mesh(new T.CircleGeometry(Q+.1,72),new T.MeshStandardMaterial({roughness:.12,metalness:.05,envMapIntensity:.8,map:doek(1024,1024,(c,w)=>{const m=w/2;c.fillStyle="#e4f5ff";c.fillRect(0,0,w,w);c.lineWidth=9;c.strokeStyle="#4a9dff";c.beginPath();c.arc(m,m,96,0,TAU);c.stroke();c.strokeStyle="#ff6b78";for(let z=0;z<N;z++){const a=ri[z]+Math.PI/N;c.beginPath();c.moveTo(m+Math.cos(a)*96,m+Math.sin(a)*96);c.lineTo(m+Math.cos(a)*m,m+Math.sin(a)*m);c.stroke()}ri.forEach((a,z)=>{c.fillStyle=KL[z];c.globalAlpha=.35;c.beginPath();c.arc(m+Math.cos(a)*m,m+Math.sin(a)*m,150,0,TAU);c.fill();c.globalAlpha=1;c.strokeStyle=KL[z];c.stroke()})})}));ijs.rotation.x=-Math.PI/2;ijs.position.y=.02;ijs.receiveShadow=true;A.sc.add(ijs);
+  const hk=(a,c)=>((a-c+Math.PI)%TAU+TAU)%TAU-Math.PI,doelBij=a=>ri.findIndex(r=>Math.abs(hk(a,r))<GH);
+  // boarding, vooraan laag zodat je er goed overheen kijkt
+  const NB=Math.round(Q*3.4);for(let i=0;i<NB;i++){const a=(i+.5)/NB*TAU;if(ri.some(r=>Math.abs(hk(a,r))<GH+.02))continue;const z=Math.sin(a),h=z>.2?.5:.95,o={ry:-a+Math.PI/2},r=Q+.2;b.add(blok(TAU*Q/NB+.08,h,.35,.1),"#ffffff",Math.cos(a)*r,h/2,z*r,o);b.add(blok(TAU*Q/NB+.08,.18,.42,.06),"#ffcf3f",Math.cos(a)*r,h+.05,z*r,o)}
+  ri.forEach((a,z)=>{const q=new Bouw(),x=Q*Math.cos(GH);for(const s of [-1,1])q.add(cil(.16,.16,2.1,10),KL[z],x,1.05,s*GB);q.add(cil(.16,.16,GB*2,10),KL[z],x,2.1,0,{rx:Math.PI/2});for(let i=0;i<=7;i++){q.add(cil(.03,.03,2,4),"#ffffff",x+2,1,mix(-GB,GB,i/7));q.add(cil(.03,.03,GB*2,4),"#ffffff",x+2,i*.28,0,{rx:Math.PI/2})}const m=q.mesh();m.rotation.y=-a;A.sc.add(m)});
+  dorp(A,b,-Q-12,-40*A.s,40*A.s);bos(b,20,-42,42,-Q-6,10,(x,z)=>Math.hypot(x,z)>Q+7);A.sc.add(b.mesh());publiek(A,[...rij(-Q*.8,Q*.8,0,-Q-4,Math.round(13*A.s)),...rij(-Q*.8,Q*.8,0,-Q-5.8,Math.round(13*A.s))]);slingers(A,[[[-Q,5.6,-Q-2.6],[Q,5.6,-Q-2.6],50,1.2]]);
+  const pm=new T.Mesh(cil(.6,.6,.32,26),ST("#1a2146",{roughness:.4}));pm.castShadow=true;A.sc.add(pm);const puck={x:0,z:0,vx:0,vz:0,stil:0},st=KL.map(()=>0);let droog=0,goud=0,schop=0,pauze=0,raak=-1,vorig=-1; // raak en vorig: de laatste twee teams die de puck aanraakten
+  const tik=z=>{if(z!==raak){vorig=raak;raak=z}},stand=()=>A.stand(A.teams.map((t,z)=>[`${t.name}: ${st[z]}`,KL[z]])),midden=()=>{puck.x=puck.z=puck.vx=puck.vz=puck.stil=0;raak=vorig=-1},uitslag=()=>{const m=Math.max(...st);A.sp.forEach(p=>p.v=st[p.zij]===m?2+(goud===p.zij+1?1:0):st[p.zij]/4);A.stop()};stand();
+  ri.forEach((a,z)=>A.kant(z).forEach((p,i,l)=>{const d=Q*.56-(i/3|0)*1.8,nr=Math.min(3,l.length-(i/3|0)*3),o=((i%3)-(nr-1)/2)*2;p.x0=p.x=Math.cos(a)*d-Math.sin(a)*o;p.z0=p.z=Math.sin(a)*d+Math.cos(a)*o;p.ry=Math.atan2(-Math.cos(a),-Math.sin(a));p.ring.material.color.set(KL[z]);stok(p,KL[z])}));
+  A.cam={p:V(0,Q*1.78,Q*1.95),k:V(0,.2,Q*.16)};const doel=z=>({x:Math.cos(ri[z])*Q,z:Math.sin(ri[z])*Q});
+  return {podium:[0,0,2],altijd:altijd(A,()=>pm.position.set(puck.x,.2,puck.z)),stap(dt){if(pauze>0){pauze-=dt;if(pauze<=0){midden();A.sp.forEach(p=>{p.x=p.x0;p.z=p.z0;p.vx=p.vz=0});if(Math.max(...st)>=3||goud)uitslag()}return}
+    for(const p of A.sp){A.loop(p,dt,8.2*Math.max(1,A.scheef(p.zij))**.12,3.2);A.rond(p,Q-.7,Q-.7);const s=A.tik(p),d=Math.hypot(puck.x-p.x,puck.z-p.z);if(d<1.5&&!(droog>36&&schop<.9)){const nx=(puck.x-p.x)/(d||1),nz=(puck.z-p.z)/(d||1);tik(p.zij);if(d<1.3){puck.x=p.x+nx*1.3;puck.z=p.z+nz*1.3;const r=(puck.vx-p.vx)*nx+(puck.vz-p.vz)*nz;if(r<0){puck.vx-=nx*r*1.35;puck.vz-=nz*r*1.35}puck.vx+=Math.sin(p.ry)*14*dt;puck.vz+=Math.cos(p.ry)*14*dt}puck.stil=0}
+      // schieten: het schot buigt een beetje naar het dichtstbijzijnde doel van een ander
+      if(s&&d<2.5&&p.koel<=0){p.koel=.4;p.slag=.32;tik(p.zij);const h=Math.hypot(p.in.x,p.in.y)>.2?Math.atan2(p.in.x,p.in.y):p.ry,v=KL.map((_,z)=>z).filter(z=>z!==p.zij).map(z=>{const g=doel(z);return hk(Math.atan2(g.x-p.x,g.z-p.z),h)}).sort((a,c)=>Math.abs(a)-Math.abs(c))[0],hh=Math.abs(v)<.7?h+v*.7:h;puck.vx=Math.sin(hh)*23;puck.vz=Math.cos(hh)*23;A.g.bots?.();A.pluis.knal(puck.x,.4,puck.z,"#ffffff",14,5,.5,5);A.schok=.12}}A.duw(dt);
+    droog+=dt;if(droog>26){if(!schop){A.roep("Gouden puck!","start","#ffcf3f");pm.material.color.set("#ffcf3f");pm.material.emissive.set("#a86b00")}schop+=dt;A.vonk.een(puck.x,.5,puck.z,tussen(-1,1),2,tussen(-1,1),"#ffcf3f",.6,2);if(droog>70){goud=0;return uitslag()}if(schop>3.2){schop=.01;const g=doel(R()*N|0),h=Math.atan2(g.x-puck.x,g.z-puck.z)+tussen(-.12,.12),v=Math.min(24,16+(droog-26)*.4);puck.vx=Math.sin(h)*v;puck.vz=Math.cos(h)*v;A.g.bots?.();A.vonk.knal(puck.x,.5,puck.z,["#ffcf3f","#fff"],24,6,.6,4)}}
+    puck.stil+=dt;if(puck.stil>6)midden();const w=Math.exp(-.55*dt);puck.vx*=w;puck.vz*=w;const sp=Math.hypot(puck.vx,puck.vz);if(sp>25){puck.vx*=25/sp;puck.vz*=25/sp}puck.x+=puck.vx*dt;puck.z+=puck.vz*dt;
+    const r=Math.hypot(puck.x,puck.z);if(r>Q-.6){const nx=puck.x/r,nz=puck.z/r,g=doelBij(Math.atan2(nz,nx));if(g<0){puck.x=nx*(Q-.6);puck.z=nz*(Q-.6);const v=puck.vx*nx+puck.vz*nz;if(v>0){puck.vx-=nx*v*1.82;puck.vz-=nz*v*1.82;A.g.tik()}}
+      else if(r>Q+.7){const w=raak!==g?raak:vorig;if(w<0||w===g){A.roep("Eigen doel!","",KL[g]);pauze=1.2}else{st[w]++;if(droog>26)goud=w+1;droog=0;stand();A.roep("Doelpunt!","",KL[w]);A.g.toeter?A.g.toeter():A.g.winst();A.schok=.5;A.vonk.knal(puck.x,2,puck.z,[KL[w],"#fff","#ffcf3f"],90,10,1.2);pauze=1.8}A.sp.forEach(p=>{p.vx=p.vz=0;p.in.x=p.bot?0:p.in.x});puck.vx=puck.vz=0}}},
+   bot(p){const l=A.kant(p.zij),eerst=l.sort((a,c)=>af2(a,puck)-af2(c,puck))[0]===p,eigen=doel(p.zij);if(!eerst){naar(p,mix(eigen.x,puck.x,.4)+(p.x0-eigen.x)*.15,mix(eigen.z,puck.z,.4)+(p.z0-eigen.z)*.15,.7);return}
+     const g=KL.map((_,z)=>z).filter(z=>z!==p.zij).map(doel).sort((a,c)=>af2(a,puck)-af2(c,puck))[0],d=af2(g,puck)||1,sx=(g.x-puck.x)/d,sz=(g.z-puck.z)/d,ach=(puck.x-p.x)*sx+(puck.z-p.z)*sz>.4;if(!ach){const k=(p.x-puck.x)*-sz+(p.z-puck.z)*sx>0?1:-1;naar(p,puck.x-sx*2.2-sz*k*1.4,puck.z-sz*2.2+sx*k*1.4,.85)}else{naar(p,puck.x,puck.z,.85);if(af2(p,puck)<1.9&&R()<.06)p.in.k++}}}},
 
 // ---------- 12. rotjesregen ----------
 rotjes(A){
@@ -400,5 +438,5 @@ rotjes(A){
 };
 // samen.js zet hier zijn spellen bij en gebruikt hetzelfde gereedschap
 const hulp={V,tussen,af2,pak,ST,K,KL,buiten,grondvlak,publiek,rij,dorp,bos,slingers,altijd,schaduwvlek,dichtst,naar,wolk,baan};
-return {META,PAD,pad,eerlijk,rol,verdeel,speel,SPEL,hulp};
+return {META,PAD,pad,eerlijk,rol,zijden,los,speel,SPEL,hulp};
 })();

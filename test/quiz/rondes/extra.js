@@ -9,7 +9,7 @@ const NIEUW={
  orkest:{n:"Vuurwerkorkest",maat:"pijlen onthouden",heel:1,duel:1,eigen:1,u:"Onthoud de volgorde van de vuurpijlen en speel hem samen na. Ieder heeft eigen kleuren. Zijn je hartjes op, dan ligt je team eruit.",s:"Kijk, onthoud en speel na"},
  toren:{n:"Champagnetoren",maat:"glazen",heel:1,duel:1,eigen:1,u:"Zet om de beurt een glas op de toren. De anderen houden hem recht met links en rechts. Valt hij om, dan is het klaar.",s:"Stapelen en recht houden"},
  kleed:{n:"Kleed de Kerstman aan",maat:"dingen goed",heel:1,duel:1,eigen:1,u:"Kijk goed naar de Kerstman. Daarna gaat het gordijn dicht en kleden jullie hem uit het hoofd aan. Overleggen mag!",s:"Kijk goed en kleed hem na"},
- boom:{n:"Kerstboom optuigen",soort:"ploeg",gem:1,heel:1,duel:1,eigen:1,u:"De ene helft ziet het voorbeeld, de andere helft hangt op. Roep wat waar moet! Daarna wisselen. Eerst twee bomen af wint.",s:"Roepen en ophangen"}};
+ boom:{n:"Kerstboom optuigen",apart:1,heel:1,duel:1,eigen:1,u:"Elk team heeft een eigen boom. De ene helft ziet het voorbeeld, de andere helft hangt op. Roep wat waar moet! Daarna wisselen. Eerst twee bomen af wint.",s:"Roepen en ophangen"}};
 for(const k in NIEUW)if(TEST||!PROEF.includes(k))META[k]=NIEUW[k];
 
 // ---------- wat telefoon en tv allebei moeten weten ----------
@@ -77,7 +77,7 @@ PAD.kleed=(el,stuur)=>{const o=basis(el,stuur,`<p class="tip"></p><div class="rn
 PAD.boom=(el,stuur)=>{const o=basis(el,stuur,`<p class="tip"></p><div class="bm"></div><div class="keuze"></div><button class="pri" hidden>Houd vast om te kijken</button>`),bm=o.w.querySelector(".bm"),kz=o.w.querySelector(".keuze"),ky=o.w.querySelector(".pri");let vast=null,sig="",ksig="",kijkt=false;
   const teken=()=>{const d=o.d;if(!d?.b&&d?.b!==0)return;const plek=BOOM[d.b],ziet=d.v&&(!d.o||kijkt);ky.hidden=!(d.v&&d.o);const s=JSON.stringify([d.b,ziet?d.v:d.h,ziet]);if(s!==sig){sig=s;bm.innerHTML=boomSvg(plek,ziet?d.v:d.h,!ziet);if(!ziet)bm.querySelectorAll("[data-p]").forEach(g=>g.onpointerdown=e=>{e.preventDefault();if(vast==null)return o.tip("Kies eerst een versiering");o.d.h[+g.dataset.p]=vast;o.doe([d.b,+g.dataset.p,vast]);teken()})}
     const k=(d.o||[]).join();if(k!==ksig){ksig=k;vast=null;kz.innerHTML=(d.o||[]).map(i=>`<button data-o="${i}">${svg(sier(i))}${SIER[i]}</button>`).join("");kz.querySelectorAll("button").forEach(b=>b.onpointerdown=e=>{e.preventDefault();vast=+b.dataset.o;kz.querySelectorAll("button").forEach(q=>q.classList.toggle("nu",q===b))});if(d.o?.length===1)kz.querySelector("button").onpointerdown(new Event("x"))}
-    o.tip(d.o&&d.v?"Kijk, kies en hang op":d.o?"Hang op wat je ploeg roept":"Jij ziet het voorbeeld. Roep wat waar moet!")};
+    o.tip(d.o&&d.v?"Kijk, kies en hang op":d.o?"Hang op wat je team roept":"Jij ziet het voorbeeld. Roep wat waar moet!")};
   druk(ky,()=>{kijkt=true;teken()},()=>{kijkt=false;teken()});o.toon=teken;return o.stop};
 
 if(!window.W3||!SPELEN.SPEL)return;
@@ -254,7 +254,7 @@ SPEL.kleed=A=>{
     else if(fase==="dicht"&&nog<0)start()},
    bot(p,dt){if(fase!=="maak"){p.br=tussen(1.5,3);return}const q=S[p.ti];if(q.klaar.has(p))return;p.br-=dt;if(p.br>0)return;p.br=tussen(.8,2);const t=delen.find(t=>van(q,t)===p&&!(t in q.keus));if(t==null)p.q.push("k");else p.q.push([t,R()<.86-.03*delen.length?wens[t]:R()*DEEL[t].o.length|0])}}};
 
-// ---------- kerstboom optuigen (twee ploegen) ----------
+// ---------- kerstboom optuigen (elk team een eigen boom) ----------
 const sierG=(()=>{const c={};return i=>c[i]??=(()=>{const q=new Bouw();
   if(i<2){q.add(bol(.42,20,14),["#ff2f47","#2f86ff"][i],0,0,0);q.add(cil(.1,.1,.14,10),"#ffd34d",0,.45,0);q.add(bol(.1,8,6),"#ffffff",-.16,.17,.33)}
   if(i===2)q.add(ster(.52,.16),"#ffc928",0,0,0);
@@ -262,22 +262,22 @@ const sierG=(()=>{const c={};return i=>c[i]??=(()=>{const q=new Bouw();
   if(i===4){q.add(cil(.16,.4,.55,18),"#ffb21f",0,.02,0);q.add(halve(.17),"#ffb21f",0,.28,0);q.add(ring(.4,.06),"#ffdf7a",0,-.24,0,{rx:Math.PI/2});q.add(bol(.12),"#a86a00",0,-.36,0)}
   if(i===5){for(const s of [-1,1]){q.add(kegel(.3,.55,4),"#b45cff",s*.3,.05,0,{rz:s*Math.PI/2});q.add(blok(.17,.5,.08,.02),"#b45cff",s*.14,-.34,0,{rz:s*.35})}q.add(bol(.15),"#d9a8ff",0,.03,.06)}
   const g=q.geo();g.bewaar=true;return g})()})();
-SPEL.boom=A=>{
-  avond(A);const b=new Bouw(),zw=zwevers(A),BX=7.9,HV=2.1,RB=3.55,GR=.5;
+SPEL.boom=A=>{const KL=A.KL,N=A.NZ;
+  avond(A);const b=new Bouw(),zw=zwevers(A),TB=N>2?11.4:15.8,BX=TB*(N-1)/2,HV=2.1,RB=3.55,GR=.5;
   // straal van de boom op een hoogte (0 tot 1), gelijk aan de tekening op de telefoon
-  const kant=[0,1].map(z=>({z,i:z,l:schud(A.kant(z)),x:z?BX:-BX,b:0,wat:[],doel:[],hang:[],goed:0,br:3,af:0}));
+  const kant=KL.slice(0,N).map((_,z)=>({z,i:z,l:schud(A.kant(z)),x:z*TB-BX,b:0,wat:[],doel:[],hang:[],goed:0,br:3,af:0}));
   for(const q of kant){b.add(cil(.55,.7,1.3,14),"#7a4a26",q.x,HV+.6,0);b.add(cil(1.6,1.3,.8,20),KL[q.z],q.x,HV+.3,0);b.add(cil(4.6,5.4,HV,34),"#f4f7ff",q.x,HV/2,0,{sz:.62});b.add(cil(4.66,4.66,.14,34),KL[q.z],q.x,HV-.02,0,{sz:.62});[[4.3,4.3,3.2],[3.3,3.8,5.6],[2.2,3.2,7.8]].forEach(([r,h,y0])=>{const y=y0+HV;b.add(kegel(r,h,26),"#17744a",q.x,y,0,{top:"#2fa868",sz:.62});b.add(new T.TorusGeometry(r*.97,.13,8,40),"#f4fbff",q.x,y-h/2+.05,0,{rx:Math.PI/2,sy:.62})});b.add(ster(.75,.2),"#ffd23f",q.x,HV+10,0)}
   dorp(A,b,-14,-40,40);bos(b,12,-42,42,-10,6,x=>Math.abs(x)>BX+8.5);
-  kant.forEach(q=>{const n=q.l.length;q.l.forEach((p,j)=>{vast(p);p.x=q.x*.95+(j-(n-1)/2)*Math.min(1.9,8.6/Math.max(1,n-1));p.z=4.6+(n>4&&j%2?1.5:0);p.ry=0;p.v=0})});A.sc.add(b.mesh());publiek(A,rij(-5,5,0,-7,10));A.ringen();A.langs(BX+6.6,0,2);slingers(A,[[[-BX-7,8.5,-7],[0,9,-7],30,1.2],[[0,9,-7],[BX+7,8.5,-7],30,1.2]]);
-  A.cam={p:V(0,9.6,29),k:V(0,6,0)};const plek=(q,i)=>{const p=BOOM[q.b][i],y=HV+1.7+p.h*7.4;return V(q.x+p.x*RB*1.02,y,mix(2.75,1.15,p.h)-Math.abs(p.x)*1.1+GR)};
+  kant.forEach(q=>{const n=q.l.length;q.l.forEach((p,j)=>{vast(p);p.x=q.x*(N>2?1:.95)+(j-(n-1)/2)*Math.min(1.9,(N>2?7.6:8.6)/Math.max(1,n-1));p.z=4.6+(n>4&&j%2?1.5:0);p.ry=0;p.v=0})});A.sc.add(b.mesh());publiek(A,rij(-5,5,0,-7,10));A.ringen();A.langs(BX+6.6,0,2);slingers(A,[[[-BX-7,8.5,-7],[0,9,-7],30,1.2],[[0,9,-7],[BX+7,8.5,-7],30,1.2]]);
+  const br=N>2?(BX+5.4)/13.1:1;if(N>3)A.tagH=.42*br;A.cam={p:V(0,9.6*br**.6,29*br),k:V(0,6,0)};const plek=(q,i)=>{const p=BOOM[q.b][i],y=HV+1.7+p.h*7.4;return V(q.x+p.x*RB*1.02,y,mix(2.75,1.15,p.h)-Math.abs(p.x)*1.1+GR)};
   const ringen=kant.map(q=>[]),rol=(q,p)=>{const n=q.l.length,j=q.l.indexOf(p);if(n<2)return {kijk:0,hang:0,nk:1,nh:1};const kij=q.l.filter((_,i)=>(i+q.b)%2===0),han=q.l.filter((_,i)=>(i+q.b)%2===1),a=kij.indexOf(p),c=han.indexOf(p);return {kijk:a<0?null:a,hang:c<0?null:c,nk:kij.length,nh:han.length}};
   const nieuw=q=>{const n=BOOM[q.b].length;q.wat=Array(n).fill(-1);do q.doel=Array.from({length:n},()=>R()*6|0);while(new Set(q.doel).size<Math.min(5,n-2));q.hang.forEach(m=>m&&A.sc.remove(m));q.hang=Array(n).fill(null);ringen[q.z].forEach(m=>{A.sc.remove(m);m.geometry.dispose()});ringen[q.z]=q.doel.map((_,i)=>{const m=new T.Mesh(new T.RingGeometry(.44,.54,26),new T.MeshBasicMaterial({color:"#ffffff",transparent:true,opacity:.75}));m.position.copy(plek(q,i));A.sc.add(m);return m});q.goed=0;q.l.forEach(p=>{p.vk=p.hk=0;p.q=[]});stand()};
-  const stand=()=>A.stand(kant.map(q=>[`Boom ${Math.min(2,q.b+1)}: ${q.goed} van ${q.doel.length} goed`,KL[q.z]]));kant.forEach(nieuw);
+  const stand=()=>A.stand(kant.map(q=>[N>2?`Boom ${Math.min(2,q.b+1)}: ${q.goed}/${q.doel.length}`:`Boom ${Math.min(2,q.b+1)}: ${q.goed} van ${q.doel.length} goed`,KL[q.z]]));kant.forEach(nieuw);
   const hang=(q,i,o,p)=>{if(q.wat[i]===o)return;if(q.hang[i])A.sc.remove(q.hang[i]);const m=new T.Mesh(sierG(o),MAT.glans);m.castShadow=true;m.position.copy(plek(q,i));m.s=0;A.sc.add(m);q.hang[i]=m;q.wat[i]=o;ringen[q.z][i].visible=false;q.goed=q.wat.filter((v,k)=>v===q.doel[k]).length;for(const o of q.l){o.v=q.b+q.goed/20}A.g.munt();A.vonk.knal(m.position.x,m.position.y,m.position.z+.4,"#ffffff",9,3,.4,3);if(p)p.hup=.5;stand();
     if(q.goed===q.doel.length&&!q.af){q.af=1.6;A.g.winst();A.vonk.knal(q.x,9,2,[KL[q.z],"#ffcf3f","#ffffff"],140,10,1.1,4);zw.zeg(q.b?"Klaar!":"Eerste boom af!","#ffd23f",q.x,13,1,1.2,1.8)}};
   return {altijd:altijd(A,(dt,t)=>{zw.stap(dt);for(const q of kant){q.hang.forEach((m,i)=>{if(!m)return;m.s=Math.min(1,m.s+dt*5);m.scale.setScalar(1.25*m.s*(1+Math.sin(m.s*Math.PI)*.35));m.rotation.y=Math.sin(t*1.5+i)*.25});
         for(const p of q.l){const r=rol(q,p),n=q.doel.length;A.zie(p,{b:q.b,h:q.wat,v:r.kijk==null?null:q.doel.map((d,i)=>i%r.nk===r.kijk?d:-2),o:r.hang==null?null:[0,1,2,3,4,5].filter(o=>o%Math.min(6,r.nh)===r.hang%6)})}}}),
-   stap(dt,t){for(const q of kant){if(q.af>0){q.af-=dt;q.l.forEach(p=>p.f.doe="juich");if(q.af<=0){q.af=0;q.b++;if(q.b>=2)return A.wint(q.z);nieuw(q);zw.zeg("Wisselen van rol!","#ffffff",q.x,9.5,3,1.1,2.2)}continue}
+   stap(dt,t){for(const q of kant){if(q.af>0){q.af-=dt;q.l.forEach(p=>p.f.doe="juich");if(q.af<=0){q.af=0;q.b++;if(q.b>=2)return A.wint(q.z,z=>(kant[z].b+kant[z].goed/20)/3);nieuw(q);zw.zeg("Wisselen van rol!","#ffffff",q.x,9.5,3,1.1,2.2)}continue}
       for(const p of q.l){p.hup=Math.max(0,(p.hup||0)-dt);const r=rol(q,p);p.f.doe=p.hup?"sprong":r.kijk!=null&&r.hang==null?"juich":"rust";for(const e of p.q.splice(0)){if(!Array.isArray(e)||e[0]!==q.b||r.hang==null||!(e[1]>=0&&e[1]<q.doel.length)||!(e[2]>=0&&e[2]<6))continue;hang(q,e[1],e[2],p);if(q.af)break}}}},
    bot(p,dt){const q=kant[p.zij];if(q.af)return;const r=rol(q,p),mens=q.l.some(o=>!o.bot&&rol(q,o).hang!=null);p.br=(p.br??tussen(1.5,3))-dt;if(p.br>0)return;const open=q.doel.map((d,i)=>[i,d]).filter(([i,d])=>q.wat[i]!==d);
      if(r.hang!=null){p.br=tussen(2.2,4.2)*r.nh;const l=open.filter(([,d])=>d%Math.min(6,r.nh)===r.hang%6);if(l.length){const [i,d]=pak(l);p.q.push([q.b,i,R()<.86?d:R()*6|0])}else p.br=.4}

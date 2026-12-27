@@ -684,24 +684,24 @@ let rij=Promise.resolve();const even=ms=>new Promise(ok=>setTimeout(ok,ms));
 // een paar echte beelden tekenen achter het gordijn: dan staan ook plaatjes en schaduwen klaar
 const beelden=n=>Promise.race([even(1500),new Promise(ok=>{const f=()=>n--?requestAnimationFrame(f):ok();f()})]);
 const wissel=maak=>rij=rij.then(async()=>{const e=$("wis");e.className="dicht";await even(430);try{const w=await maak();if(w!==O.w)await W3.warm(w);W3.toon(w);await beelden(4)}finally{e.className="open";setTimeout(()=>{if(e.className==="open")e.className=""},450)}});
-// samenspelen: kanten() geeft per team 0 of 1. Bij "één tegen de rest" is 1 het team dat het minst vaak alleen stond.
-const kanten=(id,teams,al)=>{const w=teams.map(t=>t.id===al?-1:(t.stat.alleen||0)+R()*.5);return SPELEN.verdeel(META[id].soort,teams.map(t=>Math.max(1,leden(t).length)),w.indexOf(Math.min(...w)))};
-const tegen=zij=>{if(!zij)return "Ieder team voor zich";const b=zij.filter(x=>x).length,a=zij.length-b,n=k=>k===1?"1 team":k+" teams";return n(Math.max(a,b))+" tegen "+n(Math.min(a,b))};
-const loonMini=(id,x)=>META[id].soort==="een"?x.kant?(x.pl?2:8):(x.pl?2:5):META[id].soort?(x.pl?2:5):MINI[x.pl];
+// samenspelen: kanten() geeft per team 0 of 1, of een eigen nummer als elk team voor zich speelt. Bij "één tegen de rest" is 1 het team dat het minst vaak alleen stond.
+const kanten=(id,teams,al)=>{const w=teams.map(t=>t.id===al?-1:(t.stat.alleen||0)+R()*.5);return SPELEN.zijden(id,teams.map(t=>Math.max(1,leden(t).length)),w.indexOf(Math.min(...w)))};
+const tegen=(id,zij)=>{if(!zij||SPELEN.los(id,zij))return "Ieder team voor zich";const b=zij.filter(x=>x).length,a=zij.length-b,n=k=>k===1?"1 team":k+" teams";return n(Math.max(a,b))+" tegen "+n(Math.min(a,b))};
+const loonMini=(id,x)=>META[id].soort==="een"?x.kant?(x.pl?2:8):(x.pl?2:5):META[id].soort&&!x.los?(x.pl?2:5):MINI[x.pl];
 const toonStand=l=>$("stnd").innerHTML=l.map(([x,k])=>`<b style="color:${k}">${esc(x)}</b>`).join("");
 async function mini(id,teams,kop,zij){
-  zij??=kanten(id,teams);const ZK=["#ff7a88","#6cb4ff"],kant=zij&&Object.fromEntries(teams.map((t,i)=>[t.id,zij[i]])),groep=(l,kl)=>`<span class="grp" style="color:${kl}">${l.map(t=>`<b>${esc(t.name)}${lid(t)}</b>`).join("")}</span>`,ik=k=>groep(teams.filter((_,i)=>zij[i]===k),ZK[k]),wie=zij?`${ik(0)}<i>tegen</i>${ik(1)}`:groep(teams,"inherit");
-  const M=META[id],lijst=ploeg(teams);let s=null,door=true;say();
+  zij??=kanten(id,teams);const los=SPELEN.los(id,zij),ZK=["#ff7a88","#6cb4ff"],kant=zij&&!los&&Object.fromEntries(teams.map((t,i)=>[t.id,zij[i]])),groep=(l,kl)=>`<span class="grp" style="color:${kl}">${l.map(t=>`<b>${esc(t.name)}${lid(t)}</b>`).join("")}</span>`,ik=k=>groep(teams.filter((_,i)=>zij[i]===k),ZK[k]),wie=zij&&!los?`${ik(0)}<i>tegen</i>${ik(1)}`:groep(teams,"inherit");
+  const M=META[id],MU=los&&M.ul||M.u,lijst=ploeg(teams);let s=null,door=true;say();
   // iedereen speelt altijd mee; als teams niet even groot zijn, maakt het spel zelf dat eerlijk
   const gelijk=SPELEN.eerlijk(id,lijst.map(t=>t.leden.length),zij);let vrij=.7;
   // oefenen: het spel draait al achter de uitleg, wie zijn telefoon gebruikt doet meteen mee
   const oefen=()=>{if(!door)return s.w;const oud=s;toonStand([]);s=SPELEN.speel({id,teams:lijst,zij,oefen:true,geluid:{},stand:toonStand,naKlaar:()=>{if(door)wissel(oefen)}});s.w.cam.zoom=vrij*.96;s.w.cam.setViewOffset(16,9,0,4.5*(1-vrij),16,9); // het hele spel past in de ruimte boven de uitleg
-    spel={invoer:s.invoer,juich:s.juich,stop(){}};if(oud)setTimeout(()=>W3.opruimen(oud.w),300);return s.w};await wissel(()=>{card();document.body.classList.add("spel");const u=$("uitl");u.innerHTML=`<div class="kp"><h2>${M.n}</h2><p class="k vs">${kop.startsWith("Duel")?`${groep([teams[0]],teams[0].c)}<i>tegen</i>${groep([teams[1]],teams[1].c)}`:wie}</p></div><p>${M.u}${gelijk?` <span class="gel">${esc(gelijk)}</span>`:""}</p><div class="knop"><i class="${M.stick?"st":""}">${M.stick?"<u></u>":""}</i>${M.a||M.lr?`<i class="kn">${M.lr?"L R":""}</i>`:""}${M.b?`<i class="kn" style="background:#ffcf3f"></i>`:""}<span>${M.s}</span><small>Oefenen mag nu al op je telefoon.</small></div>`;u.hidden=false;vrij=Math.max(.5,u.offsetTop/u.offsetParent.clientHeight);u.hidden=true;return oefen()});$("uitl").hidden=false;geluid.nieuws();muziek("spel");
+    spel={invoer:s.invoer,juich:s.juich,stop(){}};if(oud)setTimeout(()=>W3.opruimen(oud.w),300);return s.w};await wissel(()=>{card();document.body.classList.add("spel");const u=$("uitl");u.innerHTML=`<div class="kp"><h2>${M.n}</h2><p class="k vs">${kop.startsWith("Duel")?`${groep([teams[0]],teams[0].c)}<i>tegen</i>${groep([teams[1]],teams[1].c)}`:wie}</p></div><p>${MU}${gelijk?` <span class="gel">${esc(gelijk)}</span>`:""}</p><div class="knop"><i class="${M.stick?"st":""}">${M.stick?"<u></u>":""}</i>${M.a||M.lr?`<i class="kn">${M.lr?"L R":""}</i>`:""}${M.b?`<i class="kn" style="background:#ffcf3f"></i>`:""}<span>${M.s}</span><small>Oefenen mag nu al op je telefoon.</small></div>`;u.hidden=false;vrij=Math.max(.5,u.offsetTop/u.offsetParent.clientHeight);u.hidden=true;return oefen()});$("uitl").hidden=false;geluid.nieuws();muziek("spel");
   const mee=teams.map(t=>t.id);
-  const keus=await poort({txt:`${kop.startsWith("Duel")?kop:"Minigame"}: ${M.n}. ${M.u} Iedereen kan nu oefenen.`,mg:id,oefen:1,mee,kant,knoppen:[["start","Start het echte spel"],["terug","Terug, kies een andere minigame"]]});
+  const keus=await poort({txt:`${kop.startsWith("Duel")?kop:"Minigame"}: ${M.n}. ${MU} Iedereen kan nu oefenen.`,mg:id,oefen:1,mee,kant,knoppen:[["start","Start het echte spel"],["terug","Terug, kies een andere minigame"]]});
   door=false;if(keus==="terug"){$("uitl").hidden=true;spel=null;mini.w=s.w;kijk("Even geduld","De quizmaster kiest een andere minigame.");await terug();return null}
   let klaar;const af=new Promise(ok=>klaar=ok);await wissel(()=>{$("uitl").hidden=true;const oud=s;toonStand([]);s=SPELEN.speel({id,teams:lijst,zij,geluid,stand:toonStand,roep:grootRoep,naKlaar:klaar});spel={invoer:s.invoer,juich:s.juich,stop:()=>s.stop()};setTimeout(()=>W3.opruimen(oud.w),300);return s.w});
-  stel({kind:"mini",mg:id,mee,kant});const r=(await af).map(x=>({...x,t:T_(x.t.id),kant:kant?.[x.t.id]}));if(M.soort==="een")r.forEach(x=>{if(x.kant)x.t.stat.alleen=(x.t.stat.alleen||0)+1});spel=null;kijk("De minigame is klaar","Kijk naar de tv.");mini.w=s.w;return r;
+  stel({kind:"mini",mg:id,mee,kant});const r=(await af).map(x=>({...x,los,t:T_(x.t.id),kant:kant?.[x.t.id]}));if(M.soort==="een")r.forEach(x=>{if(x.kant)x.t.stat.alleen=(x.t.stat.alleen||0)+1});spel=null;kijk("De minigame is klaar","Kijk naar de tv.");mini.w=s.w;return r;
 }
 // terug naar de berg
 async function terug(){grootRoep("");await wissel(()=>{card();toonStand([]);document.body.classList.remove("spel");muziek("bord");return O.w});const w=mini.w;mini.w=null;if(w)setTimeout(()=>W3.opruimen(w),300)}
@@ -712,15 +712,15 @@ async function losMini(){const w=G.wil;G.wil=null;bewaar();O.doel=null;await all
 async function alleMini(dub,los){
   // de mand: per soort elk spel één keer, daarna opnieuw
   const kan=kanSpel(G.teams.length),cur=los?{}:G.cur;O.doel=null;
-  const soort=k=>META[k].soort||"";G.gehad=(G.gehad||[]).filter(k=>kan.includes(k));const was=G.soorten??=G.gehad.map(soort);
+  const soort=k=>META[k].soort==="ploeg"&&G.teams.length%2?"":META[k].soort||"";G.gehad=(G.gehad||[]).filter(k=>kan.includes(k));const was=G.soorten??=G.gehad.map(soort);
   // Meestal speelt ieder team voor zich. Pas na twee van die spellen kan er een met ploegen of één tegen de rest komen, om en om.
   const samen=[...new Set(kan.map(soort))].filter(x=>x),toe=samen.length&&was.length>1&&!was.slice(-2).some(x=>x)&&(R()<.4||was.length>3&&!was.slice(-4).some(x=>x)),vorig=was.filter(x=>x).pop();
   const keus=toe?pick(samen.filter(x=>x!==vorig).length?samen.filter(x=>x!==vorig):samen):"",bak=kan.filter(k=>soort(k)===keus);
   if(bak.every(k=>G.gehad.includes(k))){const l=G.gehad.filter(k=>bak.includes(k)).pop();G.gehad=G.gehad.filter(k=>!bak.includes(k)||k===l&&bak.length>1)}
   let id=pick(bak.filter(k=>!G.gehad.includes(k))),zelf=kan.includes(los?.id);if(zelf)id=los.id;const zij=kanten(id,G.teams,los?.alleen),zijVan=id;
   // draaiende keuze op de tv, behalve als de quizmaster het spel al koos
-  const naam=k=>META[k].n+(META[k].soort==="een"?" (één team tegen de rest)":META[k].soort?" (twee ploegen)":"");
-  if(!zelf){card(`<p class="k">Minigame: ${tegen(zij).toLowerCase()}</p><div class="loterij n${bak.length}">${bak.map(k=>`<div data-m="${k}"><img src="fig/mg-${k}.webp" alt=""><span>${META[k].n}</span></div>`).join("")}</div>`);kijk("Tijd voor een minigame",tegen(zij)+". Pak je telefoon erbij.");
+  const naam=k=>META[k].n+(META[k].soort==="een"?" (één team tegen de rest)":soort(k)?" (twee ploegen)":"");
+  if(!zelf){card(`<p class="k">Minigame: ${tegen(id,zij).toLowerCase()}</p><div class="loterij n${bak.length}">${bak.map(k=>`<div data-m="${k}"><img src="fig/mg-${k}.webp" alt=""><span>${META[k].n}</span></div>`).join("")}</div>`);kijk("Tijd voor een minigame",tegen(id,zij)+". Pak je telefoon erbij.");
   const vak=[...document.querySelectorAll(".loterij div")],eind=bak.indexOf(id),st=Math.max(1,Math.round(11/bak.length))*bak.length+eind;for(let i=0;i<=st;i++){vak.forEach((e,k)=>e.classList.toggle("nu",k===i%bak.length));geluid.tik();await wait(60+(i/st)**4*330)}vak[eind].classList.add("dit");geluid.winst();await wait(900)}
   const inzet=cur.wed||[];let r;
   // vanuit de uitleg kan de quizmaster terug om een ander spel te kiezen
