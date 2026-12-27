@@ -19,7 +19,7 @@ async function erbij(db, players, n = 1){
 // stand(): { S, players, vast, rteams } van de tv; frame: het iframe met de ronde
 function start({ db, frame, stand }){
   const nep = id => !!stand().players[id]?.nep;
-  const alleenNep = t => { const l = (t?.members || []).filter(m => stand().players[m]); return l.length > 0 && l.every(nep); };
+  const alleenNep = t => { const l = (t?.members || []).filter(m => QUIZ.speeltMee(stand().players, m)); return l.length > 0 && l.every(nep); };
 
   // ---------- quizrondes ----------
   for (const [rid, ronde] of Object.entries(QUIZ.ROUNDS)){

@@ -497,7 +497,7 @@ render();
   db.doc("game/vragen").onSnapshot(s => { laatst = +(s.exists && s.data().at) || 0; zetEigen(s.exists ? s.data() : null); render(); });
   db.doc("game/state").onSnapshot(s => { S = { qi:0, qn:0, phase:"idle", step:0, ...(s.exists ? s.data() : {}) }; render(); });
   db.doc("game/scores").onSnapshot(s => { scores = s.exists ? { rounds:{}, ...s.data() } : { rounds:{} }; render(); });
-  db.collection("teams").onSnapshot(s => { teams = {}; for (const d of s.docs) teams[d.id] = d.data(); render(); });
+  db.collection("teams").onSnapshot(s => { teams = {}; for (const d of s.docs) if (d.data().members?.length !== 0) teams[d.id] = d.data(); /* zonder teams die op pauze staan */ render(); });
   let eerste = true; // de vraag kan al getekend zijn voordat het verstuurde antwoord binnen was (na herladen, of als een teamgenoot het overneemt)
   db.collection("answers").onSnapshot(s => { answers = {}; for (const d of s.docs) answers[d.id] = d.data(); if (eerste){ eerste = false; telKey = ""; } render(); });
   render();

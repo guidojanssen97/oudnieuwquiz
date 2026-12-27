@@ -344,8 +344,8 @@ let PL={},PT={},qdb=null,lastPub="";
 const plName=id=>PL[id]?.name||"?";
 function drawCredit(){
   const el=$("credit");if(!el||!QM)return;
-  const p=play(),P=pz(),teams=Object.entries(PT).map(([id,t])=>({id,...t})).filter(t=>Array.isArray(t.members)).sort((a,b)=>(a.at||0)-(b.at||0));
-  const who=(p.team&&PT[p.team]?.members||Object.keys(PL)).filter(id=>PL[id]).sort((a,b)=>plName(a).localeCompare(plName(b)));
+  const p=play(),P=pz(),teams=Object.entries(PT).map(([id,t])=>({id,...t})).filter(t=>Array.isArray(t.members)&&t.members.length).sort((a,b)=>(a.at||0)-(b.at||0));
+  const who=(p.team&&PT[p.team]?.members||Object.keys(PL)).filter(id=>PL[id]&&!PL[id].uit).sort((a,b)=>plName(a).localeCompare(plName(b)));
   const chip=(id,attrs,extra="")=>`<button ${attrs}><i style="background:${esc(PL[id]?.color||"#fff")}"></i>${esc(plName(id))}${extra}</button>`;
   let h=`<h3>Wie is aan de beurt?</h3><select id="cTeam"><option value="">Alle spelers</option>${teams.map(t=>`<option value="${esc(t.id)}"${p.team===t.id?" selected":""}>${esc(t.name)}</option>`).join("")}</select>`;
   if(!who.length)h+=`<p class="small" style="margin:0">Nog geen spelers aangemeld.</p>`;

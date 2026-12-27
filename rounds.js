@@ -50,9 +50,11 @@ const sizeLabel = n => n === 0 ? "In vier teams" : n === 1 ? "Iedereen speelt al
 const howLabel = h => h === "punten" ? "eerlijk verdeeld op de stand" : "willekeurig ingedeeld";
 
 // spelers: [{id,name,color,at}]
-function playerList(players){ return Object.entries(players || {}).map(([id,t]) => ({ id, name:String(t?.name || "Speler"), color:okColor(t?.color), at:+t?.at || 0 })).sort((a,b) => a.at - b.at); }
-// teams van één ronde: [{id,name,color,at,members:[spelerId],cap}]
-function teamList(teams){ return Object.entries(teams || {}).map(([id,t]) => ({ id, name:String(t?.name || "Team"), color:okColor(t?.color), at:+t?.at || 0, members:Array.isArray(t?.members) ? t.members.map(String) : [id], cap:t?.cap ? String(t.cap) : null })).sort((a,b) => a.at - b.at); }
+function playerList(players){ return Object.entries(players || {}).map(([id,t]) => ({ id, name:String(t?.name || "Speler"), color:okColor(t?.color), at:+t?.at || 0, uit:!!t?.uit })).sort((a,b) => a.at - b.at); }
+// Een speler op pauze (uit in players/<id>) blijft bestaan en houdt zijn punten en team, maar speelt niet mee.
+const speeltMee = (players, id) => !!players?.[id] && !players[id].uit;
+// teams van één ronde: [{id,name,color,at,members:[spelerId],rust:[spelerId op pauze],cap}]
+function teamList(teams){ return Object.entries(teams || {}).map(([id,t]) => ({ id, name:String(t?.name || "Team"), color:okColor(t?.color), at:+t?.at || 0, members:Array.isArray(t?.members) ? t.members.map(String) : [id], rust:Array.isArray(t?.rust) ? t.rust.map(String) : [], cap:t?.cap ? String(t.cap) : null })).sort((a,b) => a.at - b.at); }
 
 function shuffle(a){ a = [...a]; for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function nameFor(members, i, players, size){
@@ -63,7 +65,7 @@ function nameFor(members, i, players, size){
 }
 // maak teams voor een ronde. totals: {spelerId: punten}. Geeft [{id, doc}]
 function makeTeams(rid, players, cfg, totals){
-  const ps = playerList(players);
+  const ps = playerList(players).filter(p => !p.uit);
   if (!ps.length) return [];
   let k = cfg.size === 0 ? (ps.length < 4 ? Math.min(2, ps.length) : 4) : cfg.size === 1 ? ps.length : Math.max(1, Math.floor(ps.length / cfg.size));
   if (cfg.size > 2 && ps.length - k * cfg.size >= Math.ceil(cfg.size / 2)) k++;
@@ -88,11 +90,23 @@ function makeTeams(rid, players, cfg, totals){
 }
 // laat een nieuwe speler aansluiten bij een ronde die al teams heeft
 function addLate(rid, teamsArr, player, cfg, players){
+  teamsArr = teamsArr.filter(t => t.members.length); // een team dat helemaal op pauze staat, blijft van die spelers
   if (cfg.size === 1 || !teamsArr.length || (cfg.size === 0 && teamsArr.length < 2)) return { id: rid.slice(0,3) + "_" + player.id, doc:{ name:player.name, color:player.color, at:teamsArr.length + 1, members:[player.id], cap:player.id } };
   const t = [...teamsArr].sort((a,b) => a.members.length - b.members.length || a.at - b.at)[0];
   const members = [...t.members, player.id];
   const ps = playerList(players), i = teamsArr.indexOf(t);
   return { id:t.id, doc:{ name: t.name.startsWith("Team ") ? t.name : nameFor(members, i, ps, cfg.size), color:t.color, at:t.at, members, cap:t.cap || members[0] } };
+}
+
+// Pauze tijdens een ronde: wie uit staat gaat van members naar rust, wie terug is weer andersom. Geeft de teams die veranderen: [{id, doc}]
+// Wie in rust staat, houdt de punten van dit team maar speelt niet mee.
+function rustBij(teams, players){
+  return Object.entries(teams || {}).filter(([,t]) => Array.isArray(t?.members)).map(([id,t]) => {
+    const allen = [...t.members, ...(t.rust || []).filter(m => !t.members.includes(m))], rust = allen.filter(m => players[m]?.uit), members = allen.filter(m => !rust.includes(m));
+    const doc = { ...t, members, cap:members.includes(t.cap) ? t.cap : members.find(m => !players[m]?.nep) || members[0] || null };
+    if (rust.length) doc.rust = rust; else delete doc.rust;
+    return { id, doc };
+  }).filter(({ id, doc }) => JSON.stringify([doc.members, doc.rust || []]) !== JSON.stringify([teams[id].members, teams[id].rust || []]));
 }
 
 // ---------- vaste teams voor de hele avond (als het spelbord aan staat) ----------
@@ -102,14 +116,16 @@ const vastAantal = n => n < 6 ? n : Math.max(3, Math.min(6, Math.round(n / 3)));
 // id is het vaste kenmerk (punten en bordstand hangen eraan), fig het poppetje; k = dat poppetje is echt gekozen, anders is het voorlopig
 function vastNaam(t, players, solo){ return solo && t.members.length === 1 && players[t.members[0]] ? String(players[t.members[0]].name) : FIGS.find(f => f[0] === t.fig)[1]; }
 function maakVast(players, n, totals, oud){
-  const ps = playerList(players); if (!ps.length) return [];
+  const allen = playerList(players), mee = allen.filter(p => !p.uit), ps = mee.length ? mee : allen; if (!ps.length) return [];
   n = Math.max(1, Math.min(6, ps.length, n || vastAantal(ps.length)));
   const g = Array.from({ length:n }, () => []), som = Array(n).fill(0);
   for (const p of shuffle(ps).sort((a,b) => (totals?.[b.id] || 0) - (totals?.[a.id] || 0))){
     const k = Math.min(...g.map(x => x.length)), i = g.map((_,i) => i).filter(i => g[i].length === k).sort((a,b) => som[a] - som[b])[0];
     g[i].push(p.id); som[i] += totals?.[p.id] || 0;
   }
-  const solo = n === ps.length;
+  // wie op pauze staat, krijgt ook een team: de kleinste eerst
+  for (const p of allen) if (!ps.includes(p)) [...g].sort((a,b) => a.length - b.length)[0].push(p.id);
+  const solo = g.every(x => x.length <= 1);
   // bij opnieuw indelen houdt elk team zijn poppetje
   const was = g.map((_,i) => oud?.find(t => t.id === FIGS[i][0])), vrij = FIGS.map(f => f[0]).filter(f => !was.some(t => t?.fig === f));
   return g.map((members,i) => {
@@ -126,18 +142,22 @@ function kiesFig(list, players, id, fig, dwing){
   const solo = list.every(t => t.members.length <= 1), zet = (x, f, k) => { const n = { ...x, fig:f, c:FIGS.find(q => q[0] === f)[2], ...k }; return { ...n, name:vastNaam(n, players, solo) }; };
   return list.map(x => x === t ? zet(x, fig, { k:1 }) : x === ander ? zet(x, t.fig) : x);
 }
-// weggehaalde spelers eruit, nieuwe spelers bij het kleinste team; geeft null als er niets verandert
+// weggehaalde spelers eruit, nieuwe spelers bij het team met de minste spelers die meedoen (een team dat helemaal op pauze staat als laatste); geeft null als er niets verandert
 function vastBij(list, players){
   if (!list?.length) return null;
   const L = list.map(t => ({ ...t, members:t.members.filter(m => players[m]) })), inT = new Set(L.flatMap(t => t.members));
-  for (const p of playerList(players)) if (!inT.has(p.id)) [...L].sort((a,b) => a.members.length - b.members.length)[0].members.push(p.id);
+  const druk = t => t.members.filter(m => speeltMee(players, m)).length || (t.members.length ? 99 : 0);
+  for (const p of playerList(players)) if (!inT.has(p.id)) [...L].sort((a,b) => druk(a) - druk(b))[0].members.push(p.id);
   const solo = L.every(t => t.members.length <= 1);
   for (const t of L) t.name = vastNaam(t, players, solo);
   return JSON.stringify(L) === JSON.stringify(list) ? null : L;
 }
 // de teams van één ronde; elke ronde speelt een ander teamlid op de telefoon
-function vastRonde(list, rnr, oud){
-  return (list || []).filter(t => t.members.length).map((t,i) => { const c = oud?.[t.id]?.cap; return { id:t.id, doc:{ name:t.name, color:t.c, at:i + 1, members:t.members, cap:t.members.includes(c) ? c : t.members[rnr % t.members.length] } }; });
+function vastRonde(list, rnr, oud, players){
+  return (list || []).filter(t => t.members.length).map((t,i) => {
+    const c = oud?.[t.id]?.cap, rust = t.members.filter(m => players?.[m]?.uit), members = t.members.filter(m => !rust.includes(m));
+    return { id:t.id, doc:{ name:t.name, color:t.c, at:i + 1, members, ...(rust.length ? { rust } : {}), cap:members.includes(c) ? c : members[rnr % members.length] || null } };
+  });
 }
 
 // punten per team van een ronde
@@ -154,7 +174,7 @@ function standings(players, setup, scores, manual, rteams){
   const per = {};
   for (const id of ids){
     const tt = roundTeamTotals(id, scores, manual), m = {};
-    for (const t of teamList(rteams?.[id])) if (tt[t.id]) for (const p of t.members) m[p] = (m[p] || 0) + tt[t.id];
+    for (const t of teamList(rteams?.[id])) if (tt[t.id]) for (const p of [...t.members, ...t.rust]) m[p] = (m[p] || 0) + tt[t.id];
     // rondes die per speler punten geven (puzzelronde: wie raadde het verband, minpunt bij fout)
     for (const [p, v] of Object.entries(scores?.[id]?.players || {})) m[p] = (m[p] || 0) + (+v || 0);
     per[id] = m;
@@ -165,6 +185,17 @@ function standings(players, setup, scores, manual, rteams){
     return { ...p, parts, total: parts.reduce((s,[,v]) => s + v, 0) };
   }).sort((a,b) => b.total - a.total || a.at - b.at);
 }
+// de punten van een vast team per ronde: [[ronde, punten]], niet afgerond. Het gemiddelde van de leden die in die ronde meededen,
+// zodat een speler die later aansluit of even stopt het team geen punten kost.
+function teamDelen(t, st, rteams, scores){
+  const l = st.filter(p => t.members.includes(p.id)), som = {};
+  for (const p of l) for (const [id,v] of p.parts) som[id] = (som[id] || 0) + v;
+  return Object.entries(som).map(([id,v]) => {
+    const tl = teamList(rteams?.[id]), had = p => p.parts.some(([k]) => k === id), in_ = k => l.filter(p => tl.some(x => x[k].includes(p.id)));
+    const mee = id === "bonus" ? l : in_("members").length ? in_("members") : in_("rust");
+    return [id, v / (l.filter(p => mee.includes(p) || (id !== "bonus" && had(p))).length || 1)];
+  });
+}
 const totalsMap = st => Object.fromEntries(st.map(p => [p.id, p.total]));
 
 // de knoppen waarmee een team zijn poppetje iets laat doen: op het spelbord en op het podium na een ronde
@@ -174,5 +205,5 @@ const kreten = fig => [["kunst", KUNSTNAAM[fig] || "Kunstje"], ["dans","Dansen"]
 // die knoppen zijn er pas als het spelbord is uitgelegd, anders leiden ze alleen maar af (s is de stand uit bord/game/state)
 const uitgelegd = s => !!(s && (s.gezien || s.beurt || s.cur));
 
-window.QUIZ = { kreten, uitgelegd, FIGS, maakVast, kiesFig, vastBij, vastRonde, vastAantal, ROUNDS, DEFAULT_ORDER, KIND, KIND_SHORT, AUTO, TEAMS, COLORS, order, active, gespeeld, komend, nummer, teamCfg, sizeLabel, howLabel, playerList, teamList, makeTeams, addLate, standings, totalsMap, okColor };
+window.QUIZ = { speeltMee, rustBij, teamDelen, kreten, uitgelegd, FIGS, maakVast, kiesFig, vastBij, vastRonde, vastAantal, ROUNDS, DEFAULT_ORDER, KIND, KIND_SHORT, AUTO, TEAMS, COLORS, order, active, gespeeld, komend, nummer, teamCfg, sizeLabel, howLabel, playerList, teamList, makeTeams, addLate, standings, totalsMap, okColor };
 })();
