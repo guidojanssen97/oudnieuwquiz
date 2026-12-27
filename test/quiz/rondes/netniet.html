@@ -506,7 +506,7 @@ if(QDB.room){
       if(n.begonnen==null)n.begonnen=Object.values(n.rev||{}).some(x=>x.length);
       lastSync=j;const tv=S.tv;S=n;S.tv=tv;render();if(VRG&&!$("ed").classList.contains("on"))openEd()});
     db.collection("teams").onSnapshot(s=>{
-      QT=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0)).map(t=>({id:t.id,name:String(t.name||"Team"),color:/^#[0-9a-f]{6}$/i.test(t.color)?t.color:"#ffffff"}));
+      QT=s.docs.map(d=>({id:d.id,...d.data()})).filter(t=>t.members?.length!==0).sort((a,b)=>(a.at||0)-(b.at||0)).map(t=>({id:t.id,name:String(t.name||"Team"),color:/^#[0-9a-f]{6}$/i.test(t.color)?t.color:"#ffffff"}));
       if(!QT.length)QT=null;
       render();
     });

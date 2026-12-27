@@ -74,8 +74,9 @@ const root = document.createElement("div"); root.id = { team:"ph", regie:"rg", t
 const LEEG = { a:null, b:null, turns:[], phase:"idle", qn:0, duel:0 };
 let db = null, S = { ...LEEG }, teams = {}, players = {}, answers = {}, scores = { rounds:{} };
 
-const teamList = () => Object.entries(teams).map(([id,t]) => ({ id, name:String(t.name || "Team"), color:okColor(t.color), at:t.at || 0, members:Array.isArray(t.members) ? t.members : [] })).sort((a,b) => a.at - b.at);
-const team = id => teamList().find(t => t.id === id);
+const alleTeams = () => Object.entries(teams).map(([id,t]) => ({ id, name:String(t.name || "Team"), color:okColor(t.color), at:t.at || 0, members:Array.isArray(t.members) ? t.members : [] })).sort((a,b) => a.at - b.at);
+const teamList = () => alleTeams().filter(t => t.members.length); // zonder teams die op pauze staan
+const team = id => alleTeams().find(t => t.id === id);
 // na opnieuw indelen bestaan de oude teams niet meer: dan begint de ronde weer bij het begin
 const live = () => S.phase !== "idle" && !!teams[S.a] && !!teams[S.b];
 const winst = turns => [turns.filter(([a,b]) => a > b).length, turns.filter(([a,b]) => b > a).length];

@@ -20,7 +20,7 @@ const doetMee = (id, qn) => !!players[id] && !isUit(id) && (!!players[id].nep ||
 const teamList = qn => Object.entries(teams).map(([id,t]) => {
   const color = okColor(t.color), leden = (Array.isArray(t.members) ? t.members : []).filter(m => players[m]).map(m => ({ id:m, name:String(players[m].name || "Speler"), color, mee:doetMee(m, qn), uit:isUit(m) }));
   return { id, name:String(t.name || "Team"), color, at:t.at || 0, leden, solo:leden.length === 1 && leden[0].name === t.name };
-}).sort((a,b) => a.at - b.at);
+}).filter(t => t.leden.length).sort((a,b) => a.at - b.at);
 const spelers = qn => teamList(qn).flatMap(t => t.leden).filter(p => p.mee);
 const mijnTeam = qn => teamList(qn).find(t => t.leden.some(p => p.id === ik)) || null;
 
