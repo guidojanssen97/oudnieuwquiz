@@ -45,7 +45,7 @@ code{overflow-wrap:anywhere}
 #screen>*{position:relative;z-index:1}
 
 .welkom{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:5vw;align-items:center;flex:1}
-.welkom h1{font-size:clamp(48px,8.5vw,150px)}
+.welkom h1{font-size:min(clamp(48px,8.5vw,150px),17vh)}
 .welkom .yr{display:block;color:var(--gold);font-size:.55em;margin-top:.15em}
 .welkom .join{background:var(--ink);color:var(--bg2);border-radius:28px;padding:3vh 2.4vw;display:grid;gap:1.4vh;justify-items:center;text-align:center}
 .welkom .join #qr{background:#fff;padding:10px;border-radius:12px}
@@ -100,7 +100,10 @@ code{overflow-wrap:anywhere}
 .rl .cfg select{min-height:36px;font-size:14px}
 
 .stand{flex:1;display:flex;flex-direction:column;gap:2.5vh;min-height:0}
-.stand h1{font-size:clamp(40px,5.5vw,96px)}
+.stand h1{font-size:clamp(36px,4.7vw,84px);max-width:calc(100% - 10vw)}
+/* onderaan staan de huizen en de aftelklok: daar komt geen tekst */
+#screen:has(>.welkom,>.intro,>.stand){padding-bottom:max(11vh,70px)}
+#screen:has(>.stand){padding-bottom:15vh;padding-right:15vw}
 .rows{display:grid;gap:1.2vh;align-content:start;min-height:0}
 .srow{display:grid;grid-template-columns:2.2em minmax(0,16ch) minmax(0,1fr) 4ch;gap:1.2vw;align-items:center;font-size:clamp(18px,2.1vw,40px)}
 .srow .rk{font-family:"Archivo Black",sans-serif;color:var(--mute)}
@@ -238,7 +241,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <script src="rounds.js?v=24"></script>
 <script src="nepspelers.js?v=5"></script>
 <script src="fragmenten.js?v=1"></script>
-<script src="feest.js?v=8"></script>
+<script src="feest.js?v=9"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -344,6 +347,14 @@ function boot(){
       await NEPSPELERS.erbij(db, players, nep);
     }).catch(e => toast("Lukt niet: " + e.message));
   }
+
+  // veel namen of een laag scherm: welkomstscherm, uitleg en tussenstand kleiner tot alles past
+  function pasScherm(){
+    const sc = $("screen"), l = sc.querySelector(".welkom>div, .intro, .stand"); if (!l) return;
+    const onder = sc.getBoundingClientRect().bottom - parseFloat(getComputedStyle(sc).paddingBottom) + 2;
+    for (let z = 1; z > .45; z -= .05){ l.style.zoom = z; if ([...l.querySelectorAll("*")].every(e => e.getBoundingClientRect().bottom <= onder)) break; }
+  }
+  addEventListener("resize", pasScherm); document.fonts?.ready.then(pasScherm);
 
   function toast(m){ const t = $("toast"); t.textContent = m; t.classList.remove("hide"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add("hide"), 3500); }
 
@@ -551,6 +562,7 @@ function boot(){
           <div class="bar"><span style="width:${Math.max(0, t.total) / max * 100}%;background:${t.color};animation-delay:${(st.length - i) * 0.08}s"></span></div><span class="tt">${t.total}</span>
           ${t.parts.length && !many ? `<div class="parts">${t.parts.map(([id,v]) => `<span>${esc(id === "bonus" ? "bonus" : ROUNDS[id].name)} ${v > 0 ? "+" : ""}${v}</span>`).join(" · ")}</div>` : ""}</div>`; }).join("") || `<p class="mute empty">Nog geen spelers.</p>`}</div></div>`;
     } else sc.innerHTML = "";
+    pasScherm();
   }
   // poppetjes kiezen: alle zes naast elkaar, met eronder welk team hem heeft
   let kiesSig = "", kiesWas = [];

@@ -177,6 +177,7 @@ const uitslag = () => { const r = scores.rounds?.["q" + S.qi]; return r && r.qn 
 const gespeeld = i => !!scores.rounds?.["q" + i];
 const vraagNr = () => Q.filter((_, i) => i !== S.qi && gespeeld(i)).length + 1;
 const hierna = () => { for (let k = 1; k < Q.length; k++){ const i = (S.qi + k) % Q.length; if (!gespeeld(i)) return i; } return S.qi; };
+const heel = s => String(s).replace(/([€ƒ]) (?=\d)/g, "$1\u00a0"); // bedrag niet over twee regels
 const vraagTekst = q => q.v || R.vraag;
 
 let fout = "";
@@ -198,10 +199,10 @@ function renderTV(){
     if (!live){ $("kop").textContent = ""; $("bron").textContent = ""; $("body").innerHTML = `<div class="welkom"><div class="big">${esc(R.naam)}</div><p style="margin-top:.8em">${esc(R.intro)}</p></div>`; }
     else {
       $("kop").textContent = `${R.naam} · vraag ${vraagNr()}`;
-      $("vraag").textContent = vraagTekst(q); $("vraag").classList.toggle("lang", vraagTekst(q).length > 75);
+      $("vraag").textContent = heel(vraagTekst(q)); $("vraag").classList.toggle("lang", vraagTekst(q).length > 75);
       $("body").innerHTML = rev ? type.open(q, ans, { pts:res.pts }) : type.tv(q, S);
-      $("bron").innerHTML = rev ? esc(q.uitleg || "") + (q.maker ? `<small>${esc(q.maker)}</small>` : "") : "";
-      pasIn(); for (const i of $("body").querySelectorAll("img")) i.onload = pasIn;
+      $("bron").innerHTML = rev ? esc(heel(q.uitleg || "")) + (q.maker ? `<small>${esc(q.maker)}</small>` : "") : "";
+      for (const i of $("body").querySelectorAll("img")) i.onload = pasIn;
     }
   }
   hoor();
@@ -261,13 +262,34 @@ function clip(c){
 }
 function beweeg(){ $("body").querySelector(".plaat")?.classList.toggle("speelt", !!klank && !klank.paused && !klank.ended); }
 
-// veel teams of lange antwoorden: letters kleiner tot alles op het scherm past
-function pasIn(){
-  const b = $("body");
-  for (let k = 1; k > .4; k -= .05){ b.style.setProperty("--k", k); if (b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1) break; }
+// Letters kleiner tot alles op het scherm past: eerst de antwoorden (--k), daarna ook de vraag en de uitleg (--q),
+// en los daarvan de punten rechts (--s).
+function past(b){
+  if (b.scrollHeight > b.clientHeight + 1 || b.scrollWidth > b.clientWidth + 1) return false;
+  return ![...b.querySelectorAll(".opt, .opt>span, .chip, .hint>span, .antw")].some(e => e.scrollWidth > e.clientWidth + 1 || (e.matches(".opt") && e.scrollHeight > e.clientHeight + 1));
 }
-addEventListener("resize", () => { if (mode === "tv") pasIn(); });
-document.fonts?.ready.then(() => { if (mode === "tv") pasIn(); });
+function pasIn(){
+  const b = $("body"), st = $("stage"), si = $("side");
+  for (let i = 0; i <= 16; i++){
+    st.style.setProperty("--k", Math.max(.35, 1 - i * .05)); st.style.setProperty("--q", Math.max(.55, 1 - Math.max(0, i - 5) * .05));
+    pasSchaal();
+    if (past(b) && st.scrollHeight <= st.clientHeight + 1) break;
+  }
+  for (let s = 1; s > .45; s -= .05){ si.style.setProperty("--s", s); if (si.scrollHeight <= si.clientHeight + 1 && ![...si.querySelectorAll(".trow>span")].some(e => e.scrollWidth > e.clientWidth + 1)) break; }
+}
+// namen boven de balken van "Van tot": naar links schuiven als ze anders van het scherm lopen
+function pasSchaal(){
+  const v = $("body").querySelector(".schaal"); if (!v) return;
+  const r = v.getBoundingClientRect();
+  for (const e of v.querySelectorAll(".g span")){ e.style.translate = ""; const b = e.getBoundingClientRect(), dx = Math.max(r.left - b.left, Math.min(0, r.right - b.right)); if (dx) e.style.translate = dx + "px"; }
+}
+if (mode === "tv"){
+  addEventListener("resize", pasIn);
+  document.fonts?.ready.then(pasIn);
+  // de spelersnamen (feest.js) en de letters zelf komen er soms pas na het tekenen bij, dus dan opnieuw passen
+  document.fonts?.addEventListener("loadingdone", pasIn);
+  new MutationObserver(pasIn).observe(root, { childList:true, characterData:true, subtree:true });
+}
 
 // ---------- regie ----------
 const naamVan = i => `${i + 1}. ${eigenVan(i) ? "✎ " : ""}${Q[i].beeld ? "🖼 " : muziek(Q[i]) ? "🔊 " : ""}${Q[i].naam || Q[i].antwoord || Q[i].v}`;
