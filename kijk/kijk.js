@@ -7,35 +7,40 @@ const NAMEN = ["Anna","Bram","Cees","Dewi","Evert","Fatima","Gijs","Hanneke","Im
 OPSLAG.begin.set("tel", { me:MIJ });
 
 // ---------- de onderdelen ----------
-// vraag: welke vraag we laten zien. tekst: wat de kijker over deze ronde moet weten; de spelregels zelf staan op de tv.
+// vragen: welke vragen we laten zien, een paar per ronde. Zonder lijst kiest de ronde zelf. tekst: wat de kijker over deze ronde moet weten; de spelregels zelf staan op de tv.
 const RONDES = {
-  kennis:{ vraag:29, tekst:"Een gewone vragenronde om warm te draaien. Elk team kiest op de telefoon een van de vier antwoorden." },
+  kennis:{ vragen:[29, 0], tekst:"Een gewone vragenronde om warm te draaien. Elk team kiest op de telefoon een van de vier antwoorden." },
   hoofdstad:{ tekst:"Op de tv staat het silhouet van een land. Eerst raden de teams welk land het is, daarna wijzen ze op de telefoon aan waar de hoofdstad ligt." },
   netniet:{ tekst:"Noem iets uit een toplijst, zo laag mogelijk op de lijst. Wie nét buiten de lijst valt, krijgt minpunten." },
   puzzel:{ tekst:"De puzzelronde uit De Slimste Mens: twaalf woorden, drie verbanden. De teams roepen hun antwoord en de quizmaster klikt het aan, dus deze ronde gaat zonder telefoon." },
-  opschaal:{ tekst:"Hoe groot is het ene ding vergeleken met het andere? Iedereen sleept op de eigen telefoon tot de verhouding klopt." },
+  opschaal:{ vragen:[0, 4], tekst:"Hoe groot is het ene ding vergeleken met het andere? Iedereen sleept op de eigen telefoon tot de verhouding klopt." },
   doormidden:{ tekst:"Trek op de telefoon een lijn door Nederland, zodat de twee delen precies de gevraagde verhouding hebben." },
-  gelogen:{ vraag:0, tekst:"Drie nieuwsberichten uit 2026, waarvan er één verzonnen is. Wie heel zeker is, speelt dubbel." },
-  cultuur:{ vraag:15, tekst:"Open vragen over film, tv en muziek. Er zaten ook muziekfragmenten en videoclips in; hier zie je een vraag met plaatjes." },
-  inzet:{ vraag:17, tekst:"Elk team krijgt tien oliebollen en verdeelt die over de antwoorden. Twijfel je, dan spreid je je kansen." },
-  kudde:{ vraag:1, tekst:"Er is geen goed antwoord. Je krijgt punten als je hetzelfde kiest als de meeste anderen, of juist als enige iets anders." },
-  volgorde:{ vraag:6, tekst:"Zet vijf dingen in de goede volgorde door ze op de telefoon te verschuiven." },
-  eengok:{ vraag:10, tekst:"Er komen vijf hints, van vaag naar makkelijk. Elk team mag maar één keer gokken, en vroeg gokken levert meer op." },
-  marge:{ vraag:7, tekst:"Geef geen getal maar een marge. Hoe smaller, hoe meer punten, maar het antwoord moet er wel tussen zitten." },
+  gelogen:{ vragen:[0, 4], tekst:"Drie nieuwsberichten uit 2026, waarvan er één verzonnen is. Wie heel zeker is, speelt dubbel." },
+  cultuur:{ vragen:[15, 14], tekst:"Open vragen over film, tv en muziek. Er zaten ook muziekfragmenten en videoclips in; hier zie je een vraag met plaatjes." },
+  inzet:{ vragen:[17, 6], tekst:"Elk team krijgt tien oliebollen en verdeelt die over de antwoorden. Twijfel je, dan spreid je je kansen." },
+  kudde:{ vragen:[1, 4], tekst:"Er is geen goed antwoord. Je krijgt punten als je hetzelfde kiest als de meeste anderen, of juist als enige iets anders." },
+  volgorde:{ vragen:[6, 1], tekst:"Zet vijf dingen in de goede volgorde door ze op de telefoon te verschuiven." },
+  eengok:{ vragen:[10, 15], tekst:"Er komen vijf hints, van vaag naar makkelijk. Elk team mag maar één keer gokken, en vroeg gokken levert meer op." },
+  marge:{ vragen:[7, 14], tekst:"Geef geen getal maar een marge. Hoe smaller, hoe meer punten, maar het antwoord moet er wel tussen zitten." },
   vuurpijl:{ tekst:"De vuurpijl stijgt en de punten stijgen mee. Spring er op je telefoon uit voordat hij ontploft." },
   water:{ tekst:"Twee teams schenken in het geheim water uit een flesje van 500 ml. Wie het meeste schenkt, wint de beurt. Maar het flesje moet vijf beurten mee." }
 };
-const EERST = Object.keys(RONDES)[0], MINI = Object.keys(META);
+const IDS = Object.keys(RONDES), LAATSTE = IDS[IDS.length - 1], MINI = Object.keys(META);
 const DELEN = [
   { id:"welkom", naam:"Welkom", tekst:"Zo begon de avond. Iedereen scant de code op de tv met de eigen telefoon en vult een naam in. Een app of account is niet nodig.", doe:welkom },
   { id:"kies", naam:"Poppetjes kiezen", tekst:"De spelers zijn verdeeld over vier teams, die de hele avond bij elkaar blijven. Elk team kiest een eigen poppetje voor op het spelbord.", doe:kiezen },
-  ...Object.keys(RONDES).map(id => ({ id, soort:"ronde", naam:ROUNDS[id].name, tekst:RONDES[id].tekst, doe:b => ronde(b, id) })),
-  { id:"finale", naam:"Middernacht op de berg", tekst:"We spoelen door naar de laatste beurt op het spelbord. Elk team steekt zijn vuurpijlen af, en wie de meeste heeft, wint de avond.", doe:finale },
+  // na elke ronde klimmen de teams op het spelbord, met een minigame aan het eind
+  ...IDS.flatMap((id, i) => [
+    { id, soort:"ronde", naam:ROUNDS[id].name, tekst:RONDES[id].tekst, doe:b => ronde(b, id) },
+    { id:"bord-" + id, soort:"bord", naam:i ? `Spelbord na ${ROUNDS[id].name}` : "Het spelbord", doe:b => bord(b, id),
+      tekst:!i ? "Na elke ronde klommen de teams de Oudejaarsberg op. Met een goede ronde verdien je oliebollen, en daarmee koop je vuurpijlen. Elke beurt eindigt met een minigame."
+        : id === LAATSTE ? "De laatste klim van de avond, met nog één minigame. Daarna is het bijna middernacht."
+        : "De teams krijgen oliebollen voor de ronde die net gespeeld is en klimmen verder. Daarna volgt een minigame." }
+  ]),
+  { id:"finale", naam:"Middernacht op de berg", tekst:"Alle rondes zijn gespeeld. Elk team steekt zijn vuurpijlen af, en wie de meeste heeft, wint de avond.", doe:finale },
   { id:"eind", naam:"Eindstand", tekst:"Tot slot de eindstand van alle quizrondes samen.", doe:eindstand },
   ...MINI.map(id => ({ id:"mg-" + id, mini:id, soort:"mini", naam:META[id].n, tekst:META[id].u, doe:b => minigame(b, id) }))
 ];
-// na de eerste ronde komt het spelbord, zoals op de avond zelf
-DELEN.splice(3, 0, { id:"bord", naam:"Het spelbord", tekst:"Na elke ronde klommen de teams de Oudejaarsberg op. Met een goede ronde verdien je oliebollen, en daarmee koop je vuurpijlen. Hier zie je één hele beurt, met een minigame aan het eind.", doe:bord });
 const plek = id => DELEN.findIndex(d => d.id === id);
 
 // ---------- wachten, met pauze en overslaan ----------
@@ -76,7 +81,7 @@ function begin(){
   // het team van de telefoon die je ziet, staat vooraan: dan speelt het bij het waterduel in de eerste wedstrijd
   const list = QUIZ.maakVast(spelers, 4).sort((a, b) => b.members.includes(MIJ) - a.members.includes(MIJ));
   zet("quiz/vast", { list, v:1 });
-  zet("quiz/setup", { bord:true, order:Object.keys(RONDES), off:[], teams:{} });
+  zet("quiz/setup", { bord:true, order:IDS, off:[], teams:{} });
   zet("quiz/state", { screen:"welkom", r:null, n:0 });
 }
 // de speler die je ziet: een mens (dan tikken wij op de telefoon), of op het bord een nepspeler (dan speelt de tv de minigames)
@@ -101,7 +106,7 @@ async function sleep(b, w, e, A, B, ms = 1200){
   for (let i = 1; i <= n; i++){ const q = i / n, k = q * q * (3 - 2 * q), x = A[0] + (B[0] - A[0]) * k, y = A[1] + (B[1] - A[1]) * k; sein(w, e, "pointermove", x, y); vinger(w, x, y); await slaap(ms / n); }
   sein(w, e, "pointerup", ...B); if (b !== beurt) throw new Weg;
 }
-async function typ(b, w, sel, t){ const f = typeof sel === "string" ? w.document.querySelector(sel) : sel; if (!f) return; vinger(w, ...midden(f)); t = String(t); for (let i = 1; i <= t.length; i++){ f.value = t.slice(0, i); f.dispatchEvent(new w.Event("input", { bubbles:true })); await wacht(b, 100); } }
+async function typ(b, w, sel, t){ const veld = () => typeof sel === "string" ? w.document.querySelector(sel) : sel; if (!veld()) return; vinger(w, ...midden(veld())); t = String(t); for (let i = 1; i <= t.length; i++){ const f = veld(); if (!f) return; f.value = t.slice(0, i); f.dispatchEvent(new w.Event("input", { bubbles:true })); await wacht(b, 100); } }
 const opKaart = (svg, x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; const q = p.matrixTransform(svg.getScreenCTM()); return [q.x, q.y]; };
 
 // het antwoord van Anna: de ronde bedenkt zelf iets geloofwaardigs (NEP), wij voeren het in zoals een speler dat doet
@@ -109,7 +114,8 @@ async function antwoord(b, id){
   const w = inTel(), q = s => w.document.querySelector(s), team = mijnTeam().id, st = () => data.get(id + "/game/state") || {}, sleutel = st().key ?? st().qn, open = () => (st().key ?? st().qn) === sleutel && ["open", "vlucht"].includes(st().phase);
   if (id === "vuurpijl"){ await wacht(b, 2500 + 1400 * (2.4 + R() * 3)); if (open()) await tik(b, w, "#spring"); return; }
   await wacht(b, 1800);
-  const a = (await w.NEP(id === "opschaal" ? MIJ : team, sleutel))?.doc; if (!a || !open()) return;
+  // bij Net niet kent alleen de tv de lijst
+  const a = (await (id === "netniet" ? inTv() : w).NEP(id === "opschaal" ? MIJ : team, sleutel))?.doc; if (!a || !open()) return;
   if (id === "hoofdstad"){
     if (zicht(q("#landIn"))){ await typ(b, w, "#landIn", a.land); await wacht(b, 400); await tik(b, w, "#bLand"); await tot(b, () => zicht(q("#bSend")) || !q("#bSend").classList.contains("hide"), 4000); await wacht(b, 1200); }
     await tik(b, w, "#phSvg", opKaart(q("#phSvg"), a.x, a.y)); await wacht(b, 1000); await tik(b, w, "#bSend");
@@ -119,7 +125,11 @@ async function antwoord(b, id){
     const s = q("#phScene"), r = s.getBoundingClientRect(), x = r.left + r.width * .6, h = s.clientHeight || 300; let rest = Math.log(a.g) * h * .35;
     for (let i = 0; i < 6 && Math.abs(rest) > 4 && open(); i++){ const d = Math.max(-h * .6, Math.min(h * .6, rest)), y = d > 0 ? r.bottom - h * .15 : r.top + h * .15; await sleep(b, w, s, [x, y], [x, y - d], 900); rest -= d; await wacht(b, 200); }
     await wacht(b, 500); await tik(b, w, "#bSend");
-  } else if (id === "netniet"){ await typ(b, w, "#phIn", a.text); await wacht(b, 500); await tik(b, w, "#phGo"); }
+  } else if (id === "netniet"){ 
+    await typ(b, w, "#phIn", a.text); await wacht(b, 500);
+    // het antwoord van een ander team tekent de telefoon opnieuw en maakt het veld leeg
+    for (let i = 0; i < 5 && open(); i++){ q("#phIn").value = a.text; if (await tik(b, w, "#phGo") && data.get(`netniet/answers/${team}`)?.key === sleutel) break; await wacht(b, 200); if (data.get(`netniet/answers/${team}`)?.key === sleutel) break; }
+  }
   else if (id === "water"){
     const g = q("#giet"); if (!g) return; const [x, y] = midden(g); sein(w, g, "pointerdown", x, y);
     await tot(b, () => { vinger(w, x, y); return parseInt(q("#inglas").textContent) >= a.ml - 4; }, 9000); sein(w, g, "pointerup", x, y); await wacht(b, 700); await tik(b, w, "#vast");
@@ -137,7 +147,8 @@ const vanzelf = (b, f) => { f().catch(e => { if (!(e instanceof Weg)) console.wa
 
 // ---------- begin van de avond ----------
 async function welkom(b){
-  mens(false); stelScherm({ screen:"welkom", r:null }); doekWeg(); await wacht(b, 9000);
+  mens(false); stelScherm({ screen:"welkom", r:null, slot:null, done:[] }); await wacht(b, 200); wis("bord/"); for (const id of IDS) wis(id + "/");
+  doekWeg(); await wacht(b, 9000);
 }
 async function kiezen(b){
   zet("quiz/vast", { list:vast().map(({ k, ...t }) => t), v:data.get("quiz/vast").v + 1 }); mens(true); await wacht(b, 200);
@@ -152,16 +163,20 @@ function teams(){ if (!vast().every(t => t.k)) zet("quiz/vast", { list:vast().ma
 // ---------- een quizronde ----------
 async function ronde(b, id){
   teams(); mens(true);
-  if (S().r === id || data.has(id + "/game/state")){ stelScherm({ screen:"welkom", r:null }); wis(id + "/"); await wacht(b, 300); }
+  // de stand hoort bij dit punt van de avond, ook als de kijker heen en weer springt: eerdere rondes zijn gespeeld, latere nog niet
+  const i = IDS.indexOf(id), eerder = IDS.slice(0, i);
+  if (S().r === id || data.has(id + "/game/state")){ stelScherm({ screen:"welkom", r:null }); await wacht(b, 300); }
+  for (const r of IDS.slice(i)) wis(r + "/");
+  verzinUitslagen(eerder); stelScherm({ done:eerder, slot:id === LAATSTE ? id : null });
   await tot(b, () => kader("regie").document.querySelector(`[data-a="intro"][data-r="${id}"]`)); regieKnop(`[data-a="intro"][data-r="${id}"]`);
   const T = mijnTeam().id; await tot(b, () => S().screen === "intro" && S().r === id && data.has(`${id}/teams/${T}`));
   if (data.has(`${id}/teams/${T}`)) zet(`${id}/teams/${T}`, { ...data.get(`${id}/teams/${T}`), cap:MIJ });
-  await wacht(b, 400); doekWeg(); meld("De tv legt de ronde uit."); await wacht(b, 9500);
+  await wacht(b, 400); doekWeg(); meld("De tv legt de ronde uit."); await wacht(b, 8000);
   regieKnop('[data-a="next"]'); const file = ROUNDS[id].file, tel = ROUNDS[id].kind === "phone";
   await tot(b, () => S().screen === "ronde" && klaarMet(inTv(), file, tel ? "#tv" : "") && klaarMet(inRegie(), file, "#quizmaster") && (!tel || klaarMet(inTel(), file, "#team")), 20000);
-  await wacht(b, 3000);
+  await wacht(b, 2000);
   await (SPEL[id] || vraag)(b, id);
-  regieKnop('[data-a="next"]'); await tot(b, () => S().screen === "klaar"); meld("De uitslag van deze ronde."); await wacht(b, 9000);
+  regieKnop('[data-a="next"]'); await tot(b, () => S().screen === "klaar"); meld("De uitslag van deze ronde."); await wacht(b, 7000);
 }
 const stand = id => data.get(id + "/game/state") || {};
 // wacht tot iedereen heeft geantwoord
@@ -170,24 +185,28 @@ async function ingevuld(b, id, max = 26000){
   await tot(b, () => [...data].filter(([p, a]) => p.startsWith(id + "/answers/") && (a.key ?? a.qn) === k && (id !== "hoofdstad" || a.x != null)).length >= n, max);
 }
 async function begint(b, id, sel){ const qn = stand(id).key ?? stand(id).qn; await tot(b, () => qm(sel)); await tot(b, () => (stand(id).key ?? stand(id).qn) !== qn && ["open", "vlucht"].includes(stand(id).phase)); }
+const kiesIn = (sel, v) => { const w = inRegie(), e = w.document.querySelector(sel); if (e){ e.value = v; e.dispatchEvent(new w.Event("change", { bubbles:true })); } };
 async function vraag(b, id){
-  const i = RONDES[id].vraag, p = inRegie().document.querySelector("#pick");
-  if (i != null && p){ p.value = i; p.dispatchEvent(new (inRegie().Event)("change", { bubbles:true })); }
-  await begint(b, id, "#bStart"); meld("De quizmaster start de vraag. De teams antwoorden op hun telefoon.");
-  vanzelf(b, () => antwoord(b, id));
-  if (id === "eengok"){
-    // elke paar tellen een hint; Anna gokt bij de derde of vierde
-    for (let h = 0; h < 4; h++){ await wacht(b, 6000); qm("#bHint"); meld(`Hint ${h + 2}. Wie durft er al te gokken?`); if (h > 0) vanzelf(b, async () => { if (inTel().document.querySelector("#veld")) await antwoord(b, id); }); }
+  for (const [n, i] of (RONDES[id].vragen || [null, null]).entries()){
+    if (i != null) kiesIn("#pick", i);
+    if (id === "hoofdstad") qm("#bRand");
+    if (id === "doormidden" && n){ kiesIn("#variant", "circle"); kiesIn("#target", 25); }
+    await begint(b, id, "#bStart"); meld(n ? "Nog een vraag." : "De quizmaster start de vraag. De teams antwoorden op hun telefoon.");
+    vanzelf(b, () => antwoord(b, id));
+    // elke paar tellen een hint; Anna gokt vanaf de derde
+    if (id === "eengok") for (let h = 0; h < 4; h++){ await wacht(b, 4500); qm("#bHint"); meld(`Hint ${h + 2}. Wie durft er al te gokken?`); if (h > 0) vanzelf(b, async () => { if (inTel().document.querySelector("#veld")) await antwoord(b, id); }); }
+    await ingevuld(b, id); await wacht(b, 1500);
+    qm("#bReveal"); await tot(b, () => stand(id).phase === "reveal"); meld("De quizmaster onthult het antwoord."); await wacht(b, { hoofdstad:9000, doormidden:9000, gelogen:9000, opschaal:8500 }[id] || 7000);
   }
-  await ingevuld(b, id); await wacht(b, 2200);
-  qm("#bReveal"); await tot(b, () => stand(id).phase === "reveal"); meld("De quizmaster onthult het antwoord."); await wacht(b, { hoofdstad:9500, doormidden:9500, gelogen:9500, opschaal:9500 }[id] || 8000);
 }
 const SPEL = {
   async netniet(b, id){
-    await begint(b, id, "#next2"); meld("De teams typen iets dat volgens hen in de lijst staat."); vanzelf(b, () => antwoord(b, id));
-    await ingevuld(b, id); await wacht(b, 2500); meld("De quizmaster onthult de lijst, plek voor plek.");
-    for (let i = 0; i < 20 && qm("#step"); i++) await wacht(b, 1300);
-    await wacht(b, 5500);
+    for (let n = 0; n < 2; n++){
+      await begint(b, id, "#next2"); meld(n ? "Nog een lijst." : "De teams typen iets dat volgens hen in de lijst staat."); vanzelf(b, () => antwoord(b, id));
+      await ingevuld(b, id); await wacht(b, 1500); meld("De quizmaster onthult de lijst, plek voor plek.");
+      for (let i = 0; i < 20 && qm("#step"); i++) await wacht(b, 1000);
+      await wacht(b, 5000);
+    }
   },
   async puzzel(b){
     const w = inRegie(), d = () => w.document, spelers = [0, 1, 2, 3].map(i => vast()[i].members[0]);
@@ -209,7 +228,7 @@ const SPEL = {
     for (let i = 0; i < 5; i++){
       const n = (stand(id).turns || []).length; if (!await tot(b, () => qm("#bGo"), 8000)) break;
       meld("De twee teams schenken in het geheim."); if (stand(id).phase === "open") vanzelf(b, () => antwoord(b, id));
-      await tot(b, () => (stand(id).turns || []).length !== n && stand(id).phase === "reveal", 25000); meld("De tv laat zien wie het meeste schonk."); await wacht(b, 7000);
+      await tot(b, () => (stand(id).turns || []).length !== n && stand(id).phase === "reveal", 25000); meld("De tv laat zien wie het meeste schonk."); await wacht(b, 5500);
       if (Object.keys(data.get(id + "/game/scores")?.rounds || {}).length) break;
     }
     await wacht(b, 1500);
@@ -221,8 +240,11 @@ const prompt = () => data.get("bord/game/prompt"), regieZegt = v => zet("bord/an
 const bordKlaar = () => klaarMet(inTv(), "bord.html", "#tv");
 async function naarBord(b, o){
   teams(); mens(false);
-  stelScherm({ screen:"welkom", r:null }); await wacht(b, 300); wis("bord/"); zet("quiz/gewist", { n:Date.now() }); o.vooraf?.();
-  stelScherm({ screen:"bord", r:EERST, ...o.stand }); await tot(b, bordKlaar, 30000);
+  stelScherm({ screen:"welkom", r:null }); await wacht(b, 300); 
+  if (o.verder) for (const p of [...data.keys()]) if (/^bord\/(game\/(prompt|eigen|cmd)|ans\/)/.test(p)) zet(p); // de vraag van de vorige beurt mag niet blijven openstaan
+  if (!o.verder){ wis("bord/"); zet("quiz/gewist", { n:Date.now() }); }
+  o.vooraf?.();
+  stelScherm({ screen:"bord", r:IDS[0], ...o.stand }); await tot(b, bordKlaar, 30000);
   // op een trage computer duurt het opbouwen van de berg even
   if (!await tot(b, () => prompt(), 60000)){ doek("Het spelbord laadt niet", "Dit onderdeel heeft 3D nodig. Probeer het op een laptop met Chrome of Edge."); await wacht(b, 7000); throw new Weg; }
   if (!geluid) opdracht({ t:"stil", v:true });
@@ -255,10 +277,17 @@ async function speelBord(b, klaar){
 }
 async function tikBord(b){ await wacht(b, 1300); const w = inTel(), l = [...w.document.querySelectorAll("#tel button[data-v]")].filter(zicht); if (l.length) await tik(b, w, l.find(e => e.classList.contains("pri")) || l[R() * l.length | 0]); }
 
-async function bord(b){
-  doek("Het spelbord", "De berg wordt opgebouwd…"); verzinUitslagen([EERST]);
-  await naarBord(b, { stand:{ done:[EERST] } }); doekWeg();
-  await speelBord(b, p => p.kind === "klaar"); meld("Daarna gaat de avond verder met de volgende ronde."); await wacht(b, 5000);
+// een geloofwaardige stand op de berg na zoveel rondes, voor wie halverwege instapt
+const bergStand = (n, o) => ({ len:76, done:Object.fromEntries(IDS.slice(0, n).map(r => [r, 1])), cur:null, beurt:n, bonus:false, velden:{}, los:{}, vallen:{}, iglo:{}, aan:[], gehad:data.get("bord/game/state")?.gehad || [], pot:7, spel:"kijk" + R(), n:1, gezien:1, uitleg:{},
+  teams:vast().map((t, i) => ({ id:t.id, fig:t.fig, name:t.name, c:t.c, members:t.members, at:Math.max(0, Math.min(70, Math.round(n * 4.6) + [3, 1, -2, -4][i])), ol:[9, 6, 12, 4][i], vp:Math.round(n * [.3, .35, .2, .15][i]), gold:false, tas:[], stat:{ mini:Math.round(n * [.2, .35, .25, .2][i]), stap:n * 5, pech:Math.round(n * [.1, .2, .35, .2][i]) } })), ...o });
+async function bord(b, id){
+  const i = IDS.indexOf(id), g = data.get("bord/game/state"), verder = !!g && !g.cur && Object.keys(g.done || {}).sort().join() === IDS.slice(0, i).sort().join();
+  doek(i ? "Terug naar de berg" : "Het spelbord", "De berg wordt opgebouwd…"); verzinUitslagen(IDS.slice(0, i + 1));
+  // de eerste twee beurten in het gewone tempo, met alle uitleg; daarna kent de kijker het bord en mag het vlotter
+  const begin = i > 0 && { ...(verder ? g : bergStand(i)), fast:i > 1 };
+  await naarBord(b, { verder:verder && !!i, stand:{ r:id, done:IDS.slice(0, i + 1), slot:id === LAATSTE ? id : null }, vooraf(){ if (begin) zet("bord/game/state", begin); } });
+  await tot(b, () => prompt()?.r === undefined || prompt().r === id, 5000); doekWeg();
+  await speelBord(b, p => p.kind === "klaar"); meld(id === LAATSTE ? "Dat was de laatste beurt." : "Daarna gaat de avond verder met de volgende ronde."); await wacht(b, 3000);
 }
 async function minigame(b, id){
   if (!(S().los && prompt()?.kind === "los")){ doek(META[id].n, "De minigame wordt klaargezet…"); await naarBord(b, { stand:{ los:{ s:"welkom", r:null } } }); await tot(b, () => prompt()?.kind === "los", 30000); }
@@ -266,16 +295,18 @@ async function minigame(b, id){
   await speelBord(b, p => p.kind === "los");
 }
 async function finale(b){
-  const ids = Object.keys(RONDES), slot = ids[ids.length - 1];
-  doek("Middernacht", "We spoelen door naar het einde van de avond…"); verzinUitslagen(ids);
-  await naarBord(b, { stand:{ r:slot, slot, done:ids }, vooraf(){
-    const len = 60; zet("bord/game/state", { len, done:Object.fromEntries(ids.map(r => [r, 1])), cur:null, beurt:15, bonus:false, velden:{}, los:{}, vallen:{}, iglo:{}, aan:[], gehad:[], pot:7, spel:"kijk", n:1, gezien:1, uitleg:1,
-      teams:vast().map((t, i) => ({ id:t.id, fig:t.fig, name:t.name, c:t.c, members:t.members, at:[len, len - 3, len - 8, len - 13][i], ol:[14, 6, 9, 3][i], vp:[4, 5, 3, 2][i], gold:false, tas:[], stat:{ mini:[3, 5, 4, 2][i], stap:40, pech:[1, 2, 5, 3][i] } })) }); } });
-  await tot(b, () => prompt()?.kind === "klaar", 40000); doekWeg(); meld("De laatste ronde is gespeeld."); await wacht(b, 4000);
+  // wie de laatste beurt net zag, gaat vanaf daar verder; anders verzinnen we een stand
+  if (!(S().screen === "bord" && S().slot === LAATSTE && S().r === LAATSTE && prompt()?.kind === "klaar" && !prompt().na)){
+    doek("Middernacht", "We spoelen door naar het einde van de avond…"); verzinUitslagen(IDS);
+    const n = IDS.length, st = bergStand(n); st.teams.forEach((t, i) => { t.at = 76 - [0, 3, 8, 13][i]; });
+    await naarBord(b, { stand:{ r:LAATSTE, slot:LAATSTE, done:IDS }, vooraf(){ zet("bord/game/state", st); } });
+    await tot(b, () => prompt()?.kind === "klaar", 40000);
+  }
+  doekWeg(); meld("De laatste ronde is gespeeld."); await wacht(b, 3000);
   regieZegt("finale"); await wacht(b, 500);
   await speelBord(b, p => p.kind === "klaar" && p.na); meld("De winnaar van de avond."); await wacht(b, 12000);
 }
-async function eindstand(b){ verzinUitslagen(Object.keys(RONDES)); teams(); stelScherm({ screen:"eind", r:S().r || EERST }); await wacht(b, 400); doekWeg(); await wacht(b, 11000); }
+async function eindstand(b){ teams(); verzinUitslagen(IDS); stelScherm({ screen:"eind", r:LAATSTE, slot:LAATSTE, done:IDS }); await wacht(b, 400); doekWeg(); await wacht(b, 11000); }
 
 // ---------- de rondleiding ----------
 async function ga(i){
@@ -285,17 +316,21 @@ async function ga(i){
     if (!d || (d.soort === "mini" && i === plek("eind") + 1 && !ga.mini)){ $("kop").textContent = "Dat was de quiz"; $("tekst").textContent = "Bekijk nog een onderdeel, of speel een van de minigames."; meld(""); nu = -1; open($("lijst")); return; }
     ga.mini = d.soort === "mini";
     $("kop").textContent = d.naam; $("tekst").textContent = d.tekst; meld("");
-    if (d.soort === "ronde") doek(d.naam); 
+    if (d.soort === "ronde") doek(d.naam);
     try { await d.doe(b); } catch (e) { if (b !== beurt) return; if (!(e instanceof Weg)) console.error("kijkversie", d.id, e); } // liever door naar het volgende onderdeel dan stilstaan
     if (b !== beurt) return;
   }
 }
 const kies = i => { ga.mini = DELEN[i]?.soort === "mini"; for (const d of document.querySelectorAll("dialog[open]")) d.close(); ga(i); };
 const open = d => { if (!d.open) d.showModal(); };
-const knop = (d, i) => `<button data-i="${i}">${d.mini ? `<img src="../rondes/fig/mg-${d.mini}.webp" alt="" loading="lazy">` : ""}<span>${d.naam}</span></button>`;
-$("groepen").innerHTML = [["De avond", d => !d.soort], ["Quizrondes", d => d.soort === "ronde"], ["Minigames", d => d.soort === "mini"]].map(([n, f]) => `<section><h2>${n}</h2><div class="rij">${DELEN.map((d, i) => f(d) ? knop(d, i) : "").join("")}</div></section>`).join("");
-function teken(){ for (const e of document.querySelectorAll("[data-i]")) +e.dataset.i === nu ? e.setAttribute("aria-current", "step") : e.removeAttribute("aria-current"); }
-$("groepen").onclick = e => { const k = e.target.closest("[data-i]"); if (k) kies(+k.dataset.i); };
+const knop = (d, kort) => `<button data-id="${d.id}"${kort ? ` class="bij" aria-label="${d.naam}"` : ""}>${d.mini ? `<img src="../rondes/fig/mg-${d.mini}.webp" alt="" loading="lazy">` : ""}<span>${kort || d.naam}</span></button>`;
+const deel = (kop, l, extra = "") => `<section><h2>${kop}</h2><div class="rij ${extra}">${l.join("")}</div></section>`, van = id => DELEN[plek(id)];
+$("groepen").innerHTML = deel("Het begin", [knop(van("welkom")), knop(van("kies"))])
+  + deel("De rondes, met steeds een beurt op het spelbord", IDS.map((id, i) => `<div class="stel"><b>${i + 1}</b>${knop(van(id))}${knop(van("bord-" + id), "Spelbord")}</div>`), "breed")
+  + deel("Het einde", [knop(van("finale")), knop(van("eind"))])
+  + deel("Losse minigames", MINI.map(id => knop(van("mg-" + id))));
+function teken(){ for (const e of document.querySelectorAll("[data-id]")) e.dataset.id === DELEN[nu]?.id ? e.setAttribute("aria-current", "step") : e.removeAttribute("aria-current"); }
+$("groepen").onclick = e => { const k = e.target.closest("[data-id]"); if (k) kies(plek(k.dataset.id)); };
 function zetPauze(v){ pauze = v; $("bPauze").setAttribute("aria-pressed", v); $("bPauze").textContent = v ? "Verder" : "Pauze"; }
 $("bStart").onclick = () => kies(0);
 $("bKies").onclick = $("bLijst").onclick = () => { $("begin").close(); open($("lijst")); };

@@ -66,6 +66,10 @@ dialog{border:0;padding:0;margin:0;max-width:none;max-height:none;width:100%;hei
 .rij button{border-radius:12px;text-align:left;background:var(--bg3);border-color:transparent;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px}
 .rij button:hover{border-color:var(--ink)}
 .rij button[aria-current]{border-color:var(--gold)}
+.rij.breed{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.stel{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:4px;align-items:stretch}
+.stel b{align-self:center;color:var(--gold);font-weight:800}
+.stel button:nth-of-type(1){border-radius:12px 4px 4px 12px}.stel .bij{border-radius:4px 12px 12px 4px;font-weight:600}
 .rij img{width:52px;height:40px;object-fit:cover;border-radius:6px;margin-left:-4px}
 @media(prefers-reduced-motion:reduce){#doek{transition:none}}
 </style>
@@ -96,6 +100,7 @@ dialog{border:0;padding:0;margin:0;max-width:none;max-height:none;width:100%;hei
   <h1>Oud en nieuw quiz</h1>
   <p>Zo zag onze quizavond eruit. Teams speelden met hun eigen telefoon mee en alles kwam samen op de tv. Tussen de rondes klommen de teams op een spelbord naar de top van een berg, met minigames onderweg.</p>
   <p>Je hoeft zelf niets te doen: verzonnen spelers spelen de quiz voor je na. Je ziet steeds de tv, met daarnaast de telefoon van één speler.</p>
+  <p>Na elke ronde volgt een beurt op het spelbord met een minigame. Alles bij elkaar duurt dat ongeveer een uur. Heb je minder tijd, dan sla je met “Volgende onderdeel” iets over, of je kiest zelf wat je wilt zien.</p>
   <div class="knoppen"><button class="pri" id="bStart">Start de rondleiding</button><button id="bKies">Kies zelf een onderdeel</button></div>
   <p class="klein">Kijk het liefst op een laptop, eventueel aangesloten op een tv. Er zit geluid bij.</p>
 </div></dialog>
@@ -109,6 +114,6 @@ dialog{border:0;padding:0;margin:0;max-width:none;max-height:none;width:100%;hei
 <script src="../rounds.js?v=24"></script>
 <script src="../rondes/spelen.js?v=15"></script>
 <script src="../rondes/extra.js?v=4"></script>
-<script src="kijk.js?v=1"></script>
+<script src="kijk.js?v=2"></script>
 </body>
 </html>
