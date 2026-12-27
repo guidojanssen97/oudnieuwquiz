@@ -37,16 +37,26 @@ input{min-height:52px;border-radius:14px;border:2px solid var(--line);background
 .me i{width:14px;height:14px;border-radius:50%}
 .rank{font-family:"Archivo Black",sans-serif;font-size:clamp(60px,22vw,120px);line-height:1;color:var(--gold)}
 #frame{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
-/* balk boven de ronde: de leider van het team kan het antwoorden doorgeven */
+/* balk boven de ronde en het spelbord: wie je bent, wisselen van speler, en de leider van het team kan het antwoorden doorgeven */
 #balk{position:fixed;inset:0 0 auto;z-index:60;height:calc(48px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg2);border-bottom:1px solid var(--line);font-size:15px;line-height:1.2}
-#balk button{min-height:40px;padding:0 14px;font-size:15px;flex:none}
+#balk button{min-height:40px;padding:0 13px;font-size:15px;flex:none}
+#balk .wie{display:flex;align-items:center;gap:8px;flex:1}
+#balk .wie span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#balk b,#balk small{display:block;overflow:hidden;text-overflow:ellipsis}
+#balk small{font-size:12px;color:var(--mute)}
+#balk.nieuw small{color:inherit}
 #balk.nieuw{animation:nieuw 3s}
 @keyframes nieuw{0%,70%{background:var(--gold);color:var(--bg2)}}
 #balk:not(.hide)~#frame{top:calc(48px + env(safe-area-inset-top));height:calc(100% - 48px - env(safe-area-inset-top))}
-#geef{border:1px solid rgba(255,207,63,.22);border-radius:22px;padding:22px;width:min(420px,calc(100% - 32px));background:var(--bg2);color:var(--ink)}
-#geef::backdrop{background:rgba(4,9,22,.75)}
-#geef p{margin:10px 0 16px}
-#geef div{display:grid;gap:10px}
+#geef,#wissel{max-height:calc(100dvh - 40px);overflow:auto;border:1px solid rgba(255,207,63,.22);border-radius:22px;padding:22px;width:min(420px,calc(100% - 32px));background:var(--bg2);color:var(--ink)}
+#geef::backdrop,#wissel::backdrop{background:rgba(4,9,22,.75)}
+#geef p,#wissel p{margin:10px 0 16px}
+#geef div,#wissel div{display:grid;gap:10px}
+#wissel [data-ben]{display:flex;align-items:center;gap:10px;text-align:left;overflow-wrap:anywhere}
+#wissel [data-ben][aria-pressed=true]{border-color:var(--gold)}
+#wissel i,#balk i{width:12px;height:12px;border-radius:50%;flex:none}
+#wissel small{margin-left:auto;color:var(--mute);font-weight:600;flex:none}
+#wissel .stil{border-color:transparent;color:var(--mute)}
 #geef [data-geef]{border-color:var(--gold);overflow-wrap:anywhere}
 #geef [data-geef=""]{border-color:transparent;color:var(--mute)}
 #err{text-align:center;margin-top:12px}
@@ -98,15 +108,16 @@ input{min-height:52px;border-radius:14px;border:2px solid var(--line);background
 
   <div id="wait" class="wait hide"></div>
   <p id="err" class="mute"></p>
-  <div class="foot hide" id="foot"><button id="bSwitch">Ik ben iemand anders</button></div>
+  <div class="foot hide" id="foot"><button id="bSwitch" data-wissel>Ik ben iemand anders</button></div>
 </div>
-<div id="balk" class="hide"><span>Jij antwoordt voor je team</span><button type="button" data-leider>Andere leider</button></div>
+<div id="balk" class="hide"><div class="wie"><i id="balkKleur"></i><span><b id="balkNaam"></b><small id="balkLeid">jij antwoordt</small></span></div><button type="button" data-leider>Andere leider</button><button type="button" data-wissel>Wissel</button></div>
+<dialog id="wissel" aria-labelledby="wisselKop"><h2 id="wisselKop">Wie ben jij?</h2><p class="mute">Deze telefoon speelt verder als de speler die je kiest. Alle punten blijven staan.</p><div id="wisselLijst"></div></dialog>
 <dialog id="geef" aria-labelledby="geefKop"><h2 id="geefKop">Wie wordt de leider?</h2><p class="mute">Diegene antwoordt vanaf nu voor jullie team. Een antwoord dat je nog niet hebt verstuurd, gaat niet mee.</p><div id="geefLijst"></div></dialog>
 <iframe id="frame" class="hide" title="Ronde"></iframe>
 
 <script src="lib/mqtt.min.js"></script>
 <script src="qdb.js?v=6"></script>
-<script src="rounds.js?v=24"></script>
+<script src="rounds.js?v=25"></script>
 <script src="feest.js?v=9"></script>
 <script>
 {
@@ -147,8 +158,22 @@ function boot(){
   $("tGo").onclick = join;
   $("tName").addEventListener("keydown", e => { if (e.key === "Enter") join(); });
   $("tList").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b){ setMe(b.dataset.t); render(); } });
-  $("bSwitch").onclick = () => { setMe(null); render(); };
+
+  // ---------- wisselen van speler: kan altijd, ook midden in een ronde of minigame ----------
+  function drawWissel(){
+    const h = QUIZ.playerList(players).map(p => `<button type="button" data-ben="${esc(p.id)}" aria-pressed="${p.id === meId()}"><i style="background:${p.color}"></i>${esc(p.name)}${p.id === meId() ? "<small>dit ben je nu</small>" : p.uit ? "<small>op pauze</small>" : ""}</button>`).join("") + `<button type="button" data-ben="">Nieuwe speler</button><button type="button" class="stil" data-dicht>Annuleren</button>`;
+    if ($("wisselLijst").dataset.h !== h){ $("wisselLijst").innerHTML = h; $("wisselLijst").dataset.h = h; }
+  }
+  document.addEventListener("click", e => { if (e.target.closest("[data-wissel]")){ drawWissel(); $("wissel").showModal(); } });
+  $("wissel").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b && e.target !== $("wissel")) return;
+    $("wissel").close();
+    if (!b || b.dataset.ben == null || b.dataset.ben === meId()) return;
+    $("err").textContent = ""; wil = null; kiesMsg = ""; kiesTeam = ""; wasLeider = null;
+    setMe(b.dataset.ben || null); render();
+  });
   $("wait").addEventListener("click", async e => {
+    const terug = e.target.closest("[data-terug]"); if (terug){ terug.disabled = true; return db.doc("players/" + meId()).update({ uit:0 }).catch(err => { terug.disabled = false; $("err").textContent = "Lukt niet: " + err.message; }); }
     const f = e.target.closest("[data-fig]"); if (f) return kiesPop(f.dataset.fig);
     const k = e.target.closest("[data-k]");
     if (k){ // iets doen met je poppetje op het podium
@@ -199,7 +224,7 @@ function boot(){
   // De telefoon vraagt, de tv beslist op volgorde van binnenkomst. wil = wat deze telefoon net aantikte en nog niet bevestigd is.
   let wil = null, kiesMsg = "", kiesTeam = "";
   const mijnVast = () => vast.find(t => t.members.includes(meId()));
-  const namen = l => l.map(m => players[m]?.name).filter(Boolean).join(", ").replace(/, ([^,]*)$/, " en $1");
+  const namen = l => l.filter(m => QUIZ.speeltMee(players, m)).map(m => players[m].name).join(", ").replace(/, ([^,]*)$/, " en $1");
   async function kiesPop(f){
     const t = mijnVast(); if (!t || wil || (t.k && t.fig === f)) return;
     wil = f; kiesMsg = ""; navigator.vibrate?.(20); render();
@@ -215,7 +240,7 @@ function boot(){
       if (van === t) { wil = null; kiesMsg = ""; }
       else if (van){ kiesMsg = `Net te laat, die is al van ${namen(van.members)}.`; wil = null; }
     }
-    const samen = t.members.filter(m => players[m]).length > 1, F = f => QUIZ.FIGS.find(x => x[0] === f);
+    const samen = t.members.filter(m => QUIZ.speeltMee(players, m)).length > 1, F = f => QUIZ.FIGS.find(x => x[0] === f);
     if (kiesTeam !== t.id || !w.querySelector(".pops")){ // de knoppen blijven staan, zodat een tik nooit verloren gaat als een ander team kiest
       kiesTeam = t.id;
       w.innerHTML = `<p class="mute" id="kWie"></p><div class="big" id="kKop"></div><p id="kSub" role="status"></p><div class="pops">${QUIZ.FIGS.map(([f,n,c]) => `<button type="button" data-fig="${f}" style="--c:${c}"><img src="rondes/fig/${f}.webp" alt="" draggable="false"><span>${esc(n)}</span><small></small></button>`).join("")}</div>`;
@@ -234,15 +259,19 @@ function boot(){
   function render(){
     if (!synced){ delete $("wait").dataset.h; $("wait").classList.remove("hide"); $("wait").innerHTML = `<div class="big">Verbinden…</div><p class="mute">Even geduld, de quiz wordt geladen.</p>`; return; }
     const me = players[meId()];
+    if ($("wissel").open) drawWissel();
     const R = ROUNDS[S.r];
-    const inRound = me && R && (S.screen === "intro" || S.screen === "ronde") && QUIZ.active(setup).includes(S.r);
+    const inRound = me && !me.uit && R && (S.screen === "intro" || S.screen === "ronde") && QUIZ.active(setup).includes(S.r);
     const team = inRound ? QUIZ.teamList(rteams[S.r]).find(t => t.members.includes(meId())) : null;
     const isCap = team && (R.ieder || team.cap === meId() || !team.members.includes(team.cap));
     // alleen de leider van een team met meer spelers kan het doorgeven
     geefAan = isCap && !R.ieder && R.kind === "phone" ? team.members.filter(m => m !== meId() && players[m] && !players[m].nep) : [];
     if (!geefAan.length && $("geef").open) $("geef").close();
     const speelt = !!geefAan.length && S.screen === "ronde";
-    $("balk").classList.toggle("hide", !speelt);
+    const rondeHier = !!(team && R.kind === "phone" && S.screen === "ronde" && isCap), bordHier = !!me && !me.uit && S.screen === "bord";
+    $("balk").classList.toggle("hide", !rondeHier && !bordHier);
+    if (rondeHier || bordHier){ $("balkNaam").textContent = me.name; $("balkKleur").style.background = QUIZ.okColor(me.color); }
+    $("balkLeid").classList.toggle("hide", !speelt); $("balk").querySelector("[data-leider]").classList.toggle("hide", !speelt);
     if (team && S.screen === "ronde"){ // net leider geworden: laat dat even merken
       const nu = S.r + "|" + team.id + "|" + !!isCap, net = speelt && wasLeider === S.r + "|" + team.id + "|false";
       if (nu !== wasLeider) $("balk").classList.toggle("nieuw", net);
@@ -250,14 +279,15 @@ function boot(){
       wasLeider = nu;
     } else wasLeider = null;
     // telefoonronde: wie namens het team speelt, krijgt de ronde zelf in beeld
-    if (team && R.kind === "phone" && S.screen === "ronde" && isCap){
-      const key = S.r + "|" + team.id;
-      if (frameFor !== key){ frameFor = key; store.set(QDB.key("current"), team.id); $("frame").src = "rondes/" + R.file + QDB.qsFor() + "#team"; }
+    if (rondeHier){
+      const key = S.r + "|" + team.id + "|" + meId();
+      if (frameFor !== key){ frameFor = key; store.set(QDB.key("current"), team.id); $("frame").src = "rondes/" + R.file + QDB.qsFor() + "&ik=" + meId() + "#team"; }
       $("frame").classList.remove("hide"); $("wrap").classList.add("hide");
       return;
     }
-    if (me && S.screen === "bord"){ // spelbord tussen de rondes: elke telefoon doet mee
-      if (frameFor !== "bord"){ frameFor = "bord"; $("frame").src = "rondes/bord.html" + QDB.qsFor() + "#team"; }
+    if (bordHier){ // spelbord tussen de rondes: elke telefoon doet mee
+      const key = "bord|" + meId();
+      if (frameFor !== key){ frameFor = key; $("frame").src = "rondes/bord.html" + QDB.qsFor() + "&ik=" + meId() + "#team"; }
       $("frame").classList.remove("hide"); $("wrap").classList.add("hide");
       return;
     }
@@ -269,10 +299,16 @@ function boot(){
       drawColors();
       const list = QUIZ.playerList(players);
       $("tOther").classList.toggle("hide", !list.length);
-      $("tList").innerHTML = list.map(t => `<button data-t="${esc(t.id)}"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${t.color};margin-right:8px"></span>${esc(t.name)}</button>`).join("");
+      $("tList").innerHTML = list.map(t => `<button data-t="${esc(t.id)}"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${t.color};margin-right:8px"></span>${esc(t.name)}${t.uit ? "&nbsp;<small class=\"mute\">op pauze</small>" : ""}</button>`).join("");
       return;
     }
     $("join").classList.add("hide"); $("wait").classList.remove("hide"); $("foot").classList.remove("hide");
+    if (me.uit){
+      $("wait").classList.remove("kies"); kiesTeam = ""; wil = null;
+      const h = `<span class="me"><i style="background:${QUIZ.okColor(me.color)}"></i>${esc(me.name)}</span><div class="big">Je staat op pauze</div><p class="mute" style="margin:0">Je punten blijven staan. De quiz gaat zonder jou verder tot je weer meedoet.</p><button class="pri" data-terug>Ik doe weer mee</button>`;
+      if ($("wait").dataset.h !== h || !$("wait").firstChild){ $("wait").innerHTML = h; $("wait").dataset.h = h; }
+      window.FEEST?.scene("welkom"); return;
+    }
     $("wait").classList.toggle("kies", S.screen === "kies");
     if (S.screen === "kies"){ delete $("wait").dataset.h; drawKies(); window.FEEST?.scene(S.screen); return; }
     kiesTeam = ""; kiesMsg = ""; wil = null;

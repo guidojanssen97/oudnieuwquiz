@@ -191,6 +191,8 @@ button.slot[aria-pressed=true]{background:var(--gold);border-color:var(--gold);c
 .rl .b{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .tl{display:grid;gap:6px}
 .tl .t{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:10px;align-items:center}
+.tl .t.sp{grid-template-columns:14px minmax(0,1fr) auto auto auto}
+.tl .t.uit i,.tl .t.uit span,.tl .t.uit b{opacity:.55}
 .tl i{width:14px;height:14px;border-radius:50%}
 table.man{border-collapse:collapse;width:100%}
 table.man th,table.man td{padding:4px 6px;text-align:left;border-bottom:1px solid var(--line)}
@@ -238,8 +240,8 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <script src="lib/mqtt.min.js"></script>
 <script src="qdb.js?v=6"></script>
 <script src="lib/qrcode.min.js"></script>
-<script src="rounds.js?v=24"></script>
-<script src="nepspelers.js?v=5"></script>
+<script src="rounds.js?v=25"></script>
+<script src="nepspelers.js?v=6"></script>
 <script src="fragmenten.js?v=1"></script>
 <script src="feest.js?v=9"></script>
 <script>
@@ -297,19 +299,21 @@ function boot(){
   const isSlot = () => !!S.r && S.slot === S.r;
   const hierna = () => S.screen === "welkom" || S.screen === "kies" ? volgende() : isSlot() ? undefined : volgende(S.screen === "stand" ? null : S.r);
   // vóór de eerste ronde kiezen de vaste teams hun poppetje; later op de avond kan het ook, en dan ga je terug naar waar je was
-  const eerstKiezen = () => bordAan() && playerList().length > 0 && !gespeeld().length && !(vast.length && vast.every(t => t.k));
+  const eerstKiezen = () => bordAan() && playerList().length > 0 && !gespeeld().length && !(vast.length && vast.every(t => t.k || !ledenVan(t)));
   const naKies = () => S.terug && S.terug !== "welkom" ? S.terug : null;
   const roundNo = id => QUIZ.nummer(setup, S, id);
   const playerList = () => QUIZ.playerList(players);
   const standings = () => QUIZ.standings(players, setup, scores, manual, rteams);
   // de namen achter een teamnaam; een team van één speler heet al naar die speler
-  const spelersVan = t => { const l = t.members.map(m => players[m]?.name).filter(Boolean); return l.length === 1 && l[0] === t.name ? "" : l.join(", "); };
+  // wie op pauze staat, staat er niet bij
+  const ledenVan = t => t.members.filter(m => QUIZ.speeltMee(players, m)).map(m => players[m].name).join(", ");
+  const spelersVan = t => { const l = ledenVan(t); return l === t.name ? "" : l || (t.members.some(m => players[m]) ? "pauze" : ""); };
   const leden = p => p.leden ? `<small class="leden">${esc(p.leden)}</small>` : "";
-  // met vaste teams tonen we één regel per team (gemiddelde van de leden, die normaal gelijk staan)
+  // met vaste teams tonen we één regel per team
   function toonStand(){
     const st = standings(); if (!bordAan() || !vast.length) return st;
-    return vast.map((t,i) => { const l = st.filter(p => t.members.includes(p.id)), n = Math.max(1, l.length), som = {}; for (const p of l) for (const [k,v] of p.parts) som[k] = (som[k] || 0) + v;
-      return { id:t.id, name:t.name, leden:spelersVan(t), color:t.c, at:i, total:Math.round(l.reduce((s,p) => s + p.total, 0) / n), parts:Object.entries(som).map(([k,v]) => [k, Math.round(v / n)]).filter(([,v]) => v) }; }).sort((a,b) => b.total - a.total || a.at - b.at);
+    return vast.map((t,i) => { const d = QUIZ.teamDelen(t, st, rteams, scores);
+      return { id:t.id, name:t.name, leden:spelersVan(t), color:t.c, at:i, total:Math.round(d.reduce((s,[,v]) => s + v, 0)), parts:d.map(([k,v]) => [k, Math.round(v)]).filter(([,v]) => v) }; }).sort((a,b) => b.total - a.total || a.at - b.at);
   }
   const teamsOf = id => QUIZ.teamList(rteams[id]);
 
@@ -385,7 +389,7 @@ function boot(){
   async function formTeams(rid){
     if (bordAan()){
       await zorgVast();
-      const oud = rteams[rid] || {}, nw = QUIZ.vastRonde(vast, roundNo(rid), oud), ids = nw.map(t => t.id);
+      const oud = rteams[rid] || {}, nw = QUIZ.vastRonde(vast, roundNo(rid), oud, players), ids = nw.map(t => t.id);
       await Promise.all(Object.keys(oud).filter(t => !ids.includes(t)).map(t => db.doc(rid + "/teams/" + t).delete()));
       await Promise.all(nw.filter(t => JSON.stringify(oud[t.id]) !== JSON.stringify(t.doc)).map(t => db.doc(rid + "/teams/" + t.id).set(t.doc)));
       rteams[rid] = Object.fromEntries(nw.map(t => [t.id, t.doc])); return;
@@ -401,31 +405,39 @@ function boot(){
     // geen teams, of alleen oude teams (zonder leden of zonder één van de huidige spelers): opnieuw indelen
     const docs = Object.values(rteams[rid] || {}), ids = new Set(playerList().map(p => p.id));
     const real = docs.filter(t => Array.isArray(t?.members) && t.members.some(m => ids.has(String(m))));
-    if (!real.length) await formTeams(rid);
+    if (!real.length) await formTeams(rid); else await rustBij(rid);
   }
-  // nieuwe spelers tijdens een ronde komen er vanzelf bij (alleen de tv doet dit, om dubbel werk te voorkomen)
-  let lateBusy = false;
+  // spelers die op pauze gingen of terug zijn, in de teams van deze ronde bijwerken
+  async function rustBij(rid){
+    for (const { id, doc } of QUIZ.rustBij(rteams[rid], players)){ await db.doc(rid + "/teams/" + id).set(doc); rteams[rid] = { ...rteams[rid], [id]:doc }; }
+  }
+  // nieuwe spelers tijdens een ronde komen er vanzelf bij, en wie op pauze gaat of terugkomt wordt bijgewerkt
+  let lateBusy = false, lateNog = false;
   async function fillLate(){
-    if (view === "speel" || lateBusy || !QDB.synced) return;
-    if (S.screen === "kies" && view === "tv" && playerList().length && QUIZ.vastBij(vast, players) !== null){
+    if (lateBusy){ lateNog = true; return; } // nog bezig met de vorige wijziging: daarna nog een keer kijken
+    lateNog = false; await vulAan(); if (lateNog) fillLate();
+  }
+  async function vulAan(){
+    if (view === "speel" || !QDB.synced) return;
+    if ((S.screen === "kies" || S.screen === "bord") && view === "tv" && playerList().length && QUIZ.vastBij(vast, players) !== null){
       lateBusy = true; try { await zorgVast(); } catch (e) { toast("Lukt niet: " + e.message); } finally { lateBusy = false; }
       return;
     }
     const rid = S.r; if (!rid || !(S.screen === "intro" || S.screen === "ronde")) return;
-    const tl = teamsOf(rid); if (!tl.length) return;
-    const inTeam = new Set(tl.flatMap(t => t.members));
-    const missing = playerList().filter(p => !inTeam.has(p.id));
-    if (!missing.length) return;
+    if (!teamsOf(rid).length) return;
+    const missing = () => { const inTeam = new Set(teamsOf(rid).flatMap(t => t.members)); return playerList().filter(p => !p.uit && !inTeam.has(p.id)); };
+    if (!missing().length && !QUIZ.rustBij(rteams[rid], players).length) return;
     lateBusy = true;
     try {
       if (bordAan()){ await formTeams(rid); return; }
-      let cur = tl;
-      for (const p of missing){
+      await rustBij(rid);
+      let cur = teamsOf(rid);
+      for (const p of missing()){
         const r = QUIZ.addLate(rid, cur, p, QUIZ.teamCfg(setup, rid), players);
         await db.doc(rid + "/teams/" + r.id).set(r.doc);
         cur = QUIZ.teamList({ ...Object.fromEntries(cur.map(t => [t.id, t])), [r.id]: r.doc });
       }
-    } finally { lateBusy = false; }
+    } catch (e) { toast("Lukt niet: " + e.message); } finally { lateBusy = false; }
   }
 
   async function setState(patch){
@@ -498,7 +510,7 @@ function boot(){
 
   const chip = (p, cls = "") => `<span class="chip ${cls}"><i style="background:${p.color}"></i>${esc(p.name)}</span>`;
   function teamCards(rid){
-    const tl = teamsOf(rid), cfg = QUIZ.teamCfg(setup, rid);
+    const tl = teamsOf(rid).filter(t => t.members.length), cfg = QUIZ.teamCfg(setup, rid);
     if (!tl.length) return "";
     if (cfg.size === 1 && !bordAan()) return `<div class="chips">${tl.map(t => chip(t)).join("")}</div>`;
     const big = tl.length > 8;
@@ -533,7 +545,7 @@ function boot(){
     if (S.screen === "welkom"){
       const url = QDB.phoneUrl();
       sc.innerHTML = sparks() + `<div class="welkom"><div><h1><span class="shine">Oud en nieuw quiz</span><span class="yrs"><span class="old">2026</span><span class="ar">→</span><span class="new">2027</span></span></h1><p class="tagline">Proost op het nieuwe jaar!</p>
-        <div class="chips">${playerList().map(p => chip(p, "pop")).join("") || `<span class="mute empty">Nog niemand. Scan de QR-code om mee te doen.</span>`}</div></div>
+        <div class="chips">${playerList().filter(p => !p.uit).map(p => chip(p, "pop")).join("") || `<span class="mute empty">Nog niemand. Scan de QR-code om mee te doen.</span>`}</div></div>
         <div class="join"><div id="qr"></div><b>Scan en doe mee</b><code>${esc(url)}</code></div></div>`;
       try { new QRCode($("qr"), { text:url, width:360, height:360, correctLevel:QRCode.CorrectLevel.M }); } catch {}
     } else if (S.screen === "intro" && ROUNDS[S.r]){
@@ -566,7 +578,6 @@ function boot(){
   }
   // poppetjes kiezen: alle zes naast elkaar, met eronder welk team hem heeft
   let kiesSig = "", kiesWas = [];
-  const ledenVan = t => t.members.map(m => players[m]?.name).filter(Boolean).join(", ");
   function drawKies(){
     const nog = vast.filter(t => !t.k && ledenVan(t)), sig = JSON.stringify([vast, vast.map(ledenVan)]);
     if (sig === kiesSig) return;
@@ -686,14 +697,14 @@ function boot(){
       <div class="ph"><span class="dot" id="${el.id}Dot"></span><span>Quizcode</span><span class="code">${esc(room)}</span><span class="mute" id="${el.id}St"></span></div>
       <div class="nowbox"><span class="lbl">Nu op de tv</span><b>${esc(nowLabel())}</b>
         <div class="btns" style="margin-top:6px"><button class="pri" data-a="next" ${nextLabel() ? "" : "disabled"}>Volgende: ${esc(nextLabel() || "klaar")} →</button></div>
-        ${S.screen === "kies" ? `<p class="flow">Gekozen: ${vast.filter(t => t.k).length} van de ${vast.length} teams. Elk team kiest op de eigen telefoon; wie het eerst kiest, heeft hem. Lukt het een team niet, kies dan hieronder bij "Poppetje per team". Ga je door terwijl een team nog niet koos, dan houdt het het poppetje dat daar staat.</p>${vast.some(t => !t.k) ? `<div class="btns"><button class="sm" data-a="loot">Loot voor wie nog niet koos</button></div>` : ""}` : ""}
+        ${S.screen === "kies" ? `<p class="flow">Gekozen: ${vast.filter(t => t.k && ledenVan(t)).length} van de ${vast.filter(ledenVan).length} teams. Elk team kiest op de eigen telefoon; wie het eerst kiest, heeft hem. Lukt het een team niet, kies dan hieronder bij "Poppetje per team". Ga je door terwijl een team nog niet koos, dan houdt het het poppetje dat daar staat.</p>${vast.some(t => !t.k && ledenVan(t)) ? `<div class="btns"><button class="sm" data-a="loot">Loot voor wie nog niet koos</button></div>` : ""}` : ""}
         ${ROUNDS[S.r] && !S.los && ["intro","ronde","klaar","bord","stand"].includes(S.screen) ? `<div class="btns"><button class="sm slot" data-a="slot" aria-pressed="${isSlot()}">${isSlot() ? "✓ Dit is de laatste ronde (klik om terug te draaien)" : "Dit is de laatste ronde"}</button></div>${isSlot() ? `<p class="flow">${bordAan() ? "Na deze ronde komt op het spelbord de middernachtfinale, en daarna de eindstand." : "Na deze ronde komt de eindstand."}</p>` : ""}` : ""}
         <p class="flow">De rode knop zet de quiz één stap verder: uitleg → ronde → einde ronde${bordAan() ? " → spelbord" : " → tussenstand"} → volgende ronde. De vragen van een ronde start je rechts, in de bediening van die ronde.</p></div>
       <div class="btns"><button class="sm" data-a="welkom">Welkom + QR</button>${bordAan() && pl.length && !["kies","ronde","bord"].includes(S.screen) ? `<button class="sm" data-a="kies" title="Laat de teams op hun telefoon een poppetje kiezen">Poppetjes kiezen</button>` : ""}<button class="sm" data-a="stand">Tussenstand</button><button class="sm" data-a="eind">Eindstand</button>${bordAan() && ROUNDS[S.r] ? `<button class="sm" data-a="bord">Spelbord</button>` : ""}${bordAan() && pl.length && active().length && S.screen !== "bord" ? `<button class="sm" data-a="mini" title="Speel tussendoor een minigame, daarna ga je terug naar waar je was">Losse minigame</button>` : ""}
         </div>
       ${view === "regie" ? "" : `<div class="nowbox"><b>Regie op een ander scherm</b><p class="flow">Staat de tv als tweede scherm aan deze laptop? Open de regie in een eigen venster en houd dat op de laptop. Of scan de code met een tablet of telefoon. Laat dit niet aan de teams zien, want in de regie staan de antwoorden.</p>
         <div class="btns" style="align-items:center"><a class="knop" href="${esc(regieUrl)}" target="_blank" rel="noopener" data-a="regievenster">Open regie in eigen venster</a><button class="sm" data-a="regieqr">Toon code voor een ander apparaat</button></div><div id="regieQr" class="hide"></div></div>`}
-      <div><h3>Spelers (${pl.length})</h3><div class="tl">${pl.map(t => `<div class="t"><i style="background:${t.color}"></i><span>${esc(t.name)}</span><b>${st.find(x => x.id === t.id)?.total ?? 0}</b><button class="sm" data-a="delplayer" data-t="${esc(t.id)}">Verwijder</button></div>`).join("") || `<span class="mute">Nog niemand. Telefoons scannen de QR-code op het welkomstscherm.</span>`}</div><div class="btns" style="margin-top:8px"><button class="sm" data-a="nep">Nepspeler erbij</button></div></div>
+      <div><h3>Spelers (${pl.length}${pl.some(t => t.uit) ? `, ${pl.filter(t => t.uit).length} op pauze` : ""})</h3>${pl.length ? `<p class="flow" style="margin:0 0 6px">Stopt iemand, even of voor de rest van de avond? Zet die speler op pauze. De punten blijven staan en later weer meedoen kan altijd.</p>` : ""}<div class="tl">${pl.map(t => `<div class="t sp${t.uit ? " uit" : ""}"><i style="background:${t.color}"></i><span>${esc(t.name)}${t.uit ? ` <small>op pauze</small>` : ""}</span><b>${st.find(x => x.id === t.id)?.total ?? 0}</b><button class="sm" data-a="pauze" data-t="${esc(t.id)}">${t.uit ? "Doet weer mee" : "Pauze"}</button><button class="sm" data-a="delplayer" data-t="${esc(t.id)}">Verwijder</button></div>`).join("") || `<span class="mute">Nog niemand. Telefoons scannen de QR-code op het welkomstscherm.</span>`}</div><div class="btns" style="margin-top:8px"><button class="sm" data-a="nep">Nepspeler erbij</button></div></div>
       <div><h3>Punten invullen</h3><p class="mute" style="margin:0 0 6px;font-size:14px">De telefoonrondes, Net niet en de puzzelronde tellen zelf. Bij de puzzelronde klik je in de bediening aan wie een verband raadde of fout antwoordde; hier kun je per team nog punten bijtellen. Bonuspunten per speler vul je hier ook in.</p>
         ${puzTeams.length ? `<table class="man"><tr><th>Puzzelronde</th><th>Punten</th></tr>${puzTeams.map(t => `<tr><td>${esc(t.name)}<div class="mute" style="font-size:12px">${t.members.map(m => esc(players[m]?.name || "?")).join(", ")}</div></td><td><input type="number" inputmode="numeric" data-m="puzzel" data-t="${esc(t.id)}" value="${esc(manual.puzzel?.[t.id] ?? "")}" aria-label="Puzzelronde ${esc(t.name)}"></td></tr>`).join("")}</table>` : `<p class="mute" style="font-size:14px">De puzzelteams verschijnen hier zodra die ronde is ingedeeld.</p>`}
         <details style="margin-top:8px"><summary>Bonus of correctie per speler</summary><table class="man">${pl.map(t => `<tr><td>${esc(t.name)}</td><td><input type="number" inputmode="numeric" data-m="bonus" data-t="${esc(t.id)}" value="${esc(manual.bonus?.[t.id] ?? "")}" aria-label="Bonus ${esc(t.name)}"></td></tr>`).join("")}</table></details></div>
@@ -708,7 +719,7 @@ function boot(){
       <div class="nowbox"><b>Spelbord met vaste teams</b><p class="flow">${bordAan() ? "Iedereen houdt de hele avond hetzelfde team, in de rondes en op het bord. De uitslag van een ronde wordt oliebollen. Wie om middernacht de meeste vuurpijlen heeft, wint de avond." : "Zet dit aan om de quiz als bordspel te spelen: vaste teams, en na de rondes lopen, winkelen en minigames."}</p>
         <div class="btns"><button class="sm" data-a="bordaan" aria-pressed="${bordAan()}">${bordAan() ? "Staat aan, zet uit" : "Staat uit, zet aan"}</button>${bordAan() ? `<select data-bord="elke" aria-label="Hoe vaak het bord" style="min-height:36px;font-size:14px">${[1,2,3].map(n => `<option value="${n}"${n === (setup.bordElke || 1) ? " selected" : ""}>${n === 1 ? "bord na elke ronde" : "bord na elke " + n + " rondes"}</option>`).join("")}</select>` : ""}</div>
         ${bordAan() && pl.length ? `<div class="btns" style="margin-top:6px"><select id="${el.id}Vast" aria-label="Aantal vaste teams" style="min-height:36px;font-size:14px">${[1,2,3,4,5,6].filter(n => n <= pl.length).map(n => `<option value="${n}"${n === (vast.length || QUIZ.vastAantal(pl.length)) ? " selected" : ""}>${n} ${n === 1 ? "team" : "teams"}</option>`).join("")}</select><button class="sm" data-a="vast">${vast.length ? "Teams opnieuw maken" : "Teams maken"}</button></div>
-        ${vast.length ? `<b style="margin-top:8px">Poppetje per team</b><p class="flow">Kies je een poppetje dat al bezet is, dan ruilen de twee teams. De punten en de plek op het bord blijven staan.</p><div class="tl">${vast.map(t => `<div class="t" style="grid-template-columns:32px minmax(0,1fr) auto"><img src="rondes/fig/${esc(t.fig)}.webp" alt="" width="32" height="32"><span>${esc(ledenVan(t) || "leeg")}${S.screen === "kies" && !t.k ? ` <small class="mute">kiest nog</small>` : ""}</span><select data-fig="${esc(t.id)}" aria-label="Poppetje van ${esc(ledenVan(t))}" style="min-height:36px;font-size:14px">${S.screen === "kies" && !t.k ? `<option value="" selected>nog niet gekozen</option>` : ""}${QUIZ.FIGS.map(([f,n]) => { const w = vast.find(x => x !== t && x.fig === f && (x.k || S.screen !== "kies")); return `<option value="${f}"${f === t.fig && (t.k || S.screen !== "kies") ? " selected" : ""}>${esc(n)}${w ? " (ruilen)" : ""}</option>`; }).join("")}</select></div>`).join("")}</div><b style="margin-top:8px">Team per speler</b>
+        ${vast.length ? `<b style="margin-top:8px">Poppetje per team</b><p class="flow">Kies je een poppetje dat al bezet is, dan ruilen de twee teams. De punten en de plek op het bord blijven staan.</p><div class="tl">${vast.map(t => `<div class="t" style="grid-template-columns:32px minmax(0,1fr) auto"><img src="rondes/fig/${esc(t.fig)}.webp" alt="" width="32" height="32"><span>${esc(ledenVan(t) || (t.members.some(m => players[m]) ? "op pauze" : "leeg"))}${S.screen === "kies" && !t.k ? ` <small class="mute">kiest nog</small>` : ""}</span><select data-fig="${esc(t.id)}" aria-label="Poppetje van ${esc(ledenVan(t))}" style="min-height:36px;font-size:14px">${S.screen === "kies" && !t.k ? `<option value="" selected>nog niet gekozen</option>` : ""}${QUIZ.FIGS.map(([f,n]) => { const w = vast.find(x => x !== t && x.fig === f && (x.k || S.screen !== "kies")); return `<option value="${f}"${f === t.fig && (t.k || S.screen !== "kies") ? " selected" : ""}>${esc(n)}${w ? " (ruilen)" : ""}</option>`; }).join("")}</select></div>`).join("")}</div><b style="margin-top:8px">Team per speler</b>
           <div class="tl">${pl.map(p => `<div class="t" style="grid-template-columns:14px minmax(0,1fr) auto"><i style="background:${vast.find(t => t.members.includes(p.id))?.c || "#888"}"></i><span>${esc(p.name)}</span><select data-lid="${esc(p.id)}" aria-label="Team van ${esc(p.name)}" style="min-height:36px;font-size:14px">${vast.map(t => `<option value="${t.id}"${t.members.includes(p.id) ? " selected" : ""}>${esc(QUIZ.FIGS.find(f => f[0] === t.fig)[1])}</option>`).join("")}</select></div>`).join("")}</div>` : ""}` : ""}</div>
       ${rondeLijst()}`;
     el.querySelectorAll("details").forEach((d, i) => { if (uit[i]) d.open = true; });
@@ -765,6 +776,7 @@ function boot(){
     else if (a === "allesaan") zetRondes([...komend(), ...nietMee()]);
     else if (a === "ongespeeld"){ if (armed(b)) setState({ screen:S.screen, done:gespeeld().filter(id => id !== r) }); }
     else if (a === "nep") NEPSPELERS.erbij(db, players).catch(e => toast("Lukt niet: " + e.message));
+    else if (a === "pauze"){ const p = players[b.dataset.t]; if (p) db.doc("players/" + b.dataset.t).update({ uit:p.uit ? 0 : 1 }).catch(e => toast("Lukt niet: " + e.message)); }
     else if (a === "delplayer"){ if (armed(b)) db.doc("players/" + b.dataset.t).delete(); }
     else if (a === "wipe"){ if (armed(b)) wipe(); }
     else if (a === "copy") navigator.clipboard?.writeText(QDB.phoneUrl()).then(() => toast("Gekopieerd"), () => toast("Kopiëren lukt niet, selecteer de link"));
