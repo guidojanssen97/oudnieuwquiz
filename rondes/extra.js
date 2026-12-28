@@ -3,6 +3,8 @@
 (()=>{
 const {META,PAD}=SPELEN;
 // nieuwe spellen staan eerst alleen op de testpagina; haal een spel uit deze lijst om het ook in de echte quiz te zetten
+// tijdelijk uitgezet, ook op de testpagina en in de kijkversie; haal een spel uit deze lijst om het weer aan te zetten
+const UIT=["toren"];
 const PROEF=[],TEST=/\/test\//.test(location.pathname);
 const NIEUW={
  bakken:{n:"Oliebollen bakken",tel:"punten",duel:1,eigen:1,u:"Tik je oliebollen op je telefoon aan om ze eruit te scheppen. Goudbruin is 2 punten, bijna goed 1, rauw of zwart niets.",s:"Schep ze er goudbruin uit"},
@@ -10,7 +12,7 @@ const NIEUW={
  toren:{n:"Champagnetoren",maat:"glazen",heel:1,duel:1,eigen:1,u:"Zet om de beurt een glas op de toren. De anderen houden hem recht met links en rechts. Valt hij om, dan is het klaar.",s:"Stapelen en recht houden"},
  kleed:{n:"Kleed de Kerstman aan",maat:"dingen goed",heel:1,duel:1,eigen:1,u:"Kijk goed naar de Kerstman. Daarna gaat het gordijn dicht en kleden jullie hem uit het hoofd aan. Overleggen mag!",s:"Kijk goed en kleed hem na"},
  boom:{n:"Kerstboom optuigen",apart:1,heel:1,duel:1,eigen:1,u:"Elk team heeft een eigen boom. De ene helft ziet het voorbeeld, de andere helft hangt op. Roep wat waar moet! Daarna wisselen. Eerst twee bomen af wint.",s:"Roepen en ophangen"}};
-for(const k in NIEUW)if(TEST||!PROEF.includes(k))META[k]=NIEUW[k];
+for(const k in NIEUW)if(!UIT.includes(k)&&(TEST||!PROEF.includes(k)))META[k]=NIEUW[k];
 
 // ---------- wat telefoon en tv allebei moeten weten ----------
 const KLEUR=["#ff4d5e","#ffcf3f","#3ddc84","#3d9bff","#b77bff","#ffffff"],TEKEN=["●","▲","■","★","♥","◆"];

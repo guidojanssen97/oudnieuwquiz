@@ -734,7 +734,9 @@ async function alleMini(dub,los){
   let id=pick(bak.filter(k=>!G.gehad.includes(k))),zelf=kan.includes(los?.id);if(zelf)id=los.id;const met=doen(),zij=kanten(id,met,los?.alleen),zijVan=id;
   // draaiende keuze op de tv, behalve als de quizmaster het spel al koos
   const naam=k=>META[k].n+(META[k].soort==="een"?" (één team tegen de rest)":soort(k)?" (twee ploegen)":"");
-  if(!zelf){card(`<p class="k">Minigame: ${tegen(id,zij).toLowerCase()}</p><div class="loterij n${bak.length}">${bak.map(k=>`<div data-m="${k}"><img src="fig/mg-${k}.webp" alt=""><span>${META[k].n}</span></div>`).join("")}</div>`);kijk("Tijd voor een minigame",tegen(id,zij)+". Pak je telefoon erbij.");
+  // zo veel kolommen dat alle spellen in beeld passen, hoeveel het er ook zijn (maten in cqw, zie .loterij in bord.html)
+  let kol=4;while(Math.ceil(bak.length/kol)*(43/kol+.5)>37)kol++;
+  if(!zelf){card(`<p class="k">Minigame: ${tegen(id,zij).toLowerCase()}</p><div class="loterij n${bak.length}" style="--kol:${kol}">${bak.map(k=>`<div data-m="${k}"><img src="fig/mg-${k}.webp" alt=""><span>${META[k].n}</span></div>`).join("")}</div>`);kijk("Tijd voor een minigame",tegen(id,zij)+". Pak je telefoon erbij.");
   const vak=[...document.querySelectorAll(".loterij div")],eind=bak.indexOf(id),st=Math.max(1,Math.round(11/bak.length))*bak.length+eind;for(let i=0;i<=st;i++){vak.forEach((e,k)=>e.classList.toggle("nu",k===i%bak.length));geluid.tik();await wait(60+(i/st)**4*330)}vak[eind].classList.add("dit");geluid.winst();await wait(900)}
   const inzet=cur.wed||[];let r;
   // vanuit de uitleg kan de quizmaster terug om een ander spel te kiezen
