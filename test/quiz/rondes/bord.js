@@ -187,10 +187,17 @@ const stand=()=>Object.fromEntries(G.teams.map(t=>[t.id,[t.ol,t.vp,t.tas]]));
 
 const {klank,reeks,geluid,zachtUit}=KLANKEN(()=>G.stil);
 // muziek: vrije opnames van echte orkesten (zie muziek/bronnen.md)
-const HARD={bord:.32,spel:.3,eind:.5},band={};let speelt=null;
-function muziek(id){if(speelt===id)return;speelt=id;if(!id)return;const a=band[id]??=Object.assign(new Audio(`muziek/${id}.mp3?v=2`),{loop:true,volume:0});if(id==="spel"&&a.readyState)a.currentTime=0}
+// elke minigame krijgt een ander snel stuk: zacht bij het oefenen, harder en van voren af aan zodra het echt begint
+const SNEL=["galop","heksen","tarantella","winter","storm","hommel","weens","belford"],HARD={bord:.32,eind:.5},OEFENT=.24,ECHT=.42,band={};let speelt=null,luid=OEFENT;
+const bandje=id=>band[id]??=Object.assign(new Audio(`muziek/${id}.mp3?v=2`),{loop:true,volume:0,preload:"auto"});
+function muziek(id){if(speelt===id)return;speelt=id;if(!id)return;const a=bandje(id);if(id!=="bord"&&a.readyState)a.currentTime=0}
+// het bord laadt elke ronde opnieuw: welk stuk aan de beurt is, onthoudt de browser van de tv
+let beurtNr=0;try{beurtNr=+localStorage.getItem("mgmuziek")||0}catch{}
+const volgend=()=>SNEL[beurtNr%SNEL.length];
+function spelMuziek(){const id=volgend();beurtNr++;try{localStorage.setItem("mgmuziek",beurtNr%SNEL.length)}catch{}luid=OEFENT;muziek(id)}
+function spelBegint(){luid=ECHT;const a=band[speelt];if(!a||a.paused||G.stil||G.mstil)return;a.currentTime=0;a.volume=ECHT}
 // rustig in- en uitfaden; zolang de browser nog geen geluid toestaat, blijven we het proberen
-if(TV)setInterval(()=>{if(afscheid)return;for(const k in band){const a=band[k],d=k===speelt&&!G.stil&&!G.mstil?HARD[k]:0;if(d&&a.paused&&!a.vraagt&&Date.now()-(a.keer||0)>900){a.keer=Date.now();a.vraagt=1;a.play().catch(()=>{}).finally(()=>a.vraagt=0)}if(!a.paused)a.volume=clamp(a.volume+clamp(d-a.volume,-.02,.012),0,1);if(!d&&!a.paused&&a.volume<.005)a.pause()}},60);
+if(TV)setInterval(()=>{if(afscheid)return;for(const k in band){const a=band[k],d=k===speelt&&!G.stil&&!G.mstil?HARD[k]||luid:0;if(d&&a.paused&&!a.vraagt&&Date.now()-(a.keer||0)>900){a.keer=Date.now();a.vraagt=1;a.play().catch(()=>{}).finally(()=>a.vraagt=0)}if(!a.paused)a.volume=clamp(a.volume+clamp(d-a.volume,-.02,.012),0,1);if(!d&&!a.paused&&a.volume<.005)a.pause()}},60);
 // De tv gaat door naar iets anders en laat dit beeld in ms vervagen. Alle geluid sterft mee weg. Het bord leeft nog even als plaatje:
 // het luistert niet meer (pagehide meldt alles af, zie attach in qdb.js) en schrijft niets meer, want de quiz is al een ronde verder.
 if(TV)window.AFSCHEID=ms=>{if(afscheid)return;afscheid=true;dispatchEvent(new Event("pagehide"));zachtUit(ms);
@@ -705,8 +712,9 @@ async function mini(id,teams,kop,zij){
   const gelijk=SPELEN.eerlijk(id,lijst.map(t=>t.leden.length),zij);let vrij=.7;
   // oefenen: het spel draait al achter de uitleg, wie zijn telefoon gebruikt doet meteen mee
   const oefen=()=>{if(!door)return s.w;const oud=s;toonStand([]);s=SPELEN.speel({id,teams:lijst,zij,oefen:true,geluid:{},stand:toonStand,naKlaar:()=>{if(door)wissel(oefen)}});s.w.cam.zoom=vrij*.96;s.w.cam.setViewOffset(16,9,0,4.5*(1-vrij),16,9); // het hele spel past in de ruimte boven de uitleg
-    spel={invoer:s.invoer,juich:s.juich,stop(){}};if(oud)setTimeout(()=>W3.opruimen(oud.w),300);return s.w};await wissel(()=>{card();document.body.classList.add("spel");const u=$("uitl");u.innerHTML=`<div class="kp"><h2>${M.n}</h2><p class="k vs">${kop.startsWith("Duel")?`${groep([teams[0]],teams[0].c)}<i>tegen</i>${groep([teams[1]],teams[1].c)}`:wie}</p></div><p>${MU}${gelijk?` <span class="gel">${esc(gelijk)}</span>`:""}</p><div class="knop"><i class="${M.stick?"st":""}">${M.stick?"<u></u>":""}</i>${M.a||M.lr?`<i class="kn">${M.lr?"L R":""}</i>`:""}${M.b?`<i class="kn" style="background:#ffcf3f"></i>`:""}<span>${M.s}</span><small>Oefenen mag nu al op je telefoon.</small></div>`;u.hidden=false;vrij=Math.max(.5,u.offsetTop/u.offsetParent.clientHeight);u.hidden=true;return oefen()});$("uitl").hidden=false;geluid.nieuws();muziek("spel");
-  const weg=mini.weg;mini.weg=null;if(weg)W3.opruimen(weg);
+    spel={invoer:s.invoer,juich:s.juich,stop(){}};if(oud)setTimeout(()=>W3.opruimen(oud.w),300);return s.w};await wissel(()=>{card();document.body.classList.add("spel");const u=$("uitl");u.innerHTML=`<div class="kp"><h2>${M.n}</h2><p class="k vs">${kop.startsWith("Duel")?`${groep([teams[0]],teams[0].c)}<i>tegen</i>${groep([teams[1]],teams[1].c)}`:wie}</p></div><p>${MU}${gelijk?` <span class="gel">${esc(gelijk)}</span>`:""}</p><div class="knop"><i class="${M.stick?"st":""}">${M.stick?"<u></u>":""}</i>${M.a||M.lr?`<i class="kn">${M.lr?"L R":""}</i>`:""}${M.b?`<i class="kn" style="background:#ffcf3f"></i>`:""}<span>${M.s}</span><small>Oefenen mag nu al op je telefoon.</small></div>`;u.hidden=false;vrij=Math.max(.5,u.offsetTop/u.offsetParent.clientHeight);u.hidden=true;return oefen()});$("uitl").hidden=false;geluid.nieuws();
+  const weg=mini.weg;if(!weg)spelMuziek(); // komt er tijdens het oefenen iemand bij, dan speelt hetzelfde stuk door
+  mini.weg=null;if(weg)W3.opruimen(weg);
   const mee=teams.map(t=>t.id),sp=lijst.flatMap(t=>t.leden.map(l=>l.id));
   // wie tijdens het oefenen op pauze gaat, terugkomt of erbij komt, telt meteen mee: het oefenen begint opnieuw met de nieuwe teams
   const nu=()=>kop==="Minigame"?doen():teams,wieNu=()=>JSON.stringify(nu().map(t=>[t.id,leden(t)])),was=JSON.stringify(lijst.map(t=>[t.id,t.leden.map(l=>l.id)])),kijkBij=()=>{if(wieNu()!==was&&open?.wie[0]==="regie")open.neem("regie","spelers")};
@@ -714,7 +722,7 @@ async function mini(id,teams,kop,zij){
   const keus=await poort({sp,txt:`${kop.startsWith("Duel")?kop:"Minigame"}: ${M.n}. ${MU} Iedereen kan nu oefenen.`,mg:id,oefen:1,mee,kant,knoppen:[["start","Start het echte spel"],["terug","Terug, kies een andere minigame"]]});
   door=false;veranderd.delete(kijkBij);if(keus==="spelers"){mini.weg=s.w;return mini(id,nu(),kop,nu().length===teams.length?zij:null)}
   if(keus==="terug"){$("uitl").hidden=true;spel=null;mini.w=s.w;kijk("Even geduld","De quizmaster kiest een andere minigame.");await terug();return null}
-  let klaar;const af=new Promise(ok=>klaar=ok);await wissel(()=>{$("uitl").hidden=true;const oud=s;toonStand([]);s=SPELEN.speel({id,teams:lijst,zij,geluid,stand:toonStand,roep:grootRoep,naKlaar:klaar});spel={invoer:s.invoer,juich:s.juich,stop:()=>s.stop()};setTimeout(()=>W3.opruimen(oud.w),300);return s.w});
+  let klaar;const af=new Promise(ok=>klaar=ok);await wissel(()=>{$("uitl").hidden=true;spelBegint();const oud=s;toonStand([]);s=SPELEN.speel({id,teams:lijst,zij,geluid,stand:toonStand,roep:grootRoep,naKlaar:klaar});spel={invoer:s.invoer,juich:s.juich,stop:()=>s.stop()};setTimeout(()=>W3.opruimen(oud.w),300);return s.w});
   stel({kind:"mini",mg:id,mee,kant,sp});const r=(await af).map(x=>({...x,los,t:T_(x.t.id),kant:kant?.[x.t.id]}));if(M.soort==="een")r.forEach(x=>{if(x.kant)x.t.stat.alleen=(x.t.stat.alleen||0)+1});spel=null;kijk("De minigame is klaar","Kijk naar de tv.");mini.w=s.w;return r;
 }
 // terug naar de berg
@@ -724,6 +732,7 @@ const kanSpel=n=>Object.keys(META).filter(k=>n>1?META[k].soort!=="een"||n>2:["re
 // een losse minigame, wanneer de quizmaster maar wil: G.wil = {id: spel of "" voor het lot, lol: zonder oliebollen, alleen: het team dat alleen staat (testpagina)}
 async function losMini(){const w=G.wil;G.wil=null;bewaar();O.doel=null;await alleMini(null,w);bewaar()}
 async function alleMini(dub,los){
+  bandje(volgend()); // alvast ophalen, dan speelt de muziek meteen als het spel in beeld komt
   // de mand: per soort elk spel één keer, daarna opnieuw
   const kan=kanSpel(doen().length),cur=los?{}:G.cur;O.doel=null;
   const soort=k=>META[k].soort==="ploeg"&&doen().length%2?"":META[k].soort||"";G.gehad=(G.gehad||[]).filter(k=>kan.includes(k));const was=G.soorten??=G.gehad.map(soort);
