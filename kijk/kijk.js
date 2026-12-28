@@ -69,7 +69,7 @@ function laadSchermen(){
     n.addEventListener("load", () => {
       // de rondleiding tikt zelf op de schermen; een nagemaakte vinger mag geen fout geven
       const stil = w => { try { const p = w.Element.prototype, o = p.setPointerCapture; p.setPointerCapture = function(i){ try { o.call(this, i); } catch {} }; } catch {} };
-      stil(n.contentWindow); const f = n.contentDocument.getElementById("frame"); f?.addEventListener("load", () => stil(f.contentWindow));
+      stil(n.contentWindow); n.contentDocument.addEventListener("load", e => { if (e.target.id === "frame") stil(e.target.contentWindow); }, true); // de tv maakt per ronde een nieuw frame
     });
   }
   pas();

@@ -124,7 +124,7 @@ function spul(c,id){ // getekend rond 0,0 in een vak van 40
 const ic=(id,px=60)=>`<canvas class="ic" data-i="${id}" width="${px}" height="${px}" title="${esc(SPUL[id]?.n||"")}"></canvas>`; // "v:ol" is het teken van een veld
 
 // ---------- gedeelde gegevens ----------
-const db=QDB.db(""),B=p=>db.doc("bord/"+p);
+const db=QDB.db(""),niets=async()=>{},B=p=>afscheid?{set:niets,delete:niets,onSnapshot(){}}:db.doc("bord/"+p);let afscheid=false;
 let S={},setup={},players={},scores={},manual={},rteams={},vast=[],st=null,prompt=null;
 const veranderd=new Set(),sein=()=>veranderd.forEach(f=>f());
 function volgAlles(){
@@ -185,12 +185,16 @@ async function haalStand(){
 function bewaar(){chk=JSON.parse(JSON.stringify({teams:G.teams.map(kaal),velden:G.velden,los:G.los,zak:G.zak,vallen:G.vallen,iglo:G.iglo,pot:G.pot,done:G.done,cur:G.cur,qi:G.qi,fast:G.fast,stil:G.stil,mstil:G.mstil,beurt:G.beurt,gerrit:G.gerrit,eis:G.eis,tol:G.tol,bal:G.bal,wil:G.wil,gehad:G.gehad,soorten:G.soorten,bonus:G.bonus,len:G.len,aan:G.aan,spel:G.spel,n:G.n,uitleg:G.uitleg,volg:G.volg,gezien:G.gezien}));return stuurStand()}
 const stand=()=>Object.fromEntries(G.teams.map(t=>[t.id,[t.ol,t.vp,t.tas]]));
 
-const {klank,reeks,geluid}=KLANKEN(()=>G.stil);
+const {klank,reeks,geluid,zachtUit}=KLANKEN(()=>G.stil);
 // muziek: vrije opnames van echte orkesten (zie muziek/bronnen.md)
 const HARD={bord:.32,spel:.3,eind:.5},band={};let speelt=null;
 function muziek(id){if(speelt===id)return;speelt=id;if(!id)return;const a=band[id]??=Object.assign(new Audio(`muziek/${id}.mp3?v=2`),{loop:true,volume:0});if(id==="spel"&&a.readyState)a.currentTime=0}
 // rustig in- en uitfaden; zolang de browser nog geen geluid toestaat, blijven we het proberen
-if(TV)setInterval(()=>{for(const k in band){const a=band[k],d=k===speelt&&!G.stil&&!G.mstil?HARD[k]:0;if(d&&a.paused&&!a.vraagt&&Date.now()-(a.keer||0)>900){a.keer=Date.now();a.vraagt=1;a.play().catch(()=>{}).finally(()=>a.vraagt=0)}if(!a.paused)a.volume=clamp(a.volume+clamp(d-a.volume,-.02,.012),0,1);if(!d&&!a.paused&&a.volume<.005)a.pause()}},60);
+if(TV)setInterval(()=>{if(afscheid)return;for(const k in band){const a=band[k],d=k===speelt&&!G.stil&&!G.mstil?HARD[k]:0;if(d&&a.paused&&!a.vraagt&&Date.now()-(a.keer||0)>900){a.keer=Date.now();a.vraagt=1;a.play().catch(()=>{}).finally(()=>a.vraagt=0)}if(!a.paused)a.volume=clamp(a.volume+clamp(d-a.volume,-.02,.012),0,1);if(!d&&!a.paused&&a.volume<.005)a.pause()}},60);
+// De tv gaat door naar iets anders en laat dit beeld in ms vervagen. Alle geluid sterft mee weg. Het bord leeft nog even als plaatje:
+// het luistert niet meer (pagehide meldt alles af, zie attach in qdb.js) en schrijft niets meer, want de quiz is al een ronde verder.
+if(TV)window.AFSCHEID=ms=>{if(afscheid)return;afscheid=true;dispatchEvent(new Event("pagehide"));zachtUit(ms);
+  const t0=performance.now(),l=Object.values(band).map(a=>[a,a.volume]),iv=setInterval(()=>{const p=clamp((performance.now()-t0)/ms,0,1);for(const [a,v] of l){a.volume=v*(1-p)**1.5;if(p===1)a.pause()}if(p===1)clearInterval(iv)},30)};
 
 // vraagt iets aan teams (of aan de regie) en wacht op het eerste antwoord per team
 let open=null,teller=0;

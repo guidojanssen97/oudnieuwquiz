@@ -37,7 +37,8 @@ code{overflow-wrap:anywhere}
 /* tv */
 #tv{position:fixed;inset:0}
 #screen{position:absolute;inset:0;display:flex;flex-direction:column;padding:4vh 5vw;overflow:hidden}
-#frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+#frame,.frameOud{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);transition:opacity .8s ease-in-out}#frame.komt{opacity:0}#screen.vaag{opacity:0;transition:opacity .35s}
+.frameOud{pointer-events:none;transition:opacity 1.6s ease-in-out}.frameOud.weg{opacity:0}
 .sparks{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
 .sparks i{position:absolute;width:6px;height:6px;border-radius:50%;opacity:.0;animation:spark 4s ease-out infinite}
 @keyframes spark{0%{opacity:0;transform:scale(.2)}15%{opacity:1}100%{opacity:0;transform:translateY(-60px) scale(1.3)}}
@@ -241,7 +242,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 <script src="qdb.js?v=6"></script>
 <script src="lib/qrcode.min.js"></script>
 <script src="rounds.js?v=25"></script>
-<script src="nepspelers.js?v=6"></script>
+<script src="nepspelers.js?v=7"></script>
 <script src="fragmenten.js?v=1"></script>
 <script src="feest.js?v=9"></script>
 <script>
@@ -342,7 +343,7 @@ function boot(){
     db.collection("bord/roep").onSnapshot(s => s.docs.forEach(d => podiumKreet(d.id, d.data())));
     db.doc("bord/game/state").onSnapshot(s => { bordStil = !!(s.exists && s.data().stil); const u = QUIZ.uitgelegd(s.exists ? s.data() : null); if (u !== bordUit){ bordUit = u; if (S.screen === "klaar") drawTV(); } }); // "Alle geluid uit" van het spelbord geldt ook hier
     db.collection("keuze").onSnapshot(s => { for (const d of s.docs) if (!keuzeGezien.has(d.id)){ keuzeGezien.add(d.id); keuzes.push([d.id, d.data()]); } verwerkKeuzes(); });
-    NEPSPELERS.start({ db, frame:$("frame"), stand:() => ({ S, players, vast, rteams }) });
+    NEPSPELERS.start({ db, frame:() => $("frame"), stand:() => ({ S, players, vast, rteams }) });
     // ?nep=3: een lege quiz begint met drie nepspelers en het spelbord aan
     const nep = Math.min(8, qs.get("nep") | 0);
     if (nep) QDB.ready().then(async () => {
@@ -517,6 +518,38 @@ function boot(){
     return `<div class="tcards${big ? " small" : ""}${bordAan() ? " fig" : ""}" style="--k:${tl.length > 4 ? 3 : Math.min(4, tl.length)}">${tl.map(t => `<div class="tcard pop" style="border-color:${t.color}"><b style="color:${t.color}">${esc(t.name)}</b><span>${t.members.map(m => esc(players[m]?.name || "?")).join(" · ")}</span></div>`).join("")}</div>`;
   }
 
+  // Zachte overgangen. Elke ronde en elk bordbezoek krijgt een nieuw frame. Bij het verlaten van het spelbord blijft het oude frame
+  // nog even over het nieuwe beeld liggen: het vervaagt terwijl de muziek wegsterft (AFSCHEID in rondes/bord.js).
+  let frameOud = null, frameKomt = null;
+  function nieuwFrame(src){
+    const f = $("frame"), n = f.cloneNode();
+    n.className = "hide"; if (src) n.src = src; else n.removeAttribute("src");
+    f.id = ""; f.before(n); frameKomt = null; return f;
+  }
+  function oudWeg(){
+    const f = frameOud; if (!f || f.classList.contains("weg")) return;
+    f.classList.add("weg"); setTimeout(() => { f.remove(); if (frameOud === f) frameOud = null; }, 1900);
+  }
+  function verlaatBord(src){
+    const f = nieuwFrame(src), w = f.contentWindow;
+    frameOud?.remove(); frameOud = null;
+    if (!w?.AFSCHEID) return f.remove(); // het bord was nog aan het laden
+    f.className = "frameOud"; frameOud = f; w.AFSCHEID(1800);
+  }
+  const opHetBord = () => !!frameFor?.startsWith("bord:");
+  function laadRonde(src){
+    if (opHetBord()) verlaatBord(src); else nieuwFrame(src).remove();
+    const f = $("frame"); let al = false;
+    if (!frameOud){ frameKomt = f; f.classList.add("komt"); } // anders ligt het oude beeld er nog overheen
+    const toon = () => {
+      if (al || $("frame") !== f) return; al = true;
+      f.classList.remove("komt"); if (frameKomt === f && S.screen === "ronde") $("screen").classList.add("vaag"); oudWeg();
+      try { if (S.screen === "ronde") f.contentWindow.focus(); } catch {}
+      setTimeout(() => { if (frameKomt !== f) return; frameKomt = null; if (S.screen === "ronde") $("screen").classList.add("hide"); }, 850);
+    };
+    f.addEventListener("load", toon, { once:true }); setTimeout(toon, 2500);
+  }
+
   function drawTV(){
     const inRound = S.screen === "ronde" && ROUNDS[S.r];
     const opBord = S.screen === "bord" && ROUNDS[S.r];
@@ -524,19 +557,19 @@ function boot(){
     if (opBord || inRound) podiumWeg();
     if (opBord){
       const bf = "bord:" + S.r + (S.los ? ":los" : "");
-      if (frameFor !== bf){ frameFor = bf; $("frame").src = "rondes/bord.html" + QDB.qsFor() + "&na=" + S.r + "#tv"; }
+      if (frameFor !== bf){ frameFor = bf; frameOud?.remove(); frameOud = null; nieuwFrame("rondes/bord.html" + QDB.qsFor() + "&na=" + S.r + "#tv").remove(); }
       $("frame").classList.remove("hide"); $("screen").classList.add("hide");
       return;
     }
     if (inRound){
-      if (frameFor !== S.r){ frameFor = S.r; $("frame").src = "rondes/" + ROUNDS[S.r].file + QDB.qsFor() + (ROUNDS[S.r].kind === "phone" ? "#tv" : ""); }
-      $("frame").classList.remove("hide"); $("screen").classList.add("hide");
+      if (frameFor !== S.r){ laadRonde("rondes/" + ROUNDS[S.r].file + QDB.qsFor() + (ROUNDS[S.r].kind === "phone" ? "#tv" : "")); frameFor = S.r; }
+      $("frame").classList.remove("hide"); if (!frameKomt) $("screen").classList.add("hide");
       setTimeout(() => { try { $("frame").contentWindow.focus(); } catch {} }, 50);
       return;
     }
     if (S.screen !== "klaar") podiumWeg();
-    $("frame").classList.add("hide"); $("screen").classList.remove("hide");
-    if (frameFor && S.r !== frameFor){ $("frame").src = "about:blank"; frameFor = null; }
+    if (frameFor && S.r !== frameFor){ if (opHetBord()){ verlaatBord(); requestAnimationFrame(() => requestAnimationFrame(oudWeg)); } else nieuwFrame().remove(); frameFor = null; }
+    $("frame").classList.add("hide"); $("screen").classList.remove("hide", "vaag");
     if (S.screen === "kies"){ lastScreenSig = ""; return drawKies(); }
     kiesSig = "";
     const sig = S.screen + "|" + S.r + "|" + roundNo(S.r) + isSlot() + "|" + JSON.stringify(S.screen === "stand" || S.screen === "eind" || S.screen === "klaar" ? toonStand() : S.screen === "intro" ? [rteams[S.r], players, setup.teams?.[S.r]] : playerList());

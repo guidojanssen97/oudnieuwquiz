@@ -16,7 +16,7 @@ async function erbij(db, players, n = 1){
   }
 }
 
-// stand(): { S, players, vast, rteams } van de tv; frame: het iframe met de ronde
+// stand(): { S, players, vast, rteams } van de tv; frame(): het iframe met de ronde
 function start({ db, frame, stand }){
   const nep = id => !!stand().players[id]?.nep;
   const alleenNep = t => { const l = (t?.members || []).filter(m => QUIZ.speeltMee(stand().players, m)); return l.length > 0 && l.every(nep); };
@@ -30,7 +30,7 @@ function start({ db, frame, stand }){
     async function speel(id, k){
       await slaap(G.phase === "vlucht" ? 0 : 2500 + R() * 6500);
       for (let i = 0; i < 40 && bezig(k); i++){
-        let a; try { a = await frame.contentWindow?.NEP?.(id, G.key ?? G.qn); } catch (e) { console.error("nepspeler", rid, e); return; }
+        let a; try { a = await frame()?.contentWindow?.NEP?.(id, G.key ?? G.qn); } catch (e) { console.error("nepspeler", rid, e); return; }
         if (a === undefined){ await slaap(700); continue; }
         if (a && bezig(k)) await db.doc(`${rid}/answers/${id}`).set({ at:Date.now(), ...a.doc });
         return;
