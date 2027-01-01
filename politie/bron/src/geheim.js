@@ -11,7 +11,7 @@ const AES = { name: 'AES-GCM', length: 256 }, EC = { name: 'ECDH', namedCurve: '
 export async function kamerSleutel(code) {
   const b = await S().importKey('raw', te.encode('bordspel/' + code), 'PBKDF2', false, ['deriveBits']);
   const h = new Uint8Array(await S().deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode('politie-criminelen/1'), iterations: 60000 }, b, 384));
-  return { topic: 'polcrim1/' + b64(h.slice(32, 44)), k: await S().importKey('raw', h.slice(0, 32), AES, false, ['encrypt', 'decrypt']) };
+  return { topic: 'polcrim2/' + b64(h.slice(32, 44)), k: await S().importKey('raw', h.slice(0, 32), AES, false, ['encrypt', 'decrypt']) };
 }
 /** vul: maakt alle geheime berichten even lang, zodat de lengte niets verraadt */
 export async function dicht(k, o, vul = 0) { const iv = crypto.getRandomValues(new Uint8Array(12)); return b64(iv) + '.' + b64(await S().encrypt({ name: 'AES-GCM', iv }, k, te.encode(JSON.stringify(o).padEnd(vul)))); }
@@ -26,6 +26,8 @@ export class Ik {
     const i = new Ik(); i.j = j; i.sp = j.sp; i.bp = j.bp; i.id = await idVan(j.sp, j.bp); i.paar = new Map();
     i.sk = await S().importKey('jwk', j.s, DS, false, ['sign']); i.bk = await S().importKey('jwk', j.b, EC, false, ['deriveKey']); return i;
   }
+  /** alleen de ontvangstsleutel van een stoel, voor wie hem overneemt */
+  static async stoel(p, b) { const i = new Ik(); i.bp = p.bp; i.id = p.id; i.paar = new Map(); i.bk = await S().importKey('jwk', b, EC, false, ['deriveKey']); return i; }
   async teken(s) { return b64(await S().sign(SIG, this.sk, te.encode(s))); }
   gedeeld(bp) { if (!this.paar.has(bp)) this.paar.set(bp, S().importKey('raw', on64(bp), EC, false, []).then((p) => S().deriveKey({ name: 'ECDH', public: p }, this.bk, AES, false, ['encrypt', 'decrypt']))); return this.paar.get(bp); }
   async voor(bp, o) { return dicht(await this.gedeeld(bp), o, 220); }

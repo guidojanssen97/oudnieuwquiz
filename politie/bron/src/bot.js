@@ -74,7 +74,7 @@ export async function bot(b, kamer) {
     const l = Number(Object.keys(ev).sort((x, y) => ev[y] - ev[x])[0]); return b.kies({ [eigen.c]: { l, p: l === eigen.l } });
   }
   if (S.fase === 'agent') {
-    const st = S.stap; if (!st.kijk) return b.kijk(kies1(st.open));
+    const st = S.stap; if (!st.kijk) return b.kijk(kies1(st.open)); if (w.tap[st.kijk] == null) return;
     const D = evenwicht(kamer), F = geloof(D, { niet: w.tap }); for (let j = 0; j < D.J; j++) F[j] *= .6 + .8 * Math.random();
     const al = S.bewogen || [], los = AG.filter((n) => !al.includes(n)), A = opstellingen(D, S.agent, los, al), a = beste(D, F, A), g = winst(D, F);
     const ns = st.vrij.length === st.aantal ? st.vrij : [...st.vrij].sort((x, y) => (a.m[x] >= 0 ? g[a.m[x]][1] : 0) - (a.m[y] >= 0 ? g[a.m[y]][1] : 0)).slice(0, st.aantal), m = {};
