@@ -1,0 +1,3 @@
+import { Aedes } from 'aedes'; import { createServer } from 'http'; import { WebSocketServer, createWebSocketStream } from 'ws';
+export async function broker(poort) { const a = await Aedes.createBroker(), h = createServer(), w = new WebSocketServer({ server: h }); w.on('connection', (s, r) => { const d = createWebSocketStream(s); d.on('error', () => {}); a.handle(d, r); }); await new Promise((o) => h.listen(poort, o)); return { stop: () => { h.close(); for (const c of w.clients) c.terminate(); a.close(); }, a }; }
+if (process.argv[1].endsWith('broker.mjs') && process.argv[2]) { await broker(+process.argv[2]); console.log('broker op', process.argv[2]); }

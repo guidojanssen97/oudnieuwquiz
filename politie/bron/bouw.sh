@@ -1,0 +1,1 @@
+cd "$(dirname "$0")"; U=${1:-site};  npx esbuild src/ui.js --bundle --minify --format=esm --target=es2020 --outfile="$U/app.js" --log-level=warning && cp src/index.html src/app.css "$U"/ && V=$(cat "$U"/app.js "$U"/app.css | sha1sum | cut -c1-8) && sed -i "s/app\.js\"/app.js?$V\"/;s/app\.css\"/app.css?$V\"/" "$U"/index.html && ls -la "$U"/app.js

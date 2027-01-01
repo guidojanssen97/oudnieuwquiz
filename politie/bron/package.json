@@ -1,0 +1,22 @@
+{
+  "name": "spel",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "aedes": "^2.2.1",
+    "esbuild": "^0.28.2",
+    "htm": "^3.1.1",
+    "mqtt": "^5.18.1",
+    "preact": "^11.3.0",
+    "qrcode-generator": "^2.0.4",
+    "ws": "^8.23.4"
+  },
+  "type": "module"
+}
