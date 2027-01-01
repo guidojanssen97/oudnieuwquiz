@@ -87,7 +87,7 @@ export class Kamer {
   bewaar() { if (!this.slot || this.laden) return; this.vuil = false; LS.zet(this.slot, { t: Date.now(), ik: this.ik.j, w: this.w, host: this.host, bots: this.bots.map((b) => b.ik.j), lobby: this.lobbyRuw, docs: this.sigs, g: this.lobby?.g, naam: this.w.naam, weg: [...this.weg] }); }
 
   async begin({ naam, maak } = {}) {
-    await this._slot(); const o = LS.lees(this.slot);
+    await this._slot(); const o = LS.lees(this.slot); if (!o && !naam) { this.stopt = true; this._los?.(); return false; } // gekopieerd tabblad: eerst een naam
     this.ik = await Ik.laad(o?.ik || (await nieuwIk())); this.ikS = new Speler(this, this.ik); this.host = !!(o?.host || maak);
     if (o) { this.w = o.w; this.weg = new Map(o.weg || []); for (const j of o.bots || []) this.bots.push(new Speler(this, await Ik.laad(j))); }
     if (naam && nette(naam) !== this.w.naam) { this.w.naam = nette(naam); this.w.n++; }
