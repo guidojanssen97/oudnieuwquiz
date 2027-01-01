@@ -2,7 +2,7 @@
 // elke speler tekent zijn eigen zetten, en elk apparaat rekent daarmee dezelfde stand uit.
 import { Lijn, SERVERS } from './lijn.js';
 import { kamerSleutel, dicht, open, nieuwIk, Ik, idVan, klopt, kluis, openKluis, samen } from './geheim.js';
-import { speel, plaatsen, mag, C, LOC, NL } from './spel.js';
+import { speel, plaatsen, mag, bereikC, C, LOC, NL } from './spel.js';
 import { bot } from './bot.js';
 
 const LS = { lees(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, zet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, weg(k) { try { localStorage.removeItem(k); } catch {} } };
@@ -35,6 +35,9 @@ export class Speler {
   bureau(b) { return this._zet(0, { t: 'bureau', b }); }
   async bel({ vast, plan, niet, naar }) {
     const S = this.kamer.S, sp = this.kamer.start.sp, P = (id) => sp.find((x) => x.id === id), a = { t: 'bel', naar, p: {}, n: {} };
+    // vangnet: een zet die niet klopt met de eigen kaarten verlaat dit apparaat nooit
+    const heen = { [plan.c]: plan.l, ...(vast ? { [vast.c]: vast.l } : {}) };
+    if (this.plek.c.some((c) => heen[c] == null || niet[c] == null || heen[c] === niet[c] || !bereikC(S.pos[c]).includes(heen[c]) || !bereikC(S.pos[c]).includes(niet[c]))) throw new Error('bel klopt niet');
     for (const id of new Set([this.id, naar])) a.p[id] = await this.ik.voor(P(id).bp, plan);
     for (const k of Object.keys(niet)) { a.n[k] = {}; for (const p of S.cs) a.n[k][p.id] = await this.ik.voor(p.bp, { l: niet[k] }); }
     if (vast) { const q = await kluis(this.ik, { l: vast.l, p: false }, S.as, S.cs.filter((p) => p.id !== this.id)); a.vast = vast.c; a.e = { [vast.c]: q.e }; a.v = await this.ik.voor(this.ik.bp, { c: vast.c, l: vast.l, k: q.k }); }
@@ -44,6 +47,7 @@ export class Speler {
   tap(bij) { return this._zet(this.kamer.S.r, { t: 'tap', bij }); }
   async kies(d) {
     const S = this.kamer.S, a = { t: 'kies', e: {}, nt: {} }, z = {}; await this.bekijk();
+    for (const k of Object.keys(d)) if (d[k].l === this.weet.niet[k] || !bereikC(S.pos[k]).includes(d[k].l)) throw new Error('kies klopt niet');
     for (const k of Object.keys(d)) { const q = await kluis(this.ik, { l: d[k].l, p: !!d[k].p }, S.as, S.cs.filter((p) => p.id !== this.id)); a.e[k] = q.e; z[k] = { l: d[k].l, p: !!d[k].p, k: q.k }; }
     for (const k of this.plek.c) if (S.taps[k]) a.nt[k] = await this.ik.voor(this.kamer.start.sp.find((p) => p.id === S.taps[k].id).bp, { l: this.weet.niet[k] });
     a.z = await this.ik.voor(this.ik.bp, z); return this._zet(S.r, a);
