@@ -275,7 +275,10 @@ async function speelBord(b, klaar){
     await wacht(b, 150);
   }
 }
-async function tikBord(b){ await wacht(b, 1300); const w = inTel(), l = [...w.document.querySelectorAll("#tel button[data-v]")].filter(zicht); if (l.length) await tik(b, w, l.find(e => e.classList.contains("pri")) || l[R() * l.length | 0]); }
+async function tikBord(b){ await wacht(b, 1300); const w = inTel();
+  // kopen en inzetten: eerst een of twee dingen aantikken, dan pas bevestigen
+  for (let k = 1 + (R() * 2 | 0); k--;){ const m = [...w.document.querySelectorAll("#tel button[data-m][aria-pressed=false]:not(:disabled)")].filter(zicht); if (m.length){ await tik(b, w, m[R() * m.length | 0]); await wacht(b, 700); } }
+  const l = [...w.document.querySelectorAll("#tel button[data-v]")].filter(zicht); if (l.length) await tik(b, w, l.find(e => e.classList.contains("pri")) || l[R() * l.length | 0]); }
 
 // een geloofwaardige stand op de berg na zoveel rondes, voor wie halverwege instapt
 const bergStand = (n, o) => ({ len:76, done:Object.fromEntries(IDS.slice(0, n).map(r => [r, 1])), cur:null, beurt:n, bonus:false, velden:{}, los:{}, vallen:{}, iglo:{}, aan:[], gehad:data.get("bord/game/state")?.gehad || [], pot:7, spel:"kijk" + R(), n:1, gezien:1, uitleg:{},

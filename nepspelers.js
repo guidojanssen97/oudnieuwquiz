@@ -60,6 +60,7 @@ function start({ db, frame, stand }){
   // De minigames spelen ze op de tv zelf (rondes/bord.js geeft nep door als bot).
   const kies = (p, id) => {
     const n = p.opts?.length || 1, gok = () => R() * n | 0;
+    if (p.meer) return "auto"; // meer dan één ding kiezen: bord.js weet wat samen kan
     if (p.kind === "getal") return Math.min(p.max?.[id] || 0, R() * 12 | 0);
     if (p.tip != null) return R() < .8 ? p.tip : gok();
     if (p.goed != null) return R() < .65 ? p.goed : gok();
