@@ -29,7 +29,7 @@ function Naambord({ l, k, fiche, dicht }) {
 export const stil = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion:reduce)').matches;
 const NS = 'http://www.w3.org/2000/svg';
 /** een pion die echt over de weg naar zijn nieuwe plek loopt of rijdt */
-function Loper({ k, l, x, y, pm, tempo, cls, tap, boei }) {
+function Loper({ k, l, x, y, pm, tempo, cls, tap, boei, cel }) {
   const g = useRef(), nu = useRef(null), raf = useRef(0);
   useLayoutEffect(() => {
     const e = g.current, zet = (a, b, s = 1, op = 0) => { nu.current = { ...nu.current, x: a, y: b }; e.style.transform = `translate(${a}px,${b - op}px) scale(${s})`; }, v = nu.current; cancelAnimationFrame(raf.current);
@@ -47,11 +47,12 @@ function Loper({ k, l, x, y, pm, tempo, cls, tap, boei }) {
     };
     raf.current = requestAnimationFrame(stap); return () => { cancelAnimationFrame(raf.current); e.classList.remove('loopt'); };
   }, [x, y, l]);
+  const mt = typeof k === 'string' ? 1.14 : 1; // boeven iets groter dan de ronde penningen
   return html`<g ref=${g} class=${'wie ' + (typeof k === 'string' ? 'crim ' : 'agent ') + (cls || '')}>
     <circle class="gloed" r=${pm * .72} fill=${typeof k === 'string' ? KLEUR[k] : '#2f7bff'}/><ellipse cy=${pm * .46} rx=${pm * .44} ry=${pm * .17} fill="#0d1830" opacity=".34"/>
-    <svg x=${-pm / 2} y=${-pm / 2} width=${pm} height=${pm} viewBox="0 0 24 24">${pionG(k)}</svg>
+    <svg x=${-pm * mt / 2} y=${-pm * mt / 2 - (mt - 1) * pm / 2} width=${pm * mt} height=${pm * mt} viewBox="0 0 24 24">${pionG(k)}</svg>
     ${tap ? html`<g class="tapje" transform=${`translate(${pm * .42} ${-pm * .42})`}><circle class="tapgolf" r=${pm * .26} fill="none" stroke="#1f57c3" stroke-width="1"/><circle r=${pm * .27} fill="#1f57c3" stroke="#fff" stroke-width="1"/><g transform=${`scale(${pm * .0165}) translate(-12 -12)`} fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" dangerouslySetInnerHTML=${{ __html: icoG('oor') }}/></g>` : null}
-    ${boei ? html`<g class="boei" transform=${`translate(0 ${pm * .1})`}><rect x=${-pm * .62} y=${-pm * .2} width=${pm * 1.24} height=${pm * .4} rx="1.500" fill="#c23a2c" stroke="#fff" stroke-width=".9"/><text class="kop" y=${pm * .12} text-anchor="middle" font-size=${pm * .33} fill="#fff">OPGEPAKT</text></g>` : null}</g>`;
+    ${cel ? html`<g class="tralies" style=${`animation-delay:${1.5 * tempo}s`}><rect x=${-pm * .66} y=${-pm * .74} width=${pm * 1.32} height=${pm * 1.36} rx="2" fill="#14203a" fill-opacity=".28" stroke="#14203a" stroke-width="2"/>${[-.44, -.15, .15, .44].map((q) => html`<path d=${`M${pm * q} ${-pm * .74}v${pm * 1.36}`} stroke="#14203a" stroke-width="2.700"/><path d=${`M${pm * q - .3} ${-pm * .7}v${pm * 1.28}`} stroke="#c3cede" stroke-width="1"/>`)}</g>` : boei ? html`<g class="boei" transform=${`translate(0 ${pm * .1})`}><rect x=${-pm * .62} y=${-pm * .2} width=${pm * 1.24} height=${pm * .4} rx="1.500" fill="#c23a2c" stroke="#fff" stroke-width=".9"/><text class="kop" y=${pm * .12} text-anchor="middle" font-size=${pm * .33} fill="#fff">OPGEPAKT</text></g>` : null}</g>`;
 }
 /** klein teken boven een plek: een plan, een opengelegde kaart of een niet-kaart */
 function Merk({ m, x, y, k }) {
@@ -71,7 +72,10 @@ export function Bord({ pos, agent, dicht, fiche, sporen, kies, licht, lichtKleur
   useLayoutEffect(() => { const e = doos.current, f = () => setD({ w: e.clientWidth, h: e.clientHeight }); f(); const o = new ResizeObserver(f); o.observe(e); return () => o.disconnect(); }, []);
   const rd = rand || { l: 0, r: 0, t: 0, b: 0 }, fw = Math.max(80, d.w - rd.l - rd.r), fh = Math.max(80, d.h - rd.t - rd.b), mx = rd.l + fw / 2, my = rd.t + fh / 2, smin = Math.max(d.w / RUIM.totaal, d.h / RUIM.h) * 1.02 || 1;
   const pas = (x0, x1, y0, y1, max = 99) => ({ s: Math.min(fw / (x1 - x0), fh / (y1 - y0), max), x: (x0 + x1) / 2, y: (y0 + y1) / 2 }), heelV = pas(VAK.x0, VAK.x1, VAK.y0, VAK.y1), heel = Math.max(smin, heelV.s);
-  const begrens = (q) => { const s = Math.min(Math.max(q.s, heel), heel * 4.5), kl = (c, m, W, a, w) => Math.min(Math.max(c, a + m / s), a + w - (W - m) / s); return { s, x: kl(q.x, mx, d.w, RUIM.x, RUIM.totaal), y: kl(q.y, my, d.h, RUIM.y, RUIM.h) }; };
+  const begrens = (q) => { const s = Math.min(Math.max(q.s, heel), heel * 4.5), kl = (c, m, W, a, w) => Math.min(Math.max(c, a + m / s), a + w - (W - m) / s);
+    // niet verder slepen dan het speelbord: het vrije deel van het scherm blijft gevuld met bord
+    const vak = (c, f, a, b) => (f / s >= b - a ? (a + b) / 2 : Math.min(Math.max(c, a + f / 2 / s), b - f / 2 / s));
+    return { s, x: kl(vak(q.x, fw, VAK.x0 - 4, VAK.x1 + 4), mx, d.w, RUIM.x, RUIM.totaal), y: kl(vak(q.y, fh, VAK.y0 - 8, VAK.y1 + 6), my, d.h, RUIM.y, RUIM.h) }; };
   const nu = begrens(v || heelV); vr.current = nu;
   const zet = (q) => { setGlij(false); setV(begrens(q)); }, schuif = (q) => { setGlij(true); setV(q); };
   // de camera schuift vanzelf naar waar het gebeurt
@@ -110,7 +114,7 @@ export function Bord({ pos, agent, dicht, fiche, sporen, kies, licht, lichtKleur
         </g>`; })}
         ${Object.entries(perPlek).flatMap(([l, ms]) => ms.map((m, i) => html`<${Merk} key=${'m' + m.join()} m=${m} k=${nk * 1.050} x=${LOC[l].xy[0] + (i - (ms.length - 1) / 2) * 24 * nk} y=${LOC[l].xy[1] - 33 - 5 * nk}/>`))}
         ${boog ? html`<g key=${'bel' + bel.nr} class="belletje"><path class="bellijn" pathLength="1" d=${boog} fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path class="bellijn" pathLength="1" d=${boog} fill="none" stroke=${KLEUR[bel.van]} stroke-width="2.600" stroke-linecap="round"/><g transform=${`translate(${b1[0]} ${b1[1]})`}><circle class="belgolf" r=${pm * .6} fill="none" stroke=${KLEUR[bel.naar]} stroke-width="2"/><circle class="belgolf twee" r=${pm * .6} fill="none" stroke=${KLEUR[bel.naar]} stroke-width="2"/></g></g>` : null}
-        ${[...C, ...AG].sort((a, b) => pak.includes(a) - pak.includes(b)).map((k) => plek[k] && html`<${Loper} key=${'w' + k} k=${k} l=${typeof k === 'string' ? pos[k] : agent[k]} x=${plek[k][0]} y=${plek[k][1]} pm=${pm} tempo=${tempo} tap=${!!taps?.[k]} boei=${pak.includes(k)} cls=${pak.includes(k) ? 'gepakt' : ''}/>`)}
+        ${[...C, ...AG].sort((a, b) => pak.includes(a) - pak.includes(b)).map((k) => plek[k] && html`<${Loper} key=${'w' + k} k=${k} l=${typeof k === 'string' ? pos[k] : agent[k]} x=${plek[k][0]} y=${plek[k][1]} pm=${pm} tempo=${tempo} tap=${!!taps?.[k]} boei=${pak.includes(k)} cel=${film?.soort === 'bureau' && pak.includes(k)} cls=${pak.includes(k) ? 'gepakt' : ''}/>`)}
         ${ov ? html`<g key=${'ov' + ov.l} transform=${`translate(${LOC[ov.l].xy[0]} ${LOC[ov.l].xy[1] - 58}) scale(${Math.min(1.25, 1.7 / nu.s)})`}><g class="stempel"><rect x="-54" y="-13" width="108" height="26" rx="6" fill=${ov.buit ? '#0c7a68' : '#c23a2c'} stroke="#fff" stroke-width="2.200"/><text class="kop" y="5.500" text-anchor="middle" font-size="16" fill="#fff">${ov.buit ? `OVERVAL  +${ov.buit}` : 'BETRAPT!'}</text></g></g>${ov.buit && pot ? html`<${Munten} key=${'mu' + ov.l} van=${LOC[ov.l].xy} naar=${pot} n=${Math.min(10, 2 + ov.buit)} k=${1.35 / nu.s}/>` : null}` : null}
         ${film?.soort === 'bureau' && pot ? film.borg.map((c, i) => plek[c] && html`<${Munten} key=${'bo' + c} van=${pot} naar=${plek[c]} n=${1} k=${1.35 / nu.s}/>`) : null}
         ${LOC.map((q, l) => { const mag = actief?.includes(l); return html`<rect key=${'t' + l} class=${mag ? 'tik mag' : 'tik'} x=${q.xy[0] - 37} y=${q.xy[1] - 44} width="74" height=${76} fill="transparent" role="button" tabindex=${mag ? 0 : -1} aria-label=${q.n + (mag ? ', kies deze plek' : '')} onClick=${tik(() => (mag ? kies.op(l) : opPlek?.(l)))} onKeyDown=${(e) => (e.key === 'Enter' || e.key === ' ') && mag && (e.preventDefault(), kies.op(l))}/>`; })}

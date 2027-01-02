@@ -1,20 +1,21 @@
 // Computerspelers. Ze gebruiken alleen wat een echte speler op die stoel ook zou weten.
-import { C, AG, LOC, NL, AFST, FICHE, MINIMUM, DOEL, RONDES, BANK, STAPPEN, bereikC, bereikA, kan, pakAantal } from './spel.js';
+import { C, AG, LOC, NL, AFST, FICHE, MINIMUM, DOEL, TELLER, START_POT, BANK, STAPPEN, bereikC, bereikA, kan, pakAantal } from './spel.js';
 const KAN = LOC.map((_, l) => Array.from({ length: 16 }, (_, m) => m > 0 && l < NL && kan(l, C.filter((_, i) => m >> i & 1))));
-export const P = { trouw: .75, dreig: .65, zacht: .5 };
+export const P = { trouw: .75, dreig: .65, zacht: .5, raad: 3.5, stug: .2 };
 const kies1 = (a) => a[Math.floor(Math.random() * a.length)];
 const trek = (w) => { let t = 0; for (const x of w) t += x; let u = Math.random() * t; for (let i = 0; i < w.length; i++) { u -= w[i]; if (u < 0) return i; } return w.length - 1; };
 
 /** wat is er deze ronde mogelijk, en wat zou een verstandige ploeg doen? (alleen openbare informatie) */
 export function denk(S, T = 70) {
   const ops = C.map((k) => bereikC(S.pos[k])), ns = ops.map((o) => o.length), mul = []; let J = 1; for (let i = 0; i < 4; i++) { mul[i] = J; J *= ns[i]; }
-  const waarde = (l) => (S.fiche[l] ? FICHE[LOC[l].p] : MINIMUM[LOC[l].p]), over = RONDES - S.r;
-  const U = (p) => (p < 0 ? -12 : p >= DOEL ? 26 : p + (p === 0 ? -2.5 : p === 1 ? -1 : 0) - (over === 0 ? 6 : 0));
+  const waarde = (l) => (S.fiche[l] ? FICHE[LOC[l].p] : MINIMUM[LOC[l].p]), tempo = (DOEL - START_POT) / TELLER;
+  // ruwe winstkans van de criminelen (0 tot 20): ligt de pot voor op de teller?
+  const U = (p, t) => (p <= 0 ? 0 : p >= DOEL ? 20 : t >= TELLER ? 0 : 20 / (1 + Math.exp(-(p - START_POT - tempo * t - (p === 1 ? 1.5 : p === 2 ? .5 : 0)) / (.5 + 1.1 * Math.sqrt(TELLER - t)))));
   const jd = new Uint8Array(J * 4), hl = new Int8Array(J * 3).fill(-1), dl = new Float32Array(J * 15), v0 = new Float32Array(J), ms = new Uint8Array(NL), rel = new Set();
   for (let j = 0; j < J; j++) {
     ms.fill(0); for (let i = 0; i < 4; i++) { const l = ops[i][Math.floor(j / mul[i]) % ns[i]]; jd[j * 4 + i] = l; ms[l] |= 1 << i; }
     let b = 0, c = 0; const h = []; for (let l = 0; l < NL; l++) if (ms[l] && !S.dicht.includes(l) && KAN[l][ms[l]]) { h.push([l, waarde(l), (ms[l] & 1) + (ms[l] >> 1 & 1) + (ms[l] >> 2 & 1) + (ms[l] >> 3 & 1)]); b += waarde(l); }
-    v0[j] = U(S.pot + b); for (const [l, w, n] of h) { rel.add(l); hl[j * 3 + c] = l; for (let k = 1; k < 5; k++) { const a = pakAantal(k, n); dl[(j * 3 + c) * 5 + k] = U(S.pot + b - (a === n ? w : 0) - a) - .7 * a - v0[j]; } c++; }
+    v0[j] = U(S.pot + b, S.teller + (h.length ? 0 : 1)); for (const [l, w, n] of h) { rel.add(l); hl[j * 3 + c] = l; for (let k = 1; k < 5; k++) { const a = pakAantal(k, n); dl[(j * 3 + c) * 5 + k] = U(S.pot + b - (a === n ? w : 0) - a, S.teller + a) - .4 * a - v0[j]; } c++; }
   }
   return { ops, ns, mul, J, jd, hl, dl, v0, rel, T, S, waarde };
 }
@@ -55,6 +56,29 @@ function verdenk(D, kaart, trouw = P.trouw) {
   for (let j = 0; j < D.J; j++) { let p = F[j]; for (let i = 0; i < 4; i++) if (f[i]) p *= f[i][D.jd[j * 4 + i]]; F[j] = p; t += p; }
   for (let j = 0; j < D.J; j++) F[j] /= t || 1; return F;
 }
+/** hoe groot is het gevaar van elke combinatie, als de agenten alleen de open kaarten kennen? (dit weet iedereen) */
+function dreiging(D, S, zicht, n = 8) {
+  const dreig = new Float64Array(D.J), pa = new Float64Array(D.J), A = opstellingen(D, S.agentVoor, AG, []);
+  for (let t = 0; t < n; t++) { const G = verdenk(D, zicht); for (let j = 0; j < D.J; j++) G[j] *= .5 + Math.random(); betaal(D, beste(D, G, A), pa); for (let j = 0; j < D.J; j++) dreig[j] += pa[j] / n; }
+  const w = Object.keys(zicht).length ? P.dreig : 0; for (let j = 0; j < D.J; j++) dreig[j] = (1 - w) * D.Ub[j] + w * dreig[j]; return dreig;
+}
+/** de agenten denken na over de criminelen: welk plan past bij de kaarten, en wie zou er nu nog van afwijken? */
+function doorzie(D, S, zicht, duo = []) {
+  const open = {}; for (const k in zicht) open[k] = [S.open[k]];
+  const U = dreiging(D, S, open), { J, mul, ns, ops } = D, m = ops.map((o) => o.map(() => .02)); let F = new Float64Array(J), t = 0;
+  for (let j = 0; j < J; j++) for (let i = 0; i < 4; i++) m[i][Math.floor(j / mul[i]) % ns[i]] += D.sig[j];
+  for (let j = 0; j < J; j++) { let p = D.sig[j] + .02 / J; for (let i = 0; i < 4 && p; i++) { const q = zicht[C[i]]; if (!q) continue; const x = Math.floor(j / mul[i]) % ns[i], l = ops[i][x]; if (q.length === 2) { const a = ops[i].indexOf(q[0] === l ? q[1] : q[0]); p *= q.includes(l) ? m[i][a] / (1.1 - m[i][x]) : 0; } else p *= l === q[0] ? 1 : m[i][ops[i].indexOf(q[0])] / (1.1 - m[i][x]); } F[j] = p; t += p; }
+  for (let j = 0; j < J; j++) F[j] /= t || 1;
+  const G = F;
+  for (let i = 0; i < 4; i++) {
+    const stug = duo.includes(C[i]) ? (1 + P.stug) / 2 : P.stug, n = ns[i]; // van een speler met twee criminelen ligt er één al vast
+    const  M = mul[i], ev = Array.from({ length: n }, () => new Float64Array(n)), som = new Float64Array(n), q = zicht[C[i]];
+    for (let j = 0; j < J; j++) { if (G[j] < 1e-9) continue; const x = Math.floor(j / M) % n, b = j - x * M; som[x] += G[j]; for (let y = 0; y < n; y++) ev[x][y] += G[j] * U[b + y * M]; }
+    const T = ev.map((e, x) => { if (!som[x]) return null; const niet = q ? (q.length === 2 ? (q[0] === ops[i][x] ? q[1] : q[0]) : q[0] !== ops[i][x] ? q[0] : -1) : -1, v = Array.from(e, (z, y) => z / som[x] + (y === x ? .25 : 0)), top = Math.max(...v), r = v.map((z, y) => (ops[i][y] === niet ? 0 : Math.exp((z - top) / P.raad))), s = r.reduce((a, z) => a + z, 0); return r.map((z, y) => (1 - stug) * z / s + (y === x ? stug : 0)); });
+    const N = new Float64Array(J); for (let j = 0; j < J; j++) { if (F[j] < 1e-10) continue; const x = Math.floor(j / M) % n, b = j - x * M; if (!T[x]) { N[j] += F[j]; continue; } for (let y = 0; y < n; y++) N[b + y * M] += F[j] * T[x][y]; } F = N;
+  }
+  return F;
+}
 const plannen = (w) => { const o = {}; for (const p of Object.values(w.plan)) if (p) o[p.c] = p.l; return o; };
 
 export async function bot(b, kamer) {
@@ -79,10 +103,9 @@ export async function bot(b, kamer) {
   if (S.fase === 'kies') {
     const D = evenwicht(kamer), eigen = w.plan[b.id], pl = plannen(w); if (w.vast) pl[w.vast.c] = w.vast.l;
     // wie getapt is, wijkt vaker af; en wat zouden de agenten doen met de kaarten die zij te zien krijgen?
-    const F = geloof(D, { plan: pl, niet: w.niet, los: Object.keys(S.open).length ? .12 : .05 }), i = C.indexOf(eigen.c), ev = {}, n = 8, dreig = new Float64Array(D.J), pa = new Float64Array(D.J);
+    const F = geloof(D, { plan: pl, niet: w.niet, los: Object.keys(S.open).length ? .12 : .05 }), i = C.indexOf(eigen.c), ev = {};
     const zicht = {}; for (const k of C) if (S.open[k] != null) zicht[k] = w.kaart[k] || [S.open[k]];
-    const A = opstellingen(D, S.agentVoor, AG, []); for (let t = 0; t < n; t++) { const G = verdenk(D, zicht); for (let j = 0; j < D.J; j++) G[j] *= .5 + Math.random(); betaal(D, beste(D, G, A), pa); for (let j = 0; j < D.J; j++) dreig[j] += pa[j] / n; }
-    const w1 = Object.keys(zicht).length ? P.dreig : 0, U = (j) => (1 - w1) * D.Ub[j] + w1 * dreig[j];
+    const Us = dreiging(D, S, zicht), U = (j) => Us[j];
     for (const l of D.ops[i]) if (l !== w.niet[eigen.c]) ev[l] = l === eigen.l ? .25 : 0;
     for (let j = 0; j < D.J; j++) if (F[j] > 1e-7 && D.jd[j * 4 + i] === eigen.l && (!w.vast || D.jd[j * 4 + C.indexOf(w.vast.c)] === w.vast.l)) { const b0 = j - D.ops[i].indexOf(eigen.l) * D.mul[i]; D.ops[i].forEach((l, x) => { if (l in ev) ev[l] += F[j] * U(b0 + x * D.mul[i]); }); }
     const ls = Object.keys(ev).map(Number), top = Math.max(...ls.map((l) => ev[l])), l = ls[trek(ls.map((l) => Math.exp((ev[l] - top) / P.zacht)))]; return b.kies({ [eigen.c]: { l, p: l === eigen.l } });
@@ -90,7 +113,7 @@ export async function bot(b, kamer) {
   if (S.fase === 'overleg') return b.klaar();
   if (S.fase === 'agent') {
     const st = S.stap; if (!st.kijk) return b.kijk(kies1(st.open)); if (w.tap[st.kijk] == null) return;
-    const D = evenwicht(kamer), zicht = {}; for (const k of C) if (S.open[k] != null) zicht[k] = w.tap[k] != null ? [S.open[k], w.tap[k]] : [S.open[k]]; const F = verdenk(D, zicht); for (let j = 0; j < D.J; j++) F[j] *= .6 + .8 * Math.random();
+    const D = evenwicht(kamer), zicht = {}; for (const k of C) if (S.open[k] != null) zicht[k] = w.tap[k] != null ? [S.open[k], w.tap[k]] : [S.open[k]]; const F = doorzie(D, S, zicht, S.cs.filter((q) => q.c.length > 1).flatMap((q) => q.c)); for (let j = 0; j < D.J; j++) F[j] *= .8 + .4 * Math.random();
     const al = S.bewogen || [], los = AG.filter((n) => !al.includes(n)), A = opstellingen(D, S.agent, los, al), a = beste(D, F, A), g = winst(D, F);
     const ns = st.vrij.length === st.aantal ? st.vrij : [...st.vrij].sort((x, y) => (a.m[x] >= 0 ? g[a.m[x]][1] : 0) - (a.m[y] >= 0 ? g[a.m[y]][1] : 0)).slice(0, st.aantal), m = {};
     for (const n of ns) { let l = a.m[n]; if (l < 0) { const o = bereikA(S.agent[n]), sc = (x) => { let t = Math.random() * .5; for (let q = 0; q < NL; q++) if (!S.dicht.includes(q)) t += D.waarde(q) * .5 ** AFST[x][q]; return t; }; l = o.map((x) => [sc(x), x]).sort((x, y) => y[0] - x[0])[0][1]; } m[n] = l; }

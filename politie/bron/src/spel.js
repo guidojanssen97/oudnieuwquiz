@@ -1,6 +1,6 @@
 // Spelregels. Alles hier is puur: dezelfde zetten geven op elk apparaat dezelfde stand.
-export const START_POT = 3, DOEL = 17, BORG = 1, RONDES = 10, STAPPEN = 2;
-export const FICHE = { 2: 2, 3: 6, 4: 10 }, MINIMUM = { 1: 1, 2: 1, 3: 2, 4: 3 };
+export const START_POT = 3, DOEL = 16, BORG = 1, TELLER = 18, STAPPEN = 2;
+export const FICHE = { 1: 1, 2: 3, 3: 6, 4: 10 }, MINIMUM = { 1: 1, 2: 2, 3: 3, 4: 4 };
 export const C = ['A', 'B', 'C', 'D'], AG = [1, 2, 3, 4];
 export const SKILL = { A: ['kraken', 'hacken'], B: ['hacken', 'klimmen'], C: ['klimmen', 'rijden'], D: ['rijden', 'kraken'] };
 // xy in millimeters op het bord van 554 x 324; kaart = nummer van het kaartplaatje
@@ -28,7 +28,7 @@ export function kan(l, g) {
   if (q.p === 3) return g.length >= 3 && g.filter((c) => heeft(c, q.s[0])).length >= 2;
   return g.length === 4;
 }
-export const pakAantal = (agenten, groep) => (agenten ? Math.min(groep, 1 + 2 * (agenten - 1)) : 0);
+export const pakAantal = (agenten, groep) => (agenten ? Math.min(groep, 1 + 2 * (agenten - 1)) : 0); // de eerste agent pakt er 1, elke volgende 2
 /** alle kleinste groepen die een plek kunnen beroven */
 export function ploegen(l) { const o = []; for (let m = 1; m < 16; m++) { const g = C.filter((_, i) => m >> i & 1); if (g.length === LOC[l].p && kan(l, g)) o.push(g); } return o; }
 
@@ -51,10 +51,10 @@ export function speel(start, docs, dest) {
   const sp = start.sp, cs = sp.filter((p) => p.c.length), as = sp.filter((p) => p.a.length);
   const van = (id, r, t) => (docs[id]?.[r] || []).filter((x) => x.t === t);
   const eigC = (k) => cs.find((p) => p.c.includes(k)), eigA = (n) => as.find((p) => p.a.includes(n));
-  const S = { r: 0, fase: 'bureau', pot: START_POT, pos: { ...start.pos }, agent: { 1: null, 2: null, 3: null, 4: null }, dicht: [], fiche: LOC.map((q) => q.p > 1), uit: [], wacht: [], einde: null, cs, as, eigC, eigA };
+  const S = { r: 0, fase: 'bureau', pot: START_POT, teller: 0, pos: { ...start.pos }, agent: { 1: null, 2: null, 3: null, 4: null }, dicht: [], fiche: LOC.map((q) => q.p > 1), uit: [], wacht: [], einde: null, cs, as, eigC, eigA };
   for (const p of as) { const b = van(p.id, 0, 'bureau')[0]; if (b && p.a.every((n) => BUREAUS.includes(b.b?.[n]))) for (const n of p.a) S.agent[n] = b.b[n]; else S.wacht.push(p.id); }
   if (S.wacht.length) return S;
-  for (let r = 1; r <= RONDES; r++) {
+  for (let r = 1; ; r++) { // er is geen vast aantal rondes; in elke ronde gaat de pot of de teller omhoog
     S.r = r; S.taps = {}; S.open = {}; S.klaar = []; S.gebeld = []; S.gekozen = []; S.stap = null; S.onthuld = null; S.pakken = []; S.wacht = [];
     S.agentVoor = { ...S.agent }; S.begin = cs[(r - 1) % cs.length].id;
     // 1 bellen
@@ -114,7 +114,7 @@ export function speel(start, docs, dest) {
     for (const k of C) { const d = dest[r + ':' + k], b = bereikC(oud[k]); nieuw[k] = b.includes(d.l) ? d.l : b[0]; plan[k] = !!d.p; }
     S.pos = nieuw; S.onthuld = plan;
     S.fase = 'pak';
-    const uit = { r, van: oud, naar: { ...nieuw }, plan, agentVoor: S.agentVoor, agent: { ...S.agent }, overval: [], potVoor: S.pot, buit: 0, borg: 0, dichtWas: S.dicht, stil: [], open: { ...S.open } };
+    const uit = { r, van: oud, naar: { ...nieuw }, plan, agentVoor: S.agentVoor, agent: { ...S.agent }, overval: [], potVoor: S.pot, tellerVoor: S.teller, buit: 0, pak: 0, borg: 0, dichtWas: S.dicht, stil: [], open: { ...S.open } };
     for (let l = 0; l < NL; l++) {
       const g = C.filter((k) => nieuw[k] === l); if (!g.length) continue;
       if (S.dicht.includes(l)) { if (kan(l, g)) uit.stil.push({ l, g }); continue; }
@@ -127,10 +127,12 @@ export function speel(start, docs, dest) {
       uit.overval.push({ l, g, ag, wie, buit: wie.length < g.length ? (S.fiche[l] ? FICHE[LOC[l].p] : MINIMUM[LOC[l].p]) : 0, fiche: S.fiche[l] });
     }
     if (S.wacht.length) return S;
-    for (const o of uit.overval) { uit.buit += o.buit; uit.borg += BORG * o.wie.length; if (o.buit) S.fiche[o.l] = false; for (const k of o.wie) S.pos[k] = bureauBij(o.l); }
+    for (const o of uit.overval) { uit.buit += o.buit; uit.pak += o.wie.length; uit.borg += BORG * o.wie.length; if (o.buit) S.fiche[o.l] = false; for (const k of o.wie) S.pos[k] = bureauBij(o.l); }
     S.pot = uit.potVoor + uit.buit - uit.borg; S.dicht = uit.overval.map((o) => o.l); uit.potNa = Math.max(0, S.pot); uit.fiche = [...S.fiche]; uit.na = { ...S.pos }; uit.dicht = S.dicht;
+    S.teller += uit.overval.length ? uit.pak : 1; uit.tellerNa = S.teller;
     S.uit.push(uit);
-    if (S.pot < 0) { S.einde = { win: 'a', reden: 'borg', r }; S.pot = 0; } else if (S.pot >= DOEL) S.einde = { win: 'c', reden: 'doel', r }; else if (r === RONDES) S.einde = { win: 'a', reden: 'tijd', r };
+    // halen beide kanten hun grens in dezelfde ronde, dan winnen de criminelen
+    if (S.pot <= 0) { S.einde = { win: 'a', reden: 'pot', r }; S.pot = 0; } else if (S.pot >= DOEL) S.einde = { win: 'c', reden: 'doel', r }; else if (S.teller >= TELLER) S.einde = { win: 'a', reden: 'teller', r };
     if (S.einde) { S.fase = 'einde'; S.onthuld = null; return S; }
   }
   return S;

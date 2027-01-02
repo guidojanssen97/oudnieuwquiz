@@ -13,23 +13,26 @@ function ronde(start, docs, dest, r, doel, zet, pak = {}) {
 const begin = (c, a, pos, b = {}) => { const s = { ...spel(c, a), pos }, d = {}; for (const p of s.sp.filter((x) => x.a.length)) d[p.id] = { 0: [{ t: 'bureau', b: Object.fromEntries(p.a.map((n) => [n, b[n] ?? (n < 3 ? BL : BR)])) }] }; return [s, d, {}]; };
 // voorbeeld uit de spelregels: A, B en D bij het Museum met 1 agent (B opgepakt): 3 + 6 - 1 = 8, B naar het rechterbureau
 let g = begin(4, 1, { A: L.Station, B: L.Haven, C: L.Casino, D: L.Station }), S = ronde(...g, 1, { A: L.Museum, B: L.Museum, C: L.Kantoor, D: L.Museum }, { 3: L.Museum }, { [L.Museum]: ['B'] });
-assert.equal(S.pot, 8); assert.equal(S.pos.B, BR); assert.equal(S.pos.A, L.Museum); assert.deepEqual(S.dicht, [L.Museum]); assert(!S.fiche[L.Museum]);
-// volgende ronde: Museum dicht, dus geen overval; daarna levert het nog 2 op
-S = ronde(...g, 2, { A: L.Museum, B: L.Museum, C: L.Kantoor, D: L.Museum }, {}); assert.equal(S.pot, 8); assert.equal(S.uit[1].stil.length, 1); assert.deepEqual(S.dicht, []);
-S = ronde(...g, 3, { A: L.Museum, B: L.Museum, C: L.Kantoor, D: L.Museum }, { 3: L.Apotheek }); assert.equal(S.pot, 10);
-// 2 agenten pakken 3 criminelen: geen buit, fiche blijft, 3 - 3 = 0 is geen verlies
-g = begin(4, 1, { A: L.Station, B: L.Haven, C: L.Casino, D: L.Station }); S = ronde(...g, 1, { A: L.Museum, B: L.Museum, C: L.Kantoor, D: L.Museum }, { 3: L.Museum, 4: L.Museum }); assert.equal(S.pot, 0); assert(!S.einde); assert(S.fiche[L.Museum]); assert.deepEqual(S.dicht, [L.Museum]);
-// pot 0 en daarna een arrestatie die niet betaald kan worden: agenten winnen
-S = ronde(...g, 2, { A: L.Casino, B: L.Casino, C: L.Casino, D: L.Apotheek }, { 3: L.Casino, 4: L.Casino }); assert.equal(S.einde.win, 'a'); assert.equal(S.einde.reden, 'borg');
-// eerst buit, dan borg: pot 0 + 6 buit - 1 borg = 5
-g = begin(4, 1, { A: L.Station, B: L.Haven, C: L.Casino, D: L.Station }); ronde(...g, 1, { A: L.Museum, B: L.Museum, C: L.Kantoor, D: L.Museum }, { 3: L.Museum, 4: L.Museum }); S = ronde(...g, 2, { A: L.Casino, B: L.Casino, C: L.Casino, D: L.Apotheek }, { 3: L.Casino, 4: L.Museum }, { [L.Casino]: ['A'] }); assert.equal(S.pot, 5); assert.equal(S.pos.A, BR);
-// bank met z'n vieren: 3 + 10; dan Station 2 en Autodealer: winst pas bij 17 na borg
-g = begin(2, 2, { A: L.Hotel, B: L.Haven, C: L.Kantoor, D: L.Apotheek }); S = ronde(...g, 1, { A: L.Bank, B: L.Bank, C: L.Bank, D: L.Bank }, {}); assert.equal(S.pot, 13);
-S = ronde(...g, 2, { A: L.Hotel, B: L.Hotel, C: L.Haven, D: L.Haven }, { 3: L.Haven }, { [L.Haven]: ['C'] }); assert.equal(S.pot, 16); assert(!S.einde, '13+2+2-1=16 is nog geen winst');
-// dezelfde stand zonder agent is 17: winst
-g[1].a1[2] = []; g[1].a0[2] = []; for (const k of ['c0', 'c1']) g[1][k][2] = []; for (const k of 'ABCD') delete g[2]['2:' + k]; S = ronde(...g, 2, { A: L.Hotel, B: L.Hotel, C: L.Haven, D: L.Haven }, { 3: L.Apotheek }); assert.equal(S.einde.win, 'c');
-// zonder overval wordt niemand opgepakt, na 10 rondes winnen de agenten
-g = begin(3, 2, { A: L.Hotel, B: L.Haven, C: L.Kantoor, D: L.Apotheek }); for (let r = 1; r <= 10; r++) S = ronde(...g, r, { A: L.Hotel, B: L.Haven, C: L.Kantoor, D: r % 2 ? L.Apotheek : L.Casino }, { 3: L.Haven }); assert.equal(S.einde.reden, 'tijd'); assert.equal(S.pot, 3);
+assert.equal(S.pot, 8); assert.equal(S.teller, 1); assert.equal(S.pos.B, BR); assert.equal(S.pos.A, L.Museum); assert.deepEqual(S.dicht, [L.Museum]); assert(!S.fiche[L.Museum]);
+// volgende ronde: Museum dicht, dus geen overval; daarna levert het nog 3 op
+S = ronde(...g, 2, { A: L.Museum, B: L.Museum, C: L.Kantoor, D: L.Museum }, {}); assert.equal(S.pot, 8); assert.equal(S.teller, 2); assert.equal(S.uit[1].stil.length, 1); assert.deepEqual(S.dicht, []);
+S = ronde(...g, 3, { A: L.Museum, B: L.Museum, C: L.Kantoor, D: L.Museum }, { 3: L.Apotheek }); assert.equal(S.pot, 11);
+// 2 agenten pakken 3 criminelen: geen buit, 3 - 3 = 0, dus pot leeg: agenten winnen
+const M3 = { A: L.Museum, B: L.Museum, C: L.Kantoor, D: L.Museum }, P3 = { A: L.Station, B: L.Haven, C: L.Casino, D: L.Station };
+g = begin(4, 1, P3); S = ronde(...g, 1, M3, { 3: L.Museum, 4: L.Museum }); assert.equal(S.pot, 0); assert.equal(S.teller, 3); assert.deepEqual([S.einde.win, S.einde.reden], ['a', 'pot']);
+// een mislukte overval is geen ronde zonder overval (alleen +1 per arrestatie); de fiche blijft liggen en de plek gaat dicht
+const H = { A: L.Hotel, B: L.Hotel, C: L.Kantoor, D: L.Apotheek }, PH = { A: L.Hotel, B: L.Haven, C: L.Kantoor, D: L.Apotheek }; g = begin(4, 1, PH, { 1: BL, 2: BL, 3: BL, 4: BL }); S = ronde(...g, 1, H, { 1: L.Hotel, 2: L.Hotel }); assert.equal(S.pot, 1); assert.equal(S.teller, 2); assert(!S.einde); assert(S.fiche[L.Hotel]); assert.deepEqual(S.dicht, [L.Hotel]);
+S = ronde(...g, 2, H, {}); assert.equal(S.teller, 3);
+// bank met z'n vieren tegen 2 agenten: 3 gepakt, 1 ontsnapt: 3 + 10 - 3 = 10
+g = begin(2, 2, PH, { 1: BR, 2: BR }); S = ronde(...g, 1, { A: L.Bank, B: L.Bank, C: L.Bank, D: L.Bank }, { 3: L.Bank, 4: L.Bank }, { [L.Bank]: ['A', 'B', 'C'] }); assert.equal(S.pot, 10); assert.equal(S.teller, 3);
+// bank met z'n vieren: 3 + 10; daarna 13 + 3 + 3 - 1 = 18 is winst, 13 + 3 = 16 ook, 13 + 3 - 1 = 15 nog niet
+g = begin(2, 2, PH); S = ronde(...g, 1, { A: L.Bank, B: L.Bank, C: L.Bank, D: L.Bank }, {}); assert.equal(S.pot, 13); assert.equal(S.teller, 0);
+const T2 = { A: L.Hotel, B: L.Hotel, C: L.Haven, D: L.Haven }; S = ronde(...g, 2, T2, { 3: L.Haven }, { [L.Haven]: ['C'] }); assert.equal(S.pot, 18); assert.equal(S.teller, 1); assert.deepEqual([S.einde.win, S.einde.reden], ['c', 'doel']);
+const H2 = { ...T2, C: L.Kantoor, D: L.Autodealer }; g = begin(2, 2, PH); ronde(...g, 1, { A: L.Bank, B: L.Bank, C: L.Bank, D: L.Bank }, {}); S = ronde(...g, 2, H2, {}); assert.equal(S.pot, 16); assert.equal(S.einde.win, 'c'); g = begin(2, 2, PH); ronde(...g, 1, { A: L.Bank, B: L.Bank, C: L.Bank, D: L.Bank }, {}); S = ronde(...g, 2, H2, { 1: L.Hotel }, { [L.Hotel]: ['A'] }); assert.equal(S.pot, 15); assert(!S.einde, '15 is nog geen winst');
+// geen vast aantal rondes: na 17 lege rondes loopt het spel nog, na 18 winnen de agenten
+const leeg = (r) => ({ A: L.Hotel, B: L.Haven, C: L.Kantoor, D: r % 2 ? L.Apotheek : L.Casino }); g = begin(3, 2, PH); for (let r = 1; r <= 17; r++) S = ronde(...g, r, leeg(r), { 3: L.Haven }); assert(!S.einde); assert.equal(S.teller, 17); assert.equal(S.pot, 3); S = ronde(...g, 18, leeg(18), { 3: L.Haven }); assert.deepEqual([S.einde.win, S.einde.reden, S.einde.r], ['a', 'teller', 18]);
+// beide grenzen in dezelfde ronde: criminelen winnen
+g = begin(2, 2, PH); ronde(...g, 1, { A: L.Bank, B: L.Bank, C: L.Bank, D: L.Bank }, {}); for (let r = 2; r <= 18; r++) S = ronde(...g, r, leeg(r), {}); assert.equal(S.teller, 17); assert.equal(S.pot, 13); S = ronde(...g, 19, T2, { 3: L.Haven }, { [L.Haven]: ['C'] }); assert.deepEqual([S.pot, S.teller, S.einde.win, S.einde.reden], [18, 18, 'c', 'doel']);
 // startspeler rouleert, ontvanger is aan de beurt, laatste geeft aan de eerste
 g = begin(3, 1, { A: 3, B: 0, C: 1, D: 6 }); S = speel(...g); assert.equal(S.beurt, 'c0'); g[1].c0 = { 1: [{ t: 'bel', naar: 'c2' }] }; S = speel(...g); assert.equal(S.beurt, 'c2'); assert.deepEqual(S.naar, ['c1']); g[1].c2 = { 1: [{ t: 'bel', naar: 'c1' }] }; S = speel(...g); assert.deepEqual(S.naar, ['c0']);
 // twee agentspelers op dezelfde telefoon: de tweede moet opnieuw

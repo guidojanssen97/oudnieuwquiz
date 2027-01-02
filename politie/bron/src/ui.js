@@ -3,7 +3,7 @@ import qrcode from 'qrcode-generator';
 import { html, Ico, Pion, Schild, KLEUR, INKT, RAND } from './plaatje.js';
 import { Bord, stil } from './bord.js'; import { Uitleg, Kaart, Eis, plekUitleg } from './uitleg.js';
 import { Kamer, nette } from './kamer.js'; import { nieuweCode, schoneCode } from './geheim.js';
-import { LOC, NL, C, AG, BORG, AFST, BANK, STAPPEN, SKILL, DOEL, RONDES, FICHE, MINIMUM, bereikC, bereikA, ploegen, kan, plaatsen, mag } from './spel.js';
+import { LOC, NL, C, AG, BORG, AFST, BANK, STAPPEN, SKILL, DOEL, TELLER, FICHE, MINIMUM, bereikC, bereikA, ploegen, kan, plaatsen, mag } from './spel.js';
 const qs = new URLSearchParams(location.search), mq = qs.get('mq'), servers = mq && /^ws:\/\/(localhost|127\.0\.0\.1):\d+$/.test(mq) ? [mq] : undefined;
 const TEMPO = servers && qs.get('tempo') ? Number(qs.get('tempo')) : stil ? .45 : 1; // alleen voor proeven op de eigen computer
 const lees = (k) => { try { return localStorage.getItem(k); } catch { return null; } }, schrijf = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -11,10 +11,7 @@ const opsom = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' 
 const NAAM = 'Volgens Plan';
 const N = (l) => LOC[l].n, meerv = (n, e, m) => `${n} ${n === 1 ? e : m}`;
 
-// ---- geluid: een korte toon als je aan de beurt bent ----
-let ac = null; const Geluid = { aan: lees('pc-geluid') !== 'uit', toon(f) { if (!this.aan) return; try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); f.forEach(([hz, t, d]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = hz; g.gain.setValueAtTime(0, ac.currentTime + t); g.gain.linearRampToValueAtTime(.13, ac.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + t + d); o.connect(g).connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + d + .05); }); } catch {} } };
-const DING = [[660, 0, .18], [880, .14, .3]], KASSA = [[784, 0, .1], [988, .09, .1], [1319, .18, .4]], SIRENE = [[620, 0, .22], [466, .22, .22], [620, .44, .22], [466, .66, .3]], ONTHUL = [[392, 0, .16], [523, .15, .16], [659, .3, .35]];
-addEventListener('pointerdown', () => { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch {} }, { once: true });
+import { Geluid } from './geluid.js'; Geluid.aan = lees('pc-geluid') !== 'uit';
 
 // ---------------------------------------------------------------- beginscherm
 function Begin({ op, fout, code0 }) {
@@ -61,20 +58,21 @@ function Lobby({ k, weg }) {
 }
 
 // ---------------------------------------------------------------- spel: wat kan ik nu doen?
-function PlekInfo({ S, l, c }) {
+function PlekInfo({ S, l, c, niet }) {
   if (l == null || l >= NL) return null; const w = S.fiche[l] ? FICHE[LOC[l].p] : MINIMUM[LOC[l].p], er = C.filter((k) => AFST[S.pos[k]][l] <= STAPPEN), pl = ploegen(l).filter((g) => g.every((k) => er.includes(k)));
-  return html`<div class="plekinfo">${c ? html`<${Kaart} c=${c} l=${l} alt="" key=${l}/>` : null}<div class="pi"><div class="pk"><b>${N(l)}</b><span class="waarde">${w} geld</span></div><${Eis} l=${l}/>${S.dicht.includes(l) ? html`<p class="fout">Deze ronde dicht: geen overval.</p>` : html`<p>${pl.length ? html`Kan deze ronde met ${opsomOf(pl.map((g) => g.join('+')))}.` : 'Deze ronde kan geen ploeg hier komen.'}</p>`}</div></div>`;
+  return html`<div class=${'plekinfo' + (niet ? ' niet' : '')}>${c ? html`<${Kaart} c=${c} l=${l} alt="" key=${l}/>` : null}<div class="pi"><div class="pk"><b>${niet ? `Niet naar ${N(l)}` : N(l)}</b><span class="waarde">${w} geld</span></div><${Eis} l=${l}/>${S.dicht.includes(l) ? html`<p class="fout">Deze ronde dicht: geen overval.</p>` : html`<p>${pl.length ? html`Kan deze ronde met ${opsomOf(pl.map((g) => g.join('+')))}.` : 'Deze ronde kan geen ploeg hier komen.'}</p>`}</div></div>`;
 }
 const TikPlek = ({ t }) => html`<p class="tikplek"><i/>${t || 'Tik op een plek op het bord.'}</p>`;
 const opsomOf = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' of ' + a[a.length - 1]);
 const Kop = ({ n, van, t, c }) => html`<div class="stapkop">${c ? html`<${Pion} wie=${c} z="34"/>` : null}<div>${van > 1 ? html`<span class="klein">Keuze ${n} van ${van}</span>` : null}<h2>${t}</h2></div></div>`;
 
+const GaKnop = ({ f, t, uit, info, terug, druk, doe }) => html`<div class="plak voet">${info || null}<div class="knoppen">${terug ? html`<button class="knop licht" onClick=${terug}>Terug</button>` : null}<button class="knop goud" disabled=${uit || druk} onClick=${() => doe(f)}>${t}</button></div></div>`;
 function useActie(k, stapnr) {
   const S = k.S, ikS = k.ikS, p = ikS.plek, w = ikS.weet || { plan: {}, niet: {}, kaart: {}, kies: {}, tap: {} }, sl = [k.lobby.g, S.r, S.fase, S.beurt, S.stap?.i, S.stap?.kijk].join(), bewaar = useRef({}), [, her] = useReducer((x) => x + 1, 0), [druk, setDruk] = useState(false);
   if (bewaar.current.sl !== sl) bewaar.current = { sl, d: {}, h: [] };
   const b = bewaar.current, st = b.d; stapnr.current = sl + '/' + b.h.length; const zet = (x) => { b.h.push({ ...st }); b.d = { ...st, nu: undefined, ...x }; her(); }, wissel = (x) => { b.d = { ...st, ...x }; her(); }, terug = b.h.length ? () => { b.d = b.h.pop(); her(); } : null;
   const doe = async (f) => { if (druk) return; setDruk(true); try { await f(); } finally { setDruk(false); } };
-  const Ga = ({ f, t, uit, info }) => html`<div class="plak voet">${info || null}<div class="knoppen">${terug ? html`<button class="knop licht" onClick=${terug}>Terug</button>` : null}<button class="knop goud" disabled=${uit || druk} onClick=${() => doe(f)}>${t}</button></div></div>`;
+  const gaR = useRef(); gaR.current = { terug, druk, doe }; const Ga = useRef((q) => html`<${GaKnop} ...${q} ...${gaR.current}/>`).current; // vast onderdeel, zodat de knop niet verspringt terwijl je tikt
   const TerugKnop = () => (terug ? html`<div class="knoppen"><button class="knop licht" onClick=${terug}>Terug</button></div>` : null);
   if (!p || !S.wacht.includes(p.id) || k.overgenomen(p.id)) return null;
   if (S.fase === 'agent' && S.stap.kijk && (w.r !== S.r || w.tap[S.stap.kijk] == null)) return { paneel: html`<div class="status"><h2>Je luistert mee met telefoon ${S.stap.kijk}…</h2><div class="golfjes"><i/><i/><i/></div></div>` };
@@ -87,12 +85,12 @@ function useActie(k, stapnr) {
   // ---- bellen ----
   if (S.fase === 'bel') {
     const twee = p.c.length > 1, van = (twee ? 2 : 0) + 1 + p.c.length + (S.naar.length > 1 ? 1 : 0), pc = twee ? p.c.find((c) => c !== st.vc) : p.c[0], n = st.n || {}, N0 = (i) => (twee ? 2 : 0) + i;
-    const kiesPlek = (c, t, uitleg, kop, zetter, uit = [], kl) => { const set = bereikC(S.pos[c]).filter((l) => !uit.includes(l)), nu = set.includes(st.nu) ? st.nu : null, kiesbaar = { set, gekozen: new Map(nu != null ? [[nu, kl || KLEUR[c]]] : []), op: (l) => wissel({ nu: l }) }; return { kies: kiesbaar, focus: set, wie: c, merken, paneel: html`<${Kop} n=${kop} van=${van} t=${t} c=${c}/><p>${uitleg}</p>${nu == null ? html`<${TikPlek}/>` : kl ? html`<div class="nietkeus"><${Kaart} c=${c} l=${nu}/><b>Niet naar ${N(nu)}</b></div>` : html`<${PlekInfo} S=${S} l=${nu} c=${c}/>`}<div class="plak voet"><div class="knoppen">${terug ? html`<button class="knop licht" onClick=${terug}>Terug</button>` : null}<button class="knop goud" disabled=${nu == null} onClick=${() => { if (set.includes(nu)) zet(zetter(nu)); }}>${nu == null ? 'Kies een plek' : kl ? `Niet naar ${N(nu)}` : `Kies ${N(nu)}`}</button></div></div>` }; };
+    const kiesPlek = (c, t, uitleg, kop, zetter, uit = [], kl) => { const set = bereikC(S.pos[c]).filter((l) => !uit.includes(l)), nu = set.includes(st.nu) ? st.nu : null, kiesbaar = { set, gekozen: new Map(nu != null ? [[nu, kl || KLEUR[c]]] : []), op: (l) => wissel({ nu: l }) }; return { kies: kiesbaar, focus: set, wie: c, merken, paneel: html`<${Kop} n=${kop} van=${van} t=${t} c=${c}/><p class=${nu == null ? '' : 'gekozenuitleg'}>${uitleg}</p>${nu == null ? html`<${TikPlek}/>` : html`<${PlekInfo} S=${S} l=${nu} c=${c} niet=${!!kl}/>`}<div class="plak voet"><div class="knoppen">${terug ? html`<button class="knop licht" onClick=${terug}>Terug</button>` : null}<button class="knop goud" disabled=${nu == null} onClick=${() => { if (set.includes(nu)) zet(zetter(nu)); }}>${nu == null ? 'Kies een plek' : kl ? `Niet naar ${N(nu)}` : `Kies ${N(nu)}`}</button></div></div>` }; };
     const merken = [...(st.vl != null ? [[st.vc, 'vast', st.vl]] : []), ...(st.pl != null ? [[pc, 'plan', st.pl]] : []), ...Object.entries(n).map(([c, l]) => [c, 'niet', l])];
     if (twee && !st.vc) return { paneel: html`<${Kop} n="1" van=${van} t="Van wie leg je de bestemming nu al vast?"/><p>Jij speelt ${p.c[0]} en ${p.c[1]}. Van één van de twee kies je nu de definitieve bestemming. De ander bespreek je met een medespeler en mag later nog van plan veranderen.</p><div class="duokeus">${p.c.map((c) => html`<button onClick=${() => zet({ vc: c })}><${Kaart} c=${c} l="crimineel"/><b>${c} ligt vast</b></button>`)}</div>` };
     if (twee && st.vl == null) return kiesPlek(st.vc, `Waar gaat ${st.vc} naartoe?`, 'Dit staat vast. Je kunt het na het tappen niet meer veranderen.', 2, (l) => ({ vl: l }));
     if (st.pl == null) return kiesPlek(pc, twee ? `Wat is het plan van ${pc}?` : 'Waar wil je heen?', 'Dit is je plan. Je laat het aan één andere crimineel zien. Later mag je er nog van afwijken.', N0(1), (l) => ({ pl: l }));
-    for (let i = 0; i < p.c.length; i++) { const c = p.c[i]; if (n[c] == null) { const d = c === pc ? st.pl : st.vl; return kiesPlek(c, `Waar gaat ${twee ? c : 'jouw crimineel'} zeker niet heen?`, 'Dit is je niet-kaart. Daar mag je deze ronde echt niet heen. Kies iets geloofwaardigs: tappen de agenten je telefoon, dan weten ze niet welke kaart je plan is.', N0(2 + i), (l) => ({ n: { ...n, [c]: l } }), [d], '#22304a'); } }
+    for (let i = 0; i < p.c.length; i++) { const c = p.c[i]; if (n[c] == null) { const d = c === pc ? st.pl : st.vl; return kiesPlek(c, `Waar gaat ${twee ? c : 'jouw crimineel'} zeker niet heen?`, 'Dit is je niet-kaart. Daar mag je deze ronde echt niet heen. Kies iets geloofwaardigs, liefst een plek waar een overval kan. Dan weten de agenten niet welke kaart je plan is.', N0(2 + i), (l) => ({ n: { ...n, [c]: l } }), [d], '#22304a'); } }
     const naar = st.naar || (S.naar.length === 1 ? S.naar[0] : null), P = (id) => S.cs.find((x) => x.id === id), eind = S.gebeld.length === S.cs.length - 1;
     return { merken, paneel: html`<${Kop} n=${van} van=${S.naar.length > 1 ? van : 1} t=${S.naar.length > 1 ? 'Wie mag je plan zien?' : `Bel ${P(naar).naam}`}/><p>${S.naar.length > 1 ? 'Alleen deze speler ziet je plan, en is daarna aan de beurt.' : eind ? `Jij bent de laatste. Je plan gaat naar ${P(naar).naam}, die deze ronde begon.` : 'Er is nog één speler over. Die ziet je plan en is daarna aan de beurt.'}</p>
       ${S.naar.length > 1 ? html`<div class="naarwie">${S.naar.map((id) => html`<button class=${'knop licht' + (naar === id ? ' gekozen' : '')} aria-pressed=${naar === id} onClick=${() => wissel({ naar: id })}>${P(id).c.map((c) => html`<${Pion} wie=${c} z="26"/>`)}${P(id).naam}</button>`)}</div>` : null}
@@ -151,7 +149,8 @@ function Uitslag({ u, S, klein }) {
     ${u.stil.map((o) => html`<p class="klein">${opsom(o.g)} ${o.g.length > 1 ? 'stonden' : 'stond'} bij ${N(o.l)}, maar die plek was dicht.</p>`)}
     ${LOC.slice(0, NL).map((_, l) => [l, C.filter((c) => u.naar[c] === l)]).filter(([l, g]) => g.length > 1 && !kan(l, g) && !u.dichtWas.includes(l)).map(([l, g]) => html`<p class="klein">${opsom(g)} stonden bij ${N(l)}, maar daar zijn ${plekUitleg(l)} nodig.</p>`)}
     ${!u.overval.length ? html`<p class="geen"><b>Geen overval deze ronde.</b> Er stond nergens een ploeg met genoeg mensen en de juiste skills.</p>` : null}
-    <p class="som">Pot: ${u.potVoor}${u.buit ? html` <b class="plus">+ ${u.buit} buit</b>` : ''}${u.borg ? html` <b class="min">− ${u.borg} borg</b>` : ''} = <b class="tot">${u.potVoor + u.buit - u.borg < 0 ? 'te weinig' : u.potNa}</b></p></div>`;
+    <p class="som">Pot: ${u.buit || u.borg ? u.potVoor : 'blijft'}${u.buit ? html` <b class="plus">+ ${u.buit} buit</b>` : ''}${u.borg ? html` <b class="min">− ${u.borg} borg</b>` : ''} ${u.buit || u.borg ? '=' : ''} <b class="tot">${u.potVoor + u.buit - u.borg < 0 ? 'te weinig' : u.potNa}</b></p>
+    <p class="som">Teller: ${u.tellerNa === u.tellerVoor ? 'blijft' : u.tellerVoor}${!u.overval.length ? html` <b class="blauw">+ 1 ronde zonder overval</b>` : u.pak ? html` <b class="blauw">+ ${u.pak} ${u.pak > 1 ? 'arrestaties' : 'arrestatie'}</b>` : ''} ${u.tellerNa === u.tellerVoor ? '' : '='} <b class="tot">${u.tellerNa}</b></p></div>`;
 }
 const Omdraai = ({ c, l }) => html`<span class="draaikaart"><span class="voor"><${Kaart} c=${c} l="achter" alt=""/></span><span class="achterkant"><${Kaart} c=${c} l=${l ?? 'achter'}/></span></span>`;
 const FASEN = [['bel', 'Bellen'], ['tap', 'Tappen'], ['kies', 'Kiezen'], ['agent', 'Agenten'], ['toon', 'Onthullen']], FASENR = { bel: 0, tap: 1, open: 1, kies: 2, overleg: 3, agent: 3, toon: 4, pak: 4 };
@@ -205,24 +204,24 @@ function useFilm(k, S, u) {
   if (!u && S.r > q.open && ['kies', 'overleg', 'agent'].includes(S.fase)) { q.open = S.r; zet({ soort: 'open', open: { ...S.open } }, 3000 + 500 * (Object.keys(S.open).length - 1)); }
   const r = u ? u.r : S.fase === 'pak' ? S.r : 0;
   if (r > q.loop) { // kaarten open, en dan lopen ze allemaal tegelijk
-    q.loop = r; const b = beginBeeld(S, k, r), naar = u ? u.naar : S.pos, agent = u ? u.agent : S.agent, dicht = u ? u.dichtWas : S.dicht, pot = u ? u.potVoor : S.pot, beeld = { agent, dicht, fiche: b.fiche, pot, r };
+    q.loop = r; const b = beginBeeld(S, k, r), naar = u ? u.naar : S.pos, agent = u ? u.agent : S.agent, dicht = u ? u.dichtWas : S.dicht, pot = u ? u.potVoor : S.pot, beeld = { agent, dicht, fiche: b.fiche, pot, teller: u ? u.tellerVoor : S.teller, r };
     zet({ soort: 'kaart', naar, plan: u ? u.plan : S.onthuld || {}, beeld: { ...beeld, pos: b.pos } }, 4300); zet({ soort: 'loop', beeld: { ...beeld, pos: naar, sporen: C.map((c) => [b.pos[c], naar[c], KLEUR[c], c]) } }, 2900);
   }
   if (u && u.r > q.uit) {
-    q.uit = u.r; const b = beginBeeld(S, k, u.r); let pot = u.potVoor; const fiche = [...b.fiche], dicht = [...u.dichtWas], gepakt = [], beeld = () => ({ pos: u.naar, agent: u.agent, dicht: [...dicht], fiche: [...fiche], pot, r: u.r });
-    for (const o of u.overval) { gepakt.push(...o.wie); pot += o.buit; zet({ soort: 'overval', o, gepakt: [...gepakt], beeld: beeld() }, 3300); if (o.buit) fiche[o.l] = false; }
-    if (gepakt.length) { pot -= BORG * gepakt.length; zet({ soort: 'bureau', borg: gepakt, gepakt, beeld: { ...beeld(), pos: u.na, pot: Math.max(0, pot), dicht: u.dicht, fiche: u.fiche } }, 2900); }
-    if (!u.overval.length) zet({ soort: 'geen', beeld: beeld() }, 1900);
+    q.uit = u.r; const b = beginBeeld(S, k, u.r); let pot = u.potVoor, teller = u.tellerVoor, plus = 0; const fiche = [...b.fiche], dicht = [...u.dichtWas], gepakt = [], beeld = () => ({ pos: u.naar, agent: u.agent, dicht: [...dicht], fiche: [...fiche], pot, teller, plus, r: u.r });
+    for (const o of u.overval) { gepakt.push(...o.wie); pot += o.buit; plus = o.wie.length; teller += plus; zet({ soort: 'overval', o, gepakt: [...gepakt], beeld: beeld() }, 3300); if (o.buit) fiche[o.l] = false; }
+    plus = 0; if (gepakt.length) { pot -= BORG * gepakt.length; zet({ soort: 'bureau', borg: gepakt, gepakt, beeld: { ...beeld(), pos: u.na, pot: Math.max(0, pot), dicht: u.dicht, fiche: u.fiche } }, 2900); }
+    if (!u.overval.length) { plus = 1; teller++; zet({ soort: 'geen', beeld: beeld() }, 2600); }
   }
   if (!q.nu && q.rij.length) q.nu = q.rij.shift();
   const nu = q.nu; q.volgende = () => { q.nu = q.rij.shift() || null; her(); }; q.skip = () => { q.rij = []; q.nu = null; her(); };
-  useEffect(() => { if (!nu) return; if (nu.soort === 'overval') Geluid.toon(nu.o.buit ? KASSA : SIRENE); else if (nu.soort === 'kaart' || nu.soort === 'open') Geluid.toon(ONTHUL); const t = setTimeout(q.volgende, nu.duur); return () => clearTimeout(t); }, [nu?.nr]);
+  useEffect(() => { if (!nu) return; if (nu.soort === 'overval') Geluid.speel(nu.o.buit ? 'alarm' : 'betrapt'); else if (nu.soort === 'bureau') Geluid.speel('tralies', 1.5 * TEMPO); else if (nu.soort === 'kaart' || nu.soort === 'open') Geluid.speel('onthul'); const t = setTimeout(q.volgende, nu.duur); return () => clearTimeout(t); }, [nu?.nr]);
   return { nu, beeld: nu?.beeld || q.rij.find((x) => x.beeld)?.beeld, skip: q.skip };
 }
 function Groot({ film, S }) { // grote kaarten midden in beeld
   if (film?.soort === 'open') { const cs = C.filter((c) => film.open[c] != null); return html`<div class="grootbeeld" key=${film.nr}><h2>${cs.length > 1 ? 'Getapt! Deze kaarten gaan open' : 'Getapt! Deze kaart gaat open'}</h2><div class="grootrij">${cs.map((c, i) => html`<figure style=${`--i:${i}`}><${Omdraai} c=${c} l=${film.open[c]}/><figcaption>${c}: plan of niet-kaart?</figcaption></figure>`)}</div></div>`; }
   if (film?.soort === 'kaart') return html`<div class="grootbeeld" key=${film.nr}><h2>Waar gaat iedereen heen?</h2><div class="grootrij vier">${C.map((c, i) => html`<figure style=${`--i:${i * 1.4}`}><${Omdraai} c=${c} l=${film.naar[c]}/><figcaption>${film.plan[c] ? 'bij het plan' : '\u00a0'}</figcaption></figure>`)}</div></div>`;
-  if (film?.soort === 'geen') return html`<div class="grootbeeld" key=${film.nr}><h2>Geen overval deze ronde</h2></div>`;
+  if (film?.soort === 'geen') return html`<div class="grootbeeld" key=${film.nr}><h2>Geen overval deze ronde</h2><p>De teller van de agenten gaat 1 omhoog.</p></div>`;
   return null;
 }
 
@@ -238,8 +237,10 @@ function Spel({ k, weg }) {
   useEffect(() => { if (achter > 1 || (achter === 1 && Date.now() - t0.current < 5000 && !S.einde)) { const n = S.uit.length - (achter > 1 && Date.now() - t0.current >= 5000 ? 1 : 0); setGez(n); try { sessionStorage.setItem('pc-gez' + gkey, n); } catch {} } }, [S.uit.length]);
   const u = achter > 0 ? S.uit[S.uit.length - 1] : null, film = useFilm(k, S, u), fn = film.nu, toonU = !!u && !fn, bezig = !!u || !!fn, actie = bezig ? null : actie0;
   useEffect(() => { if (!toonU || p) return; const t = setTimeout(() => verder(), 9000); return () => clearTimeout(t); }, [toonU, u?.r]); // kijkers gaan vanzelf verder
+  // rijden er agenten, dan hoor je zacht een sirene
+  const agst = S.fase === 'bureau' ? '' : [S.r, ...AG.map((n) => S.agent[n])].join(), vorigA = useRef(agst); useEffect(() => { const o = vorigA.current; vorigA.current = agst; if (o && agst && o.split(',').slice(1).join() !== agst.split(',').slice(1).join() && ['overleg', 'agent', 'toon', 'pak'].includes(S.fase)) Geluid.speel('sirene'); }, [agst]);
   const beurt = !!actie, sl = beurt ? [S.r, S.fase, S.beurt, S.stap?.i].join() : '';
-  useEffect(() => { document.title = beurt ? 'Jij bent aan de beurt!' : NAAM; if (beurt) { Geluid.toon(DING); try { navigator.vibrate?.(60); } catch {} } }, [sl]);
+  useEffect(() => { document.title = beurt ? 'Jij bent aan de beurt!' : NAAM; if (beurt) { Geluid.speel('ding'); try { navigator.vibrate?.(60); } catch {} } }, [sl]);
   useEffect(() => { paneel.current?.querySelector('.rol1')?.scrollTo?.(0, 0); setOpen(null); setDichtP(false); }, [stapnr.current, beurt, toonU, S.fase]);
   useEffect(() => { if (!maat.draai) return; const t = setTimeout(() => hintWeg(), 6000); return () => clearTimeout(t); }, [maat.draai]);
   useEffect(() => { document.documentElement.classList.add('inspel'); return () => { document.documentElement.classList.remove('inspel'); try { if (document.fullscreenElement) document.exitFullscreen(); } catch {} }; }, []);
@@ -247,7 +248,7 @@ function Spel({ k, weg }) {
   const verder = () => { const n = k.S.uit.length; try { sessionStorage.setItem('pc-gez' + gkey, n); } catch {} setGez(n); }, hintWeg = () => { try { sessionStorage.setItem('pc-draai', '1'); } catch {} setHint(false); };
   const rolWeg = () => { try { sessionStorage.setItem('pc-rol' + gkey, '1'); } catch {} setRol(false); volScherm(); };
   // wat laat het bord zien?
-  const B = film.beeld || (u ? { pos: u.na, agent: u.agent, dicht: u.dicht, fiche: u.fiche, pot: u.potNa, r: u.r, sporen: C.map((c) => [u.van[c], u.naar[c], KLEUR[c], c]) } : { pos: S.pos, agent: actie?.agent || S.agent, dicht: S.dicht, fiche: S.fiche, pot: S.pot, r: S.r });
+  const B = film.beeld || (u ? { pos: u.na, agent: u.agent, dicht: u.dicht, fiche: u.fiche, pot: u.potNa, teller: u.tellerNa, r: u.r, sporen: C.map((c) => [u.van[c], u.naar[c], KLEUR[c], c]) } : { pos: S.pos, agent: actie?.agent || S.agent, dicht: S.dicht, fiche: S.fiche, pot: S.pot, teller: S.teller, r: S.r });
   const ber = open && !bezig ? (typeof open === 'string' ? bereikC(S.pos[open]) : S.agent[open] != null ? bereikA(S.agent[open]) : null) : null, einde = S.einde && !bezig, rust = !!film.beeld || !!u || !!S.einde;
   const fnr = u || film.beeld ? 4 : FASENR[S.fase] ?? -1, focus = fn?.soort === 'overval' ? [fn.o.l] : fn ? null : toonU || einde ? null : actie?.focus || ber;
   const laatst = S.gebeld?.at(-1), bel = !bezig && S.fase === 'bel' && laatst ? { van: S.eigC && S.cs.find((x) => x.id === laatst).c[0], naar: S.cs.find((x) => x.id === S.bel[laatst].naar).c[0], nr: S.r + '-' + S.gebeld.length } : null;
@@ -260,8 +261,9 @@ function Spel({ k, weg }) {
   return html`<div class=${'spel' + (maat.draai ? ' draai' : '') + (klein ? ' laag' : '') + (smal ? ' smal' : '') + (metPaneel ? ' metpaneel' : '')} style=${maat.draai ? `width:${maat.W}px;height:${maat.H}px;transform:translateX(${maat.H}px) rotate(90deg)` : `width:${maat.W}px;height:${maat.H}px`}>
     <${Bord} pos=${B.pos} agent=${B.agent} dicht=${B.dicht} fiche=${B.fiche} sporen=${B.sporen} kies=${actie?.kies} licht=${ber} lichtKleur=${typeof open === 'string' ? KLEUR[open] : '#1f57c3'} focus=${focus} rand=${rand} draai=${maat.draai} merken=${rust || fn ? null : actie?.merken || merkenVan(S, p, w)} bel=${bel} taps=${rust ? null : S.taps} film=${fn} tempo=${TEMPO} potPunt=${potPunt} opPlek=${(l) => l < NL && setVak({ plek: l })}/>
     <div class="kol" ref=${kol}>
-      <header class="hud"><button class="ib" aria-label="Menu" onClick=${() => setVak('menu')}><${Ico} n="menu"/></button><div class="ronde"><small>Ronde</small><b>${B.r || 1}<i>/${RONDES}</i></b></div><button class="ib vraagk" aria-label="Uitleg" onClick=${() => setVak('uitleg')}><${Ico} n="vraag"/></button></header>
-      <div class="pot" ref=${potR} aria-label=${`Pot ${B.pot} van ${DOEL}`}><div class="potlijn"><i style=${`width:${Math.min(100, B.pot / DOEL * 100)}%`}/></div><span key=${B.pot}><small>Pot</small><b>${B.pot}</b><i>/${DOEL}</i></span></div>
+      <header class="hud"><button class="ib" aria-label="Menu" onClick=${() => setVak('menu')}><${Ico} n="menu"/></button><div class="ronde"><small>Ronde</small><b>${B.r || 1}</b></div><button class="ib" aria-label=${geluid ? 'Geluid uitzetten' : 'Geluid aanzetten'} aria-pressed=${geluid} onClick=${() => { Geluid.aan = !geluid; schrijf('pc-geluid', geluid ? 'uit' : 'aan'); setG(!geluid); }}><${Ico} n=${geluid ? 'geluid' : 'stil'}/></button><button class="ib vraagk" aria-label="Uitleg" onClick=${() => setVak('uitleg')}><${Ico} n="vraag"/></button></header>
+      <button class=${'pot' + (DOEL - B.pot <= 3 ? ' bijna' : '')} ref=${potR} onClick=${() => setVak('stand')} aria-label=${`Pot ${B.pot} van ${DOEL}. Bij ${DOEL} winnen de criminelen.`}><small>Pot</small><span key=${'p' + B.pot}><b>${B.pot}</b><i>/${DOEL}</i></span><div class="potlijn"><i style=${`width:${Math.min(100, B.pot / DOEL * 100)}%`}/></div></button>
+      <button class=${'pot teller' + (TELLER - B.teller <= 3 ? ' bijna' : '')} onClick=${() => setVak('stand')} aria-label=${`Teller ${B.teller} van ${TELLER}. Bij ${TELLER} winnen de agenten.`}><small>Teller</small><span key=${'t' + B.teller}><b>${B.teller}</b><i>/${TELLER}</i></span><div class="potlijn"><i style=${`width:${Math.min(100, B.teller / TELLER * 100)}%`}/></div>${B.plus ? html`<em key=${'e' + B.teller}>+${B.plus}</em>` : null}</button>
       <ol class="fasen" aria-label="Fases van de ronde">${FASEN.map(([f, t], i) => html`<li class=${i === fnr ? 'nu' : i < fnr ? 'af' : ''}><span>${t}</span></li>`)}</ol>
       <${Telefoons} k=${k} S=${S} p=${p} w=${w} rust=${rust} telKies=${actie?.telKies} wie=${open} op=${(c) => setOpen(open === c ? null : c)}/>
       <div class="agentrij">${S.as.map((a) => html`<div class=${'ag' + (S.wacht.includes(a.id) && !bezig ? ' beurt' : '') + (p?.id === a.id ? ' ik' : '') + (a.a.length > 2 ? ' vier' : '')}>${a.a.map((n) => html`<button class=${open === n ? 'open' : ''} aria-label=${'Bereik van agent ' + n} onClick=${() => setOpen(open === n ? null : n)}><${Pion} wie=${n} z="24"/></button>`)}<span>${a.naam}${p?.id === a.id ? ' (jij)' : ''}</span>${!k.isOnline(a.id) ? html`<span class="stip weg" title="even weg"/>` : null}</div>`)}</div>
@@ -278,6 +280,7 @@ function Spel({ k, weg }) {
     ${vak === 'uitleg' ? html`<${Venster} dicht=${() => setVak(null)}><${Uitleg} dicht=${() => setVak(null)} kort="Terug naar het spel"/><//>` : null}
     ${vak === 'menu' ? html`<${Venster} smal titel="Menu" dicht=${() => setVak(null)}><div class="menu"><p>Code van dit potje: <b class="codeklein">${k.code}</b>. Met deze code kunnen anderen meekijken.${k.kijkers ? ` Nu ${k.kijkers === 1 ? 'kijkt 1 persoon' : `kijken ${k.kijkers} mensen`} mee.` : ''}</p>${kanVol() ? html`<button class="knop goud breed" onClick=${() => { volScherm(); setVak(null); }}><${Ico} n="heel"/>Volledig scherm</button>` : null}<button class="knop licht breed" onClick=${() => setVak('uitleg')}><${Ico} n="vraag"/>Uitleg</button><button class="knop licht breed" onClick=${() => setVak('rondes')}><${Ico} n="lijst"/>Vorige rondes</button><button class="knop licht breed" onClick=${() => { Geluid.aan = !geluid; schrijf('pc-geluid', geluid ? 'uit' : 'aan'); setG(!geluid); }}><${Ico} n=${geluid ? 'geluid' : 'stil'}/>Geluid staat ${geluid ? 'aan' : 'uit'}</button>${k.host ? html`<button class="knop licht breed" onClick=${() => setVak('stop')}><${Ico} n="terug"/>Stop dit potje voor iedereen</button>` : null}<button class="knop licht breed" onClick=${weg}><${Ico} n="uit"/>Naar het beginscherm</button><p class="klein">Ga je naar het beginscherm, dan wacht het spel op je. De anderen kunnen de computer voor je laten spelen. Je komt terug met dezelfde code. Verbonden met ${k.online} van de ${k.servers.length} servers.</p></div><//>` : null}
     ${vak === 'stop' ? html`<${Venster} smal titel="Dit potje stoppen?" dicht=${() => setVak(null)}><p>Iedereen gaat terug naar de lijst met spelers. De stand gaat verloren.</p><div class="knoppen"><button class="knop licht" onClick=${() => setVak(null)}>Doorspelen</button><button class="knop rood" onClick=${() => k.naarLobby()}>Stoppen</button></div><//>` : null}
+    ${vak === 'stand' ? html`<${Venster} titel="Wie wint er?" dicht=${() => setVak(null)}><${Stand} pot=${B.pot} teller=${B.teller}/><//>` : null}
     ${vak === 'rondes' ? html`<${Venster} titel="Vorige rondes" dicht=${() => setVak(null)}>${S.uit.length ? [...S.uit].reverse().filter((x) => x.r <= gez || einde).map((x) => html`<h3>Ronde ${x.r}</h3><${Uitslag} u=${x} S=${S}/>`) : html`<p>Er is nog geen ronde gespeeld.</p>`}<//>` : null}
     ${vak?.plek != null ? html`<${Venster} smal dicht=${() => setVak(null)}><div class="plekvenster"><${PlekInfo} S=${S} l=${vak.plek} c=${p?.c[0] || 'A'}/><p>Nodig: ${plekUitleg(vak.plek)}.</p></div><//>` : null}
     ${rol ? html`<${Rol} k=${k} S=${S} p=${p} dicht=${rolWeg} uitleg=${() => { rolWeg(); setVak('uitleg'); }}/>` : null}</div>
@@ -288,14 +291,15 @@ function Rol({ k, S, p, dicht, uitleg }) {
   return html`<${Venster}><div class="rol"><span class="klein">Jouw rol</span><h2>${c ? `Jij bent crimineel ${opsom(p.c)}` : p.a.length > 1 ? `Jij speelt agent ${opsom(p.a)}` : `Jij bent agent ${p.a[0]}`}</h2>
     ${c ? html`<div class="beeld">${p.c.map((x) => html`<${Kaart} c=${x} l="crimineel"/>`)}</div>` : html`<div class="rij">${p.a.map((n) => html`<${Pion} wie=${n} z="58"/>`)}</div>`}
     ${maten.length ? html`<p>Je speelt samen met ${opsom(maten)}.</p>` : html`<p>Jij neemt het alleen op tegen alle criminelen.</p>`}
-    <ul>${c ? html`<li>Zorg dat jullie met genoeg mensen en de juiste skills op dezelfde plek uitkomen.</li><li>Haal samen ${DOEL} geld. Praten mag niet, bellen wel.</li><li>Het spel zegt steeds wat je kunt doen.</li>` : html`<li>Raad waar de overval komt en zet je agenten daar.</li><li>Houd de pot ${RONDES} rondes onder de ${DOEL}.</li><li>Het spel zegt steeds wat je kunt doen.</li>`}</ul>
+    <ul>${c ? html`<li>Zorg dat jullie met genoeg mensen en de juiste skills op dezelfde plek uitkomen.</li><li>Haal samen ${DOEL} geld voordat de teller op ${TELLER} staat. Praten mag niet.</li><li>Het spel zegt steeds wat je kunt doen.</li>` : html`<li>Raad waar de overval komt en zet je agenten daar.</li><li>Breng de teller naar ${TELLER} voordat er ${DOEL} geld in de pot zit.</li><li>Het spel zegt steeds wat je kunt doen.</li>`}</ul>
     <div class="knoppen"><button class="knop licht" onClick=${uitleg}>Eerst de uitleg</button><button class="knop goud" onClick=${dicht}>Ik ben er klaar voor</button></div></div><//>`;
 }
+const Stand = ({ pot, teller }) => html`<div class="duo"><div class="kant rood"><b>Pot: ${pot} van ${DOEL}</b><p>Bij <b>${DOEL} geld</b> winnen de criminelen. Eerst komt de buit erbij, daarna gaat de borg eraf.</p></div><div class="kant blauw"><b>Teller: ${teller} van ${TELLER}</b><p>Bij <b>${TELLER}</b> winnen de agenten. Elke arrestatie telt voor 1. Een ronde zonder overval telt ook voor 1.</p></div></div><p>De agenten winnen ook zodra de pot leeg is. Er is geen vast aantal rondes. Komen de pot en de teller in dezelfde ronde aan hun grens, dan winnen de criminelen.</p>`;
 function Einde({ k, S, p, weg, terug }) {
   const e = S.einde, c = e.win === 'c', ik = p && (p.c.length > 0) === c, bu = S.uit.reduce((t, u) => t + u.buit, 0), ar = S.uit.reduce((t, u) => t + u.overval.reduce((a, o) => a + o.wie.length, 0), 0), ov = S.uit.reduce((t, u) => t + u.overval.filter((o) => o.buit).length, 0);
   return html`<div class=${'einde ' + (c ? 'rood' : 'blauw')}><span class="klein">${p ? (ik ? 'Gewonnen!' : 'Verloren') : 'Afgelopen'}</span><h2>De ${c ? 'criminelen' : 'agenten'} winnen</h2><div class="rij">${(c ? C : AG).map((x) => html`<${Pion} wie=${x} z="46"/>`)}</div>
-    <p>${e.reden === 'doel' ? `In ronde ${e.r} kwam er ${S.pot} geld in de pot. Dat is genoeg.` : e.reden === 'borg' ? `In ronde ${e.r} kon de pot de borg niet betalen.` : `Na ${RONDES} rondes zat er ${S.pot} geld in de pot. Dat is niet genoeg.`}</p>
-    <dl><div><dt>Geslaagde overvallen</dt><dd>${ov}</dd></div><div><dt>Totale buit</dt><dd>${bu}</dd></div><div><dt>Arrestaties</dt><dd>${ar}</dd></div></dl>
+    <p>${e.reden === 'doel' ? `In ronde ${e.r} kwam er ${S.pot} geld in de pot. Dat is genoeg.${S.teller >= TELLER ? ` De teller kwam ook op ${S.teller}, maar als het tegelijk gebeurt, winnen de criminelen.` : ''}` : e.reden === 'pot' ? `In ronde ${e.r} was de pot leeg na het betalen van de borg.` : `In ronde ${e.r} kwam de teller op ${S.teller}. Er zat ${S.pot} geld in de pot.`}</p>
+    <dl><div><dt>Geslaagde overvallen</dt><dd>${ov}</dd></div><div><dt>Totale buit</dt><dd>${bu}</dd></div><div><dt>Arrestaties</dt><dd>${ar}</dd></div><div><dt>Rondes zonder overval</dt><dd>${S.uit.filter((u) => !u.overval.length).length}</dd></div></dl>
     ${k.host ? html`<button class="knop goud breed" onClick=${() => k.naarLobby()}>Nieuw potje met dezelfde groep</button>` : html`<p>${k.start.sp.find((x) => x.id === k.lobby.host)?.naam || 'De maker'} kan een nieuw potje klaarzetten. Blijf gerust hier.</p>`}<button class="knop licht breed" onClick=${terug}>Bekijk alle rondes</button><button class="knop licht breed" onClick=${weg}>Naar het beginscherm</button></div>`;
 }
 
