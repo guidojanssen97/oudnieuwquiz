@@ -189,7 +189,7 @@ const vertrek=(t,to)=>{t.weg=1;t.at=to;place()},erIs=t=>{t.weg=0};
 function ruimte(dt){const D=1.6,l=G.ph==="eind"?[]:G.teams.filter(t=>t.a&&t.p&&t.a.visible),q=l.map(t=>({t,x:t.p.x,z:t.p.z,y:t.p.y+(t.h||0)}));
   for(let r=0;r<5;r++)for(let i=0;i<q.length;i++)for(let j=i+1;j<q.length;j++){const a=q[i],b=q[j];if(Math.abs(a.y-b.y)>2.2)continue;let x=b.x-a.x,z=b.z-a.z,d=Math.hypot(x,z);if(d>=D)continue;if(d<.05){x=.3;z=-1;d=Math.hypot(x,z);b.x+=.02}const k=(D-Math.min(d,D))/d,va=a.t===G.active?0:b.t===G.active?1:.5;a.x-=x*k*va;a.z-=z*k*va;b.x+=x*k*(1-va);b.z+=z*k*(1-va)}
   for(const t of G.teams)if(t.p){const u=t.u||(t.u={x:0,z:0}),o=q.find(o=>o.t===t),e=W3.zacht(12,dt);u.x+=((o?o.x-t.p.x:0)-u.x)*e;u.z+=((o?o.z-t.p.z:0)-u.z)*e}}
-const kaal=t=>({id:t.id,fig:t.fig,name:t.name,c:t.c,members:t.members,at:t.at,ol:t.ol,vp:t.vp,gold:t.gold,tas:t.tas,stat:t.stat});
+const kaal=t=>({id:t.id,fig:t.fig,name:t.name,c:t.c,members:t.members,at:t.at,ol:t.ol,vp:t.vp,gold:t.gold,tas:t.tas,stat:t.stat,rij:t.rij||0});
 // elke stand gaat naar de quizserver en als kopie naar deze browser; n telt de standen, spel is het kenmerk van dit bordspel
 const KOPIE="bord-stand:"+QDB.room;let gewist=0;
 function stuurStand(){G.n=chk.n=(G.n||0)+1;try{localStorage.setItem(KOPIE,JSON.stringify({...chk,gewist}))}catch{}return B("game/state").set(chk).catch(()=>{})}
@@ -306,11 +306,36 @@ const actief=()=>QUIZ.active(setup),gespeeld=()=>[...QUIZ.gespeeld(setup,S).filt
 let nog=null;const sinds=()=>nog?[nog]:gespeeld().filter(id=>!G.done[id]&&(id===S.r||cijfers().some(p=>p.parts.some(([k])=>k===id))));
 const cijfers=()=>QUIZ.standings(players,setup,scores,manual,rteams);
 const gem=(t,ids,st=cijfers())=>QUIZ.teamDelen(t,st,rteams,scores).filter(([id])=>ids.includes(id)).reduce((s,[,v])=>s+v,0);
+const rang=ids=>{const st=cijfers();return G.teams.map(t=>({t,g:gem(t,ids,st)})).filter((x,_,l)=>er(x.t)||x.g||!l.some(y=>er(y.t))).sort((a,b)=>b.g-a.g)};
 function loon(){
-  const ids=sinds(),st=cijfers(),r=G.teams.map(t=>({t,g:gem(t,ids,st)})).filter((x,_,l)=>er(x.t)||x.g||!l.some(y=>er(y.t))).sort((a,b)=>b.g-a.g),vlak=r.every(x=>x.g===r[0].g),ruim=overtuigend(r);
+  const r=rang(sinds()),vlak=r.every(x=>x.g===r[0].g),ruim=overtuigend(r);
   return r.map(x=>{const pl=r.findIndex(y=>y.g===x.g),bonus=ruim&&!pl?BONUS:0;return {...x,bonus,ol:(vlak?LOONGELIJK:LOON[clamp(r.length,2,6)][pl]??1)+bonus,gold:!vlak&&pl<Math.ceil(r.length/2)}});
 }
-const loonKaart=()=>{const l=sinds();card(`<h2>Dit ${l.length>1?"leveren de laatste rondes":"levert "+esc(QUIZ.ROUNDS[S.r]?.name||"de ronde")} op</h2><div class="rk gelijk ${G.teams.length>4?"veel":""}">${loon().map(x=>`<div>${face(x.t.fig)}<span>${esc(x.t.name)}${lid(x.t)}<small>${num(x.g)} ${x.g===1?"punt":"punten"}</small>${x.gold?` <small class="goud">gouden dobbelsteen</small>`:""}${x.bonus?` <small class="goud">overtuigend gewonnen: ${x.bonus} extra</small>`:""}</span><b>+${x.ol} ${OB}</b></div>`).join("")}</div>`,1)};
+// Troostprijs: wie in twee quizrondes achter elkaar laatste wordt (samen laatste telt ook), krijgt een cadeautje. Daarna begint het tellen opnieuw.
+// Elke ronde telt apart, ook als het bord er een paar oversloeg. Een extra beurt na dezelfde ronde telt niet nog eens; een team op pauze houdt zijn stand.
+const KADO=2,KADOVOL=6;
+function laatsten(){
+  const rij=Object.fromEntries(G.teams.map(t=>[t.id,t.rij||0])),kado=[];
+  if(!nog)for(const id of sinds()){const r=rang([id]);if(r.length<2||r.every(x=>!x.g))continue;const laag=r.at(-1).g,vlak=r[0].g===laag;
+    for(const {t,g} of r){rij[t.id]=!vlak&&g===laag?rij[t.id]+1:0;if(rij[t.id]>=KADO){rij[t.id]=0;if(!kado.includes(t))kado.push(t)}}}
+  return {rij,kado};
+}
+// de Kerstman vliegt naar het team en laat een pakje vallen; daarna loot de tv uit alle voorwerpen van de winkel
+async function kerstkado(t){
+  O.doel=t.p;say("Een cadeautje van de Kerstman!",`${ww(t,"was","waren")} twee keer op rij laatste.`);kijk("Een cadeautje van de Kerstman!",`Voor ${t.name}. Kijk naar de tv.`,t.id);await wait(2300);say();geluid.bel();
+  const g=O.nieuweKerst(),q=new Bouw(),c=t.p.clone();g.scale.setScalar(.62);g.rotation.y=Math.PI/2;q.add(W3.blok(1,.85,1,.08),"#e5344a",0,.42,0);q.add(W3.blok(1.04,.88,.2,.03),"#ffcf3f",0,.43,0);q.add(W3.blok(.2,.88,1.04,.03),"#ffcf3f",0,.43,0);for(const k of [-1,1])q.add(W3.bol(),"#ffcf3f",k*.2,.98,0,{sx:.24,sy:.15,sz:.15});
+  const m=q.mesh();m.visible=false;O.w.scene.add(m);let los=0;
+  await tween(4200,p=>{const x=-17+p*34;g.position.set(c.x+x,c.y+4.4+Math.sin(p*16)*.25,c.z-1.5);O.vonk.een(g.position.x-2,g.position.y,g.position.z,-3,0,0,"#ffcf3f",1,1);
+    if(p>=.5){if(!los){los=1;geluid.tik()}const v=Math.min(1,(p-.5)/.22);m.visible=v<1;m.position.set(c.x,c.y+4.2-v*v*1.8,c.z-1.5*(1-v));m.rotation.y=v*5;if(v===1&&los===1){los=2;burst(c,"#ffcf3f",60);roep(t,"blij")}}});
+  O.w.scene.remove(g);O.w.scene.remove(m);m.geometry.dispose();O.kerst=null;
+  if(t.tas.length>=TASMAX){gain(t,KADOVOL);say("De tas zit vol",`Dan maar ${KADOVOL} oliebollen.`);await wait(2400);say();O.doel=null;return}
+  const al=Object.keys(SPUL),w=R()*al.length|0,id=al[w],n=al.length*2+w;
+  card(`<p class="k">Cadeautje van de Kerstman</p><h2 style="color:${t.c}">${esc(t.name)}</h2>${lid(t)}<div class="kado">${al.map(i=>`<div>${ic(i,150)}<span>${SPUL[i].n}</span></div>`).join("")}</div><p id="kd">Wat zit erin?</p>`);
+  const v=[...document.querySelectorAll(".kado div")];await wait(900);
+  for(let k=0;k<=n;k++){v.forEach((e,i)=>e.classList.toggle("dit",i===k%al.length));geluid.tik();await wait(60+340*(k/n)**4)}
+  await wait(350);geef(t,id);geluid.winst();v.forEach((e,i)=>e.classList.toggle("niet",i!==w));$("kd").innerHTML=`<b>${SPUL[id].n}</b> ${SPUL[id].u}`;kijk(SPUL[id].n,SPUL[id].u,t.id);zendEigen();await wait(4200);card();O.doel=null;
+}
+const loonKaart=()=>{const l=sinds(),kd=laatsten().kado;card(`<h2>Dit ${l.length>1?"leveren de laatste rondes":"levert "+esc(QUIZ.ROUNDS[S.r]?.name||"de ronde")} op</h2><div class="rk gelijk ${G.teams.length>4?"veel":""}">${loon().map(x=>`<div>${face(x.t.fig)}<span>${esc(x.t.name)}${lid(x.t)}<small>${num(x.g)} ${x.g===1?"punt":"punten"}</small>${x.gold?` <small class="goud">gouden dobbelsteen</small>`:""}${x.bonus?` <small class="goud">overtuigend gewonnen: ${x.bonus} extra</small>`:""}${kd.includes(x.t)?` <small class="goud">cadeautje van de Kerstman</small>`:""}</span><b>+${x.ol} ${OB}</b></div>`).join("")}</div>`,1)};
 
 // ---------- dorpsnieuws: elke beurt gebeurt er iets ----------
 const GEWOON=["ol","kater","vraag","duel","geluk","wind"],gewoon=()=>N.map((n,i)=>i).filter(i=>i&&i<G.len&&GEWOON.includes(N[i].t)),vrij=()=>gewoon().filter(i=>i!==G.gerrit&&!G.los[i]&&!G.vallen[i]&&!G.teams.some(t=>t.at===i));
@@ -808,9 +833,9 @@ async function beurt(extra){
     nog=extra?S.r:null;
     G.ph="loon";for(const t of G.teams)t.gold=false;hud();loonKaart();veranderd.add(loonKaart);
     await poort({txt:"De opbrengst staat op de tv",knoppen:[["1","Deel uit en laat de teams lopen"]]});
-    veranderd.delete(loonKaart);const l=loon(),ids=sinds();nog=null;card();l.forEach(x=>{x.t.gold=x.gold;gain(x.t,x.ol)});
+    veranderd.delete(loonKaart);const l=loon(),ids=sinds(),{rij,kado}=laatsten();nog=null;G.teams.forEach(t=>t.rij=rij[t.id]);card();l.forEach(x=>{x.t.gold=x.gold;gain(x.t,x.ol)});
     start(ids,l);
-    kijk("Kijk naar de tv","De oliebollen zijn verdeeld.");await wait(1500);say("De volgorde van deze beurt",`${opsom(G.cur.ord.map(T_).filter(er))}. Wie laatste werd in de quizronde, begint.`,1);await wait(3200);say();await nieuws();
+    kijk("Kijk naar de tv","De oliebollen zijn verdeeld.");await wait(1500);say("De volgorde van deze beurt",`${opsom(G.cur.ord.map(T_).filter(er))}. Wie laatste werd in de quizronde, begint.`,1);await wait(3200);say();for(const t of kado)await kerstkado(t);await nieuws();
   }
   G.ph="lopen";
   await samenGooien();
