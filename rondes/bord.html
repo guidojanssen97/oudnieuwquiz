@@ -87,6 +87,8 @@ body.spel #waar{display:none}
 .kies{display:grid;grid-template-columns:repeat(var(--k,3),minmax(0,1fr));gap:1cqw}.kies div{display:grid;grid-template-columns:7cqw 1fr;align-items:center;background:#22396f;border-radius:1cqw;padding:.6cqw 1.2cqw .6cqw .4cqw;font-size:2cqw}.kies canvas{width:7cqw;height:7cqw;grid-row:1/3}.kies b{align-self:end}.kies small{align-self:start;font-size:1.5cqw}
 
 .tm .tas{margin-left:auto;display:flex;align-items:center;gap:.15cqw;flex:none}.tm .tas canvas{width:2.1cqw!important;height:2.1cqw!important}
+/* meer dan vier dingen in de tas: twee rijen */
+.tm .tas.dub{display:grid;grid-template-rows:repeat(2,auto);grid-auto-flow:column}.tm .tas.dub canvas{width:1.9cqw!important;height:1.9cqw!important}
 #hud.veel .gd{width:1.7cqw;height:1.7cqw;font-size:1cqw}
 .tm.wip{animation:wip .45s}@keyframes wip{40%{transform:scale(1.07) translateY(-.4cqw)}}
 #turn i{font-style:normal;color:var(--gold);border-left:1px solid var(--line);padding-left:1cqw;margin-left:.6cqw}
@@ -118,6 +120,9 @@ body.spel #waar{display:none}
 
 #tel button .ic{width:44px;height:44px;flex:none}#tel button:has(.ic){display:flex;gap:12px;align-items:center;font-size:16px}
 #tel .inzet{border-color:var(--gold);background:rgba(255,207,63,.12)}#tel .inzet b{display:block;font-size:18px}#tel .inzet small{display:block;font:500 14px/1.35 Archivo,sans-serif;color:var(--mute);margin-top:2px}#tel .klein{font-size:14px}
+#tel .inzet>span{flex:1}#tel .inzet em{font-style:normal;white-space:nowrap}#tel .inzet .nee{color:var(--gold);font-weight:700}#tel .inzet .nee:empty{display:none}#tel .inzet:disabled{opacity:.5}
+#tel .inzet~.pri{position:sticky;bottom:12px;z-index:2}
+#tel .vink{flex:none;width:30px;height:30px;border:2px solid var(--gold);border-radius:8px;display:grid;place-items:center;font:400 20px/1 "Archivo Black",sans-serif}#tel .inzet[aria-pressed=true]{background:#3a3f2f;color:#fff7ea}#tel .inzet[aria-pressed=true] .vink{background:var(--gold);color:#14204a}#tel .inzet[aria-pressed=true] .vink::after{content:"✓"}
 #tel .tasje{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:15px;font-weight:600}.tasje span{display:flex;align-items:center;gap:6px}.tasje .ic{width:34px;height:34px}
 #tel .kreten{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#tel .kreten button{padding:6px;text-align:center;font-size:15px;min-height:50px}
 .mg{display:grid;gap:12px;align-content:start;flex:1;user-select:none;-webkit-user-select:none}.mg .af{font:400 130px/1 "Archivo Black",sans-serif;color:var(--gold);text-align:center;padding-top:30px}
@@ -205,7 +210,7 @@ body:has(#card.zij:not([hidden])) :is(#hud,#rail,#turn){display:none}#card.zij .
 <script>
 // laadt de onderdelen na elkaar; op de tv ook de 3D. Lukt iets niet, dan staat er op de tv wat er mis is.
 {
-const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=10","kunst.js?v=2","berg.js?v=14"]:[]),"geluid.js?v=2","spelen.js?v=15",...(tv?["samen.js?v=8"]:[]),"extra.js?v=6","bord.js?v=46"];
+const tv=!/^#(quizmaster|team)$/.test(location.hash),el=document.getElementById("laad"),wat=[...(tv?["../lib/three.min.js?v=160","wereld.js?v=10","kunst.js?v=2","berg.js?v=14"]:[]),"geluid.js?v=2","spelen.js?v=15",...(tv?["samen.js?v=8"]:[]),"extra.js?v=6","bord.js?v=47"];
 el.hidden=!tv;let mis=false;
 const meld=(kop,uitleg,klein="")=>{if(!tv)return;mis=true;el.hidden=false;el.className="mis";el.replaceChildren(...[["h2",kop],["p",uitleg],["small",klein]].map(([t,x])=>Object.assign(document.createElement(t),{textContent:x})))};
 window.LAAD={meld,stap(t){if(!mis)el.querySelector("p").textContent=t},klaar(){if(!mis)el.hidden=true}};
