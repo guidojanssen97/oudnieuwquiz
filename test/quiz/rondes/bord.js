@@ -106,15 +106,15 @@ const RUIM_WINST=1.3,BONUS=3,overtuigend=r=>r.length>1&&r[0].g-r[1].g>=1&&r[0].g
 
 // ---------- spullen uit de winkel ----------
 const SPUL={
- dubbel:{n:"Derde dobbelsteen",p:4,u:"Gooi één keer met drie dobbelstenen in plaats van twee."},
- kies:{n:"Kiesdobbelsteen",p:5,u:"Niet gooien: kies zelf 2 tot en met 12 stappen."},
- rotje:{n:"Rotje",p:3,u:"Leg het neer. Het eerste andere team dat erop komt, schrikt: 5 oliebollen kwijt en meteen stilstaan."},
+ dubbel:{n:"Derde dobbelsteen",p:5,u:"Gooi één keer met drie dobbelstenen in plaats van twee."},
+ kies:{n:"Kiesdobbelsteen",p:6,u:"Niet gooien: kies zelf 2 tot en met 12 stappen."},
+ rotje:{n:"Rotje",p:4,u:"Leg het neer. Het eerste andere team dat erop komt, schrikt: 5 oliebollen kwijt en meteen stilstaan."},
  bal:{n:"Sneeuwbal",p:5,u:"Gooi naar een ander team en pak 4 oliebollen."},
- slee:{n:"Snelle slee",p:8,u:"Suis eerst omhoog tot vlak voor een vuurpijlkraam, en gooi dan pas."},
+ slee:{n:"Snelle slee",p:10,u:"Suis eerst omhoog tot vlak voor een vuurpijlkraam, en gooi dan pas."},
  paraplu:{n:"Paraplu",p:3,u:"Beschermt vanzelf één keer tegen een meeuw, rotje of sneeuwbal."},
  schoen:{n:"Spijkerschoenen",p:4,u:"Houden je vanzelf één keer overeind bij de grote sneeuwbal, een glijbaan of dun ijs."},
  reus:{n:"Reuzensneeuwbal",p:5,u:"Laat een grote sneeuwbal over het pad rollen, af op een team naar keuze. Wie in de weg staat, vliegt 3 plekken terug."},
- hoed:{n:"Wisselhoed",p:8,u:"Ruil van plek met een team dat hooguit 12 plekken hoger staat."}};
+ hoed:{n:"Wisselhoed",p:10,u:"Ruil van plek met een team dat hooguit 12 plekken hoger staat."}};
 const TASMAX=6;
 // ---------- meer dan één ding kiezen: kopen in de winkel en inzetten voor het gooien ----------
 // Een vraag met meer:{} krijgt als antwoord een getal: bit i staat aan als opts[i] gekozen is.
