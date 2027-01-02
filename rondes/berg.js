@@ -110,6 +110,8 @@ function maak({len=36,icoon,kort=true}){
   N[0].t="start";N[len].t="top";const kr=[.13,.33,.52,.71,.88].map(f=>zet(f,"kraam")).filter(i=>i>0);
   const lift=zet(.24,"lift"),glij=zetGlij(.63,Math.round(len*.12));if(lift>0){const d=N[lift].doel=Math.min(len-1,lift+Math.max(3,Math.round(len*.13)));N[d].vast=1}
   zet(.07,"winkel");zet(.42,"winkel");zet(.77,"winkel");if(len>16)zet(.68,"lawine");if(len>20){zet(.1,"iglo");zet(.55,"iglo")}if(len>26){zet(.31,"iglo");zet(.73,"iglo")}if(len>18){zet(.16,"wed");zet(.65,"wed")}zet(.47,"pot");if(len>22)for(const f of [.18,.57,.85])zet(f,"rad");if(len>26)for(const f of [.38,.67])zet(f,"carbid");if(len>18)for(const f of [.2,.74])zet(f,"samen");
+  // twee sleevelden, in de twee langste stukken tussen de kramen: zo'n zeven plekken voor de volgende kraam, zodat het ritje verder gaat dan de wind
+  if(len>22)kr.slice(1).map((k,i)=>[k-kr[i],Math.max(kr[i]+1,k-8)]).sort((x,y)=>y[0]-x[0]).slice(0,2).forEach(([,i])=>zet(i/len,"slee"));
   const CYC=["ol","vraag","geluk","ol","wind","duel","ol","geluk","vraag","kater"];let ci=0;N.forEach((n,i)=>{if(!n.vast&&i&&i<len&&n.t==="ol")n.t=CYC[ci++%CYC.length]});
   // plekken waar meeuw Gerrit kan neerstrijken: gewone velden met ruimte voor zijn paal
   const gerritPlek=[];for(let i=4;i<len-1;i++)if(!N[i].vast&&goed(i,"meeuw")&&!(i-gerritPlek.at(-1)<3))gerritPlek.push(i);

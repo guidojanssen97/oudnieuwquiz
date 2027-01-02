@@ -12,8 +12,8 @@ const VP=`<svg class="vp" viewBox="0 0 15 22"><path d="M7.5 9V22" stroke="#d9b98
 const TYPES={
  ol:{c:"#2f8cff"},kater:{c:"#e5344a"},vraag:{c:"#8a4bdb"},duel:{c:"#ff8a1f"},geluk:{c:"#1fa866"},kraam:{c:"#ffcf3f"},start:{c:"#ffffff"},top:{c:"#ffcf3f"},
  winkel:{c:"#0f8f8a"},meeuw:{c:"#5f6f94"},pot:{c:"#b5651d"},lift:{c:"#b3204d"},glij:{c:"#1c9fd6"},samen:{c:"#ff5fa8"},rad:{c:"#f0ac12"},carbid:{c:"#3d4358"},wak:{c:"#38b6e3"},
- iglo:{c:"#3f6fd8"},lawine:{c:"#7a5fd0"},wind:{c:"#4cc4b0"},wed:{c:"#d8439a"},grot:{c:"#3b2f73"},leeg:{c:"#b9c4d9"}};
-const NAAM={ol:"Oliebollenveld",kater:"Katerveld",vraag:"Vraagveld",duel:"Duel",geluk:"Pakje kiezen",kraam:"Vuurpijlkraam",winkel:"Dorpswinkel",meeuw:"Meeuw Gerrit",pot:"De grote pot",lift:"Skilift omhoog",glij:"Glijbaan omlaag",samen:"Samenveld",rad:"Rad van oudjaar",carbid:"Carbidbus",wak:"Dun ijs",iglo:"Iglo",lawine:"Losse sneeuwbal",wind:"Wind mee",wed:"Voorspelveld",grot:"De berggrot",leeg:"Leeg vakje op de ladderbrug",top:"De top!",start:"De start"};
+ iglo:{c:"#3f6fd8"},lawine:{c:"#7a5fd0"},wind:{c:"#4cc4b0"},slee:{c:"#26418f"},wed:{c:"#d8439a"},grot:{c:"#3b2f73"},leeg:{c:"#b9c4d9"}};
+const NAAM={ol:"Oliebollenveld",kater:"Katerveld",vraag:"Vraagveld",duel:"Duel",geluk:"Pakje kiezen",kraam:"Vuurpijlkraam",winkel:"Dorpswinkel",meeuw:"Meeuw Gerrit",pot:"De grote pot",lift:"Skilift omhoog",glij:"Glijbaan omlaag",samen:"Samenveld",rad:"Rad van oudjaar",carbid:"Carbidbus",wak:"Dun ijs",iglo:"Iglo",lawine:"Losse sneeuwbal",wind:"Wind mee",slee:"Sleeveld",wed:"Voorspelveld",grot:"De berggrot",leeg:"Leeg vakje op de ladderbrug",top:"De top!",start:"De start"};
 
 // ---------- tekenhulp ----------
 function blob(c,f,...pts){c.fillStyle=f;c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))p.length===2?c.lineTo(...p):p.length===4?c.quadraticCurveTo(...p):c.bezierCurveTo(...p);c.closePath();c.fill()}
@@ -43,6 +43,7 @@ function field(c,x,y,t,r=25){
   if(t==="carbid"){c.save();c.rotate(-.7);rr(c,"#cfd6e8",-9,-7,22,14,3);rr(c,"#fff",11,-8.500,5,17,2);c.restore();star(c,11,-11,7,"#ffcf3f")}
   if(t==="wak"){c.strokeStyle="#fff";c.lineWidth=2.500;c.beginPath();c.moveTo(-12,-3);c.lineTo(-4,1);c.lineTo(0,-6);c.lineTo(5,2);c.lineTo(12,0);c.moveTo(0,-6);c.lineTo(2,-12);c.moveTo(-4,1);c.lineTo(-5,9);c.moveTo(5,2);c.lineTo(8,9);c.stroke()}
   if(t==="kraam")rocket(c,0,-1,.72,.3);
+  if(t==="slee"){c.scale(.8,.8);spul(c,"slee")}
   if(t==="wind"){c.strokeStyle="#fff";c.lineWidth=5;c.lineCap=c.lineJoin="round";c.beginPath();for(const y of [-9,1,11]){c.moveTo(-10,y);c.lineTo(0,y-8);c.lineTo(10,y)}c.stroke()}
   if(t==="iglo"){c.beginPath();c.arc(0,8,14,Math.PI,0);c.fill();c.strokeStyle="#3f6fd8";c.lineWidth=1.6;c.beginPath();c.moveTo(-13,2);c.lineTo(13,2);c.moveTo(-5,-5);c.lineTo(-5,2);c.moveTo(5,-5);c.lineTo(5,2);c.stroke();c.fillStyle="#1b2d63";c.beginPath();c.arc(0,8,5,Math.PI,0);c.fill()}
   if(t==="lawine"){el(c,"#cdd8f6",2,1,12);el(c,"#fff",0,-1,12);c.strokeStyle="#fff";c.lineWidth=2.4;c.lineCap="round";c.beginPath();for(const y of [-9,-3,3]){c.moveTo(-19+Math.abs(y+3)*.4,y);c.lineTo(-15,y)}c.stroke();el(c,"#cdd8f6",3,3,4,2.4)}
@@ -306,7 +307,6 @@ const vogels=()=>{for(let i=0;i<9;i++){const g=O.meeuwG();g.scale.setScalar(2);O
 const WIND=4,omhoog=(t,n=WIND)=>{let i=t.at;if(top(t)||N[i].t==="grot")return i;for(;n>0;n--){const k=N[i].to[0].n;if(k>=G.len&&N[k].t==="top"||veld(k)==="kraam")break;i=k}return i};
 const NIEUWS={
  bal:{n:"Daar komt de grote sneeuwbal!",u:"Hij rolt over het pad omlaag. Wie geraakt wordt, valt 3 plekken terug.",k:"grote sneeuwbal",async f(){const m=opWeg().map(hoogte);await rolbal(Math.max(...m,Math.round(G.len*.3))+3,Math.max(10,Math.round(G.len*.4)))}},
- slee:{n:"Iedereen op de slee!",u:`Het hele dorp trekt mee: elk team gaat ${WIND} plekken omhoog, maar nooit voorbij een vuurpijlkraam.`,k:"samen omhoog",async f(){geluid.bel();await Promise.all(doen().map(async t=>{const to=omhoog(t);if(to===t.at){gain(t,3);roep(t,"Wij krijgen 3 oliebollen!")}else{roep(t,"Joehoe!");await sleeRit(t,to)}}));await wait(1200)}},
  beer:{n:"De beer slaapt diep",u:"In de berggrot is deze beurt één oog minder genoeg.",k:"grot makkelijker",async f(){O.beer.diep=1;O.doel=O.beer.thuis;geluid.snurk();await wait(1700);geluid.snurk();await wait(1700);O.doel=null;O.beer.diep=0}},
  kerstman:{n:"De Kerstman komt over!",u:"Hij laat twee zakken met 3 oliebollen vallen. Wie er het eerst langskomt, krijgt hem. Eén zak per team.",k:"zakken op de berg",async f(){geluid.bel();G.zak={};const g=O.nieuweKerst(),l=zakPlek().sort((a,b)=>N[a].p.x-N[b].p.x);g.rotation.y=Math.PI/2;let k=0;await tween(6200,p=>{const x=-62+p*124;g.position.set(x,34-Math.sin(p*Math.PI)*8+Math.sin(p*20)*.5,22);while(k<l.length&&N[l[k]].p.x<x){G.los[l[k]]=ZAK;O.zetLos(l[k],1);O.hup(l[k]);geluid.tik();k++}O.vonk.een(x-3,g.position.y,22,-3,0,0,"#ffcf3f",1.2,1)});O.w.scene.remove(g);O.kerst=null;l.forEach(i=>{G.los[i]=ZAK;O.zetLos(i,1)});await wait(700)}},
  korting:{n:"Uitverkoop!",u:"Vuurpijlen kosten deze beurt 7 in plaats van 10 oliebollen.",k:"vuurpijl voor 7",async f(){for(const i of O.kr){burst(N[i].p,"#ffcf3f",50);O.hup(i)}geluid.winst();await wait(1200)}},
@@ -323,12 +323,12 @@ const ZAK=3;
 function zakPlek(){const l=[],van=t=>top(t)?halte():hoogte(t),q=doen().filter(t=>!top(t)||opnieuw()).sort((a,b)=>van(a)-van(b));
   for(const t of [q[0],pick(q.slice(1))])if(t){const k=vrij().filter(i=>!l.includes(i)&&i>=van(t)+2),d=k.filter(i=>i<=van(t)+6),z=d.length?pick(d):k[0];if(z)l.push(z)}
   return l}
-// de grote sneeuwbal komt hooguit eens in de vijf beurten vanzelf langs
+// de grote sneeuwbal komt hooguit eens in de vijf beurten vanzelf langs, en nooit in de eerste twee
 const balMag=()=>G.beurt-(G.bal??-9)>=5;
 const geef=(t,id)=>{if(t.tas.length>=TASMAX)return null;id=id||pick(Object.keys(SPUL).filter(i=>i!=="reus"));t.tas.push(id);hud();return id};
 async function nieuws(){
-  // om de beurt de Kerstman, in de tweede beurt gaat iedereen met de slee omhoog, en verder steeds iets anders dan de vorige keer
-  const id=G.beurt%2===1&&zakPlek().length?"kerstman":G.beurt===2?"slee":pick(Object.keys(NIEUWS).filter(k=>k!=="kerstman"&&k!==G.vorig&&(k!=="beer"||O.beer)&&(k!=="bal"||opWeg().length&&balMag())));G.vorig=id;G.cur.ev=id;hud();const n=NIEUWS[id];O.doel=null;
+  // om de beurt de Kerstman, en verder steeds iets anders dan de vorige keer
+  const id=G.beurt%2===1&&zakPlek().length?"kerstman":pick(Object.keys(NIEUWS).filter(k=>k!=="kerstman"&&k!==G.vorig&&(k!=="beer"||O.beer)&&(k!=="bal"||G.beurt>2&&opWeg().length&&balMag())));G.vorig=id;G.cur.ev=id;hud();const n=NIEUWS[id];O.doel=null;
   geluid.nieuws();card(`<div class="krant"><p>Het Oudejaarsblad</p><h2>${n.n}</h2><p>${n.u}</p></div>`);kijk("Dorpsnieuws",n.n);await wait(3300);card();await n.f();
   if(isLaatste()&&G.beurt>2){say("De laatste loodjes!","Oliebollenvelden tellen nu dubbel.");await wait(2000);say()}
 }
@@ -344,7 +344,7 @@ const dicht=(e,t)=>e.s==="brug"&&t.ol<tol();
 // De eerste twee keer dat iemand op een soort veld komt, staat erbij wat je er kunt doen; daarna gaat het vlotter.
 const UITLEG={kraam:"Hier koop je vuurpijlen. Wie er om middernacht de meeste heeft, wint.",winkel:"Hier koop je een voorwerp. Je zet het in vlak voordat je gooit.",meeuw:"Gerrit steelt voor een paar oliebollen iets van een ander team.",
  iglo:"Wie hier stopt, kan de iglo kopen. Daarna betaalt elk ander team tol.",pot:"Wie erlangs loopt, gooit er 2 oliebollen in. Wie er precies op stopt, krijgt de hele pot.",ol:"Hier vind je oliebollen.",kater:"Hier raak je oliebollen kwijt.",vraag:"Een quizvraag voor dit team. Goed is 5 oliebollen.",
- duel:"Daag een ander team uit voor een minigame. De inzet is 5 oliebollen.",geluk:"Kies een van de drie pakjes. Er kan iets goeds in zitten, of niets.",rad:"Draai aan het rad. Je kunt winnen, maar ook verliezen.",lift:"De skilift brengt je gratis een heel stuk omhoog.",glij:"Hier glij je een stuk naar beneden.",wind:"De wind blaast je een paar plekken omhoog, tot vlak voor een kraam.",
+ duel:"Daag een ander team uit voor een minigame. De inzet is 5 oliebollen.",geluk:"Kies een van de drie pakjes. Er kan iets goeds in zitten, of niets.",rad:"Draai aan het rad. Je kunt winnen, maar ook verliezen.",lift:"De skilift brengt je gratis een heel stuk omhoog.",glij:"Hier glij je een stuk naar beneden.",wind:"De wind blaast je een paar plekken omhoog, tot vlak voor een kraam.",slee:"De slee brengt je in één rit tot vlak voor de volgende vuurpijlkraam.",
  carbid:"Laat je omhoog schieten. Hoe meer carbid, hoe verder, maar het kan mislukken.",wak:"Ren over het ijs voor 6 oliebollen, of schuifel er veilig overheen.",lawine:"Geef de sneeuwbal een zet en raak de teams die lager op de berg staan.",wed:"Voorspel wie de volgende minigame wint. Goed is 5 oliebollen.",samen:"De minigame begint meteen, en de prijs van dit team telt dubbel."};
 const BIJ={kraam:"de vuurpijlkraam",winkel:"de dorpswinkel",meeuw:"meeuw Gerrit",iglo:"de iglo",pot:"de grote pot"};
 const nieuw=y=>{const u=G.uitleg||={},n=u[y]||0;u[y]=n+1;return n<2&&!!UITLEG[y]},lees=(...l)=>1500+l.join(" ").length*42;
@@ -445,7 +445,7 @@ function draai(t,a,b,twee){const l=twee?[steen(0,t.gold,-1.3),steen(1,0,1.3)]:[s
 function kom(t,n){let i=N[t.at].t==="grot"?O.grot.van:t.at,k=n-(i!==t.at),zij=false;const l=[];for(;k>0&&i!==G.len;k--){const o=N[i].to.filter(e=>!dicht(e,t));if(o.length>1)zij=true;i=o[0].n;if(k>1&&veld(i)==="kraam")l.push("vuurpijlkraam");if(G.vallen[i]&&G.vallen[i]!==t.id){l.push("rotje!");break}}return {i,l,zij,y:veld(i)}}
 const stapTekst=(t,n,k)=>`${n} ${n===1?"stap":"stappen"}: ${NAAM[k.y]}${k.l.length?`, langs: ${[...new Set(k.l)].join(" en ")}`:""}${k.zij?". Onderweg kun je een zijpad op":""}`;
 // hoe aantrekkelijk is een plek? alleen voor een team dat zelf niet kiest
-const waarde=(t,k)=>({leeg:0,kater:-4,wind:6,glij:-7,kraam:t.ol>=prijs()?12:2,geluk:5,vraag:3,lift:9,samen:7,rad:4,carbid:6,pot:G.pot,top:20,winkel:t.ol>4?5:2}[k.y]??3)+hoogte({at:k.i})*.5+(k.l.includes("vuurpijlkraam")&&t.ol>=prijs()?10:0)-(k.l.includes("rotje!")?8:0);
+const waarde=(t,k)=>({leeg:0,kater:-4,wind:6,slee:10,glij:-7,kraam:t.ol>=prijs()?12:2,geluk:5,vraag:3,lift:9,samen:7,rad:4,carbid:6,pot:G.pot,top:20,winkel:t.ol>4?5:2}[k.y]??3)+hoogte({at:k.i})*.5+(k.l.includes("vuurpijlkraam")&&t.ol>=prijs()?10:0)-(k.l.includes("rotje!")?8:0);
 const beste=a=>a.indexOf(Math.max(...a));
 // welke voorwerpen kan een team nu gebruiken?
 const doelen=t=>doen().filter(x=>x!==t&&x.at>0&&x.at<G.len),ruilers=t=>doen().filter(x=>x!==t&&!top(x)&&hoogte(x)>hoogte(t)&&hoogte(x)-hoogte(t)<=12);
@@ -615,6 +615,9 @@ async function rad(t){
 // een duw omhoog; wie niet verder kan (boven, of vlak voor een kraam) krijgt oliebollen
 async function windMee(t){const to=omhoog(t);if(to===t.at){gain(t,5);say("Wind mee!","Verder kan niet, dus 5 oliebollen.");return}
   const n=hoogte({at:to})-hoogte(t);say("Wind mee!",n>0?`${stapPlek(n)} omhoog.`:"Een stukje omhoog.");geluid.fuut();roep(t,"Joehoe!");O.ver=.4;await vlieg(t,to,1600,5,"sprong");O.ver=0;roep(t,"blij")}
+// het sleeveld: in één rit tot vlak voor de volgende vuurpijlkraam (na de laatste kraam tot vlak voor de top)
+async function sleeVeld(t){const to=omhoog(t,G.len);if(to===t.at){gain(t,5);say("Op de slee!","Verder kan niet, dus 5 oliebollen.");return}
+  const n=to-t.at,kraam=to+1<G.len;say("Op de slee!",`${stapPlek(n)} omhoog, tot vlak voor ${kraam?"de volgende vuurpijlkraam":"de top"}.`);geluid.fuut();roep(t,"Joehoe!");await wait(700);await sleeRit(t,to);roep(t,"blij")}
 const stapPlek=n=>`${n} ${n===1?"plek":"plekken"}`;
 async function ruil(t,v,kop){say(kop,`${t.name} en ${v.name} ruilen van plek.`);geluid.fuut();await wait(900);const a=t.at,b=v.at;await Promise.all([vlieg(t,b),vlieg(v,a)])}
 async function pakje(t){
@@ -692,6 +695,7 @@ async function land(t){
   else if(y==="duel")await duel(t);
   else if(y==="geluk")await pakje(t);
   else if(y==="wind")await windMee(t);
+  else if(y==="slee")await sleeVeld(t);
   else if(y==="rad")await rad(t);
   else if(y==="lift")await lift(t);
   else if(y==="glij")await glij(t);
