@@ -7,7 +7,7 @@ import { bot } from './bot.js';
 
 const LS = { lees(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, zet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, weg(k) { try { localStorage.removeItem(k); } catch {} } };
 export const nette = (s) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
-const VAKER = ['tapv', 'tap', 'kijk', 'zet', 'pak', 'deel', 'nt', 'res', 'over', 'half', 'terug'], sleutelVan = (x) => [x.p, x.v, x.door, x.r, x.n].join('|');
+const VAKER = ['tapv', 'tap', 'kijk', 'zet', 'pak', 'deel', 'nt', 'nh', 'res', 'over', 'half', 'terug'], sleutelVan = (x) => [x.p, x.v, x.door, x.r, x.n].join('|');
 const wacht = (ms) => new Promise((r) => setTimeout(r, ms));
 const BOTNAMEN = ['Robo-Rik', 'Robo-Mia', 'Robo-Sem', 'Robo-Fien', 'Robo-Bas', 'Robo-Noor', 'Robo-Job', 'Robo-Lot'];
 
@@ -18,45 +18,61 @@ export class Speler {
   async _lees(van, s) { if (!this.cache.has(s)) { const p = this.kamer.start.sp.find((x) => x.id === van); let v = null; try { v = await this.ik.lees(p.bp, s); } catch {} this.cache.set(s, v); } return this.cache.get(s); }
   /** alles wat deze speler deze ronde mag weten, en niets anders */
   async bekijk() {
-    const S = this.kamer.S, w = { r: S.r, plan: {}, niet: {}, vast: null, kies: {}, tap: {} }; if (!this.plek || !S.r) return (this.weet = w);
+    const S = this.kamer.S, w = { r: S.r, plan: {}, niet: {}, kaart: {}, vast: null, kies: {}, tap: {} }; if (!this.plek || !S.r) return (this.weet = w);
     for (const [van, b] of Object.entries(S.bel || {})) {
       if (b.p?.[this.id]) w.plan[van] = await this._lees(van, b.p[this.id]);
-      for (const k of C) if (b.n?.[k]?.[this.id]) w.niet[k] = (await this._lees(van, b.n[k][this.id]))?.l;
+      if (van === this.id) Object.assign(w, await this._lees(van, b.mij));
       if (van === this.id && b.v) w.vast = await this._lees(van, b.v);
     }
     if (S.fase !== 'bel' && S.fase !== 'tap') for (const p of S.cs) {
       const k = (this.kamer.docs[p.id]?.[S.r] || []).find((x) => x.t === 'kies'); if (!k) continue;
       if (p.id === this.id) w.kies = (await this._lees(p.id, k.z)) || {};
-      for (const c of p.c) if (k.nt?.[c] && S.taps?.[c]?.id === this.id) w.tap[c] = (await this._lees(p.id, k.nt[c]))?.l;
     }
-    // de enige agentspeler krijgt een niet-kaart pas op het moment dat hij die telefoon afluistert
-    if (this.plek.a.length) for (const p of S.cs) for (const x of this.kamer.docs[p.id]?.[S.r] || []) if (x.t === 'nt' && w.tap[x.k] == null) w.tap[x.k] = (await this._lees(p.id, x.s))?.l;
+    // een agentspeler krijgt de tweede kaart pas op het moment dat hij die telefoon afluistert
+    if (this.plek.a.length) for (const p of S.cs) for (const x of this.kamer.docs[p.id]?.[S.r] || []) if (x.t === 'nt' && S.taps?.[x.k]?.id === this.id && w.tap[x.k] == null) w.tap[x.k] = (await this._lees(p.id, x.s))?.l;
+    // is de eigenaar van die telefoon even weg, dan geeft een ander zijn helft van de sleutel (pas na het kijken)
+    if (this.plek.a.length) for (const k of Object.keys(S.taps || {})) if (S.taps[k].id === this.id && w.tap[k] == null) {
+      const p = S.eigC(k), e = (this.kamer.docs[p.id]?.[S.r] || []).find((x) => x.t === 'kies')?.nk?.[k]; if (!e) continue;
+      for (const q of this.kamer.start.sp) for (const x of this.kamer.docs[q.id]?.[S.r] || []) if (x.t === 'nh' && x.k === k && w.tap[k] == null) try { w.tap[k] = (await openKluis(e, samen(await this._lees(p.id, e.a[this.id]), await this._lees(q.id, x.s)))).l; } catch {}
+    }
     return (this.weet = w);
   }
-  async luister(k) { // stuur de afgeluisterde niet-kaart naar de enige agentspeler
-    await this.bekijk(); const S = this.kamer.S, a = S.as[0]; if (this.weet.niet[k] == null || S.stap?.kijk !== k) return;
-    return this._zet(S.r, { t: 'nt', k, s: await this.ik.voor(a.bp, { l: this.weet.niet[k] }) });
+  async helpKaart(k) {
+    const S = this.kamer.S, p = S.eigC(k), a = S.as.find((q) => q.id === S.taps?.[k]?.id), s = (this.kamer.docs[p.id]?.[S.r] || []).find((x) => x.t === 'kies')?.nk?.[k]?.b[this.id]; if (!s || !a || S.stap?.kijk !== k || (this.kamer.docs[this.id]?.[S.r] || []).some((x) => x.t === 'nh' && x.k === k)) return;
+    const h = await this._lees(p.id, s); if (h) return this._zet(S.r, { t: 'nh', k, s: await this.ik.voor(a.bp, h) });
+  }
+  /** de eerste van je twee geschudde kaarten gaat open, als je getapt bent */
+  async open() {
+    await this.bekijk(); const S = this.kamer.S, o = {}; if (S.fase !== 'open') return; for (const k of this.plek.c) if (S.taps[k] && this.weet.kaart[k]) o[k] = this.weet.kaart[k][0];
+    if (Object.keys(o).length) return this._zet(S.r, { t: 'open', o });
+  }
+  async luister(k) { // stuur de tweede kaart alleen naar de agentspeler die deze telefoon tapt
+    await this.bekijk(); const S = this.kamer.S, a = S.as.find((p) => p.id === S.taps?.[k]?.id); if (!this.weet.kaart[k] || S.stap?.kijk !== k || !a) return;
+    return this._zet(S.r, { t: 'nt', k, s: await this.ik.voor(a.bp, { l: this.weet.kaart[k][1] }) });
   }
   _zet(r, a) { return this.kamer.zet(this, r, a); }
   // ---- zetten ----
   bureau(b) { return this._zet(0, { t: 'bureau', b }); }
   async bel({ vast, plan, niet, naar }) {
-    const S = this.kamer.S, sp = this.kamer.start.sp, P = (id) => sp.find((x) => x.id === id), a = { t: 'bel', naar, p: {}, n: {} };
+    const S = this.kamer.S, sp = this.kamer.start.sp, P = (id) => sp.find((x) => x.id === id), a = { t: 'bel', naar, p: {} };
     // vangnet: een zet die niet klopt met de eigen kaarten verlaat dit apparaat nooit
     const heen = { [plan.c]: plan.l, ...(vast ? { [vast.c]: vast.l } : {}) };
     if (this.plek.c.some((c) => heen[c] == null || niet[c] == null || heen[c] === niet[c] || !bereikC(S.pos[c]).includes(heen[c]) || !bereikC(S.pos[c]).includes(niet[c]))) throw new Error('bel klopt niet');
     for (const id of new Set([this.id, naar])) a.p[id] = await this.ik.voor(P(id).bp, plan);
-    for (const k of Object.keys(niet)) { a.n[k] = {}; for (const p of S.cs) a.n[k][p.id] = await this.ik.voor(p.bp, { l: niet[k] }); }
+    // plan en niet-kaart liggen geschud bij de telefoon; alleen jij weet welke welke is
+    const kaart = {}; for (const k of this.plek.c) kaart[k] = crypto.getRandomValues(new Uint8Array(1))[0] & 1 ? [heen[k], niet[k]] : [niet[k], heen[k]];
+    a.mij = await this.ik.voor(this.ik.bp, { niet, kaart });
     if (vast) { const q = await kluis(this.ik, { l: vast.l, p: false }, S.as, S.cs.filter((p) => p.id !== this.id)); a.vast = vast.c; a.e = { [vast.c]: q.e }; a.v = await this.ik.voor(this.ik.bp, { c: vast.c, l: vast.l, k: q.k }); }
     return this._zet(S.r, a);
   }
   tapv(bij) { return this._zet(this.kamer.S.r, { t: 'tapv', bij }); }
   tap(bij) { return this._zet(this.kamer.S.r, { t: 'tap', bij }); }
+  klaar() { return this._zet(this.kamer.S.r, { t: 'klaar' }); }
   async kies(d) {
-    const S = this.kamer.S, a = { t: 'kies', e: {}, nt: {} }, z = {}; await this.bekijk();
+    const S = this.kamer.S, a = { t: 'kies', e: {} }, z = {}; await this.bekijk();
     for (const k of Object.keys(d)) if (d[k].l === this.weet.niet[k] || !bereikC(S.pos[k]).includes(d[k].l)) throw new Error('kies klopt niet');
     for (const k of Object.keys(d)) { const q = await kluis(this.ik, { l: d[k].l, p: !!d[k].p }, S.as, S.cs.filter((p) => p.id !== this.id)); a.e[k] = q.e; z[k] = { l: d[k].l, p: !!d[k].p, k: q.k }; }
-    if (S.as.length > 1) for (const k of this.plek.c) if (S.taps[k]) a.nt[k] = await this.ik.voor(this.kamer.start.sp.find((p) => p.id === S.taps[k].id).bp, { l: this.weet.niet[k] });
+    a.nk = {}; for (const k of this.plek.c) if (S.taps[k] && this.weet.kaart[k]) { const ag = S.as.find((q) => q.id === S.taps[k].id); a.nk[k] = (await kluis(this.ik, { l: this.weet.kaart[k][1] }, [ag], this.kamer.start.sp.filter((q) => q.id !== ag.id && q.id !== this.id))).e; }
     a.z = await this.ik.voor(this.ik.bp, z); return this._zet(S.r, a);
   }
   kijk(b) { return this._zet(this.kamer.S.r, { t: 'kijk', b }); }
@@ -83,7 +99,7 @@ export class Kamer {
     this.code = code; this.servers = servers; this.bij = bij || (() => {}); this.lobby = null; this.docs = {}; this.sigs = {}; this.dest = {}; this.S = null; this.start = null;
     this.gezien = {}; this.namen = {}; this.los = []; this.bots = []; this.w = { n: 0, naam: '', kant: 'c', mee: false }; this.rij = Promise.resolve(); this.online = 0; this.ooit = false; this.weg = new Map(); this.lobbyGezien = 0; this.docGezien = {}; this._schoon();
   }
-  _schoon() { this.ruw = {}; this.recht = {}; this.over = new Map(); this.docs = {}; this.sigs = {}; this.dest = {}; this.S = null; this.wachtT = {}; this.wegT = {}; this._druk = new Set(); }
+  _schoon() { this.ruw = {}; this.recht = {}; this.over = new Map(); this.docs = {}; this.sigs = {}; this.dest = {}; this.S = null; this.wachtT = {}; this.wegT = {}; this._autoT = {}; }
   // ---- opslag: elk tabblad heeft een eigen plek, zodat je ook met twee tabbladen kunt testen ----
   static bewaard() { const o = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), m = /^pc:([A-Z0-9]{4}):(\d+)$/.exec(k); if (!m) continue; const v = LS.lees(k); if (!v || Date.now() - v.t > 86400e3) { LS.weg(k); i--; continue; } o.push({ code: m[1], slot: m[2], ...v }); } } catch {} return o.sort((a, b) => b.t - a.t); }
   async _slot() {
@@ -181,7 +197,7 @@ export class Kamer {
   _rechten() {
     const alle = this._acties(), nieuw = {}; const heel = (x) => ['a', 'b'].every((h) => alle.some((y) => y.t === 'half' && y.h === h && y.sl === sleutelVan(x)));
     for (const p of this.lobby.start.sp) { const q = []; for (;;) { const k = alle.filter((x) => x.p === p.id && x.v === q.length + 1), t = k.find((x) => x.t === 'terug' && x.van === p.id); const b = t ? { r: t.r, n: t.n, door: p.id } : k.filter((x) => x.t === 'over' && heel(x)).sort((x, y) => (x.door < y.door ? -1 : x.door > y.door ? 1 : 0))[0]; if (!b) break; q.push({ r: b.r, n: b.n, door: b.door, sl: t ? null : sleutelVan(b) }); } if (q.length) nieuw[p.id] = q; }
-    if (JSON.stringify(nieuw) === JSON.stringify(this.recht)) return; this.recht = nieuw; this.dest = {}; this._druk.clear();
+    if (JSON.stringify(nieuw) === JSON.stringify(this.recht)) return; this.recht = nieuw; this.dest = {}; this._autoT = {};
     this.start = { ...this.lobby.start, sp: this.lobby.start.sp.map((p) => (this.overgenomen(p.id) ? { ...p, bot: true, echt: p.naam, naam: ('Robo-' + p.naam).slice(0, 16) } : p)) };
     for (const sl of new Set(Object.values(this.ruw).filter((x) => x.d.r !== 'o').map((x) => JSON.stringify([x.d.p, x.d.r])))) this._kies(...JSON.parse(sl));
   }
@@ -209,7 +225,7 @@ export class Kamer {
   async _regel() { // elke seconde: reservesleutels neerleggen, helften vrijgeven, stoelen overnemen
     const S = this.S; if (!S || !this.start || !this.lijn || !this.ikS.plek || S.fase === 'einde' || this._bezig || !this.online) return; this._bezig = true;
     try {
-      const mijn = () => this.docs[this.ik.id]?.o || [], sp = this.lobby.start.sp, een = async (k, f) => { if (this._druk.has(k)) return; this._druk.add(k); await f(); };
+      const mijn = () => this.docs[this.ik.id]?.o || [], sp = this.lobby.start.sp;
       for (const b of [this.ikS, ...this.bots]) { const p = sp.find((x) => x.id === b.id), g = p && this._groepen(p); if (g && !mijn().some((x) => x.t === 'res' && x.p === b.id)) { const q = await kluis(this.ik, b.ik.j.b, g[0], g[1]); await this._o({ t: 'res', p: b.id, e: q.e }); } }
       // helften vrijgeven, alleen als die speler ook volgens dit apparaat weg is
       const open = this._acties().filter((x) => x.t === 'over' && x.v === (this.recht[x.p]?.length || 0) + 1 && x.r === S.r && x.n === (this.docs[x.p]?.[x.r]?.length || 0)).sort((x, y) => (x.door < y.door ? -1 : 1));
@@ -224,9 +240,13 @@ export class Kamer {
       // een computerspeler waarvan het apparaat weg is, verhuist vanzelf
       const mens = sp.filter((x) => !x.bot && !this.overgenomen(x.id) && this.mensOnline(x.id)), nr = mens.findIndex((x) => x.id === this.ik.id);
       for (const p of this.start.sp) { if (!p.bot || this.mensOnline(this.baas(p.id))) { delete this.wegT[p.id]; continue; } this.wegT[p.id] ||= Date.now(); if (nr >= 0 && Date.now() - this.wegT[p.id] > 3000 + 6000 * nr && this.kanOver(p.id)) await this.neemOver(p.id); }
-      // afluisteren bij één agentspeler: lukt het de speler zelf niet, dan vertelt een andere crimineel het
-      if (S.fase === 'agent' && S.as.length === 1 && S.stap?.kijk && this.stapT && Date.now() - this.stapT.t > 3000) { const b = this.mijne.find((x) => x.plek.c.length); if (b && !this._nt()) await een('nt' + this.stapT.k, () => b.luister(S.stap.kijk)); }
     } catch (e) { console.error(e); } finally { this._bezig = false; }
+  }
+  /** wat vanzelf gaat: een getapte kaart omdraaien, en de tweede kaart doorgeven aan wie afluistert */
+  _auto() {
+    const S = this.S; if (!S || !this.lijn || this.stopt) return; const een = (k, f) => { if (Date.now() - (this._autoT[k] || 0) < 4000) return; this._autoT[k] = Date.now(); f(); };
+    if (S.fase === 'open') for (const b of this.mijne) if (S.wacht.includes(b.id)) een('open' + S.r + b.id, () => b.open());
+    if (S.fase === 'agent' && S.stap?.kijk && !this._nt()) { const b = this.mijne.find((x) => x.plek.c.includes(S.stap.kijk)); if (b) een('nt' + S.r + S.stap.kijk, () => b.luister(S.stap.kijk)); else if (this.stapT && Date.now() - this.stapT.t > 2500) for (const x of this.mijne) if (x.id !== S.stap.id) een('nh' + S.r + S.stap.kijk + x.id, () => x.helpKaart(S.stap.kijk)); }
   }
   _nt() { const S = this.S; return S.cs.some((p) => (this.docs[p.id]?.[S.r] || []).some((x) => x.t === 'nt' && x.k === S.stap.kijk)); }
   /** eigen zet: eerst vastleggen op dit apparaat, dan versturen */
@@ -256,14 +276,14 @@ export class Kamer {
     const nu = {}; for (const id of S.wacht) { const k = [S.r, S.fase, st].join(); nu[id] = this.wachtT[id]?.k === k ? this.wachtT[id] : { k, t: Date.now() }; } this.wachtT = nu;
     await this.ikS.bekijk(); this.bij(); if (!this.lijn) return;
     if (S.fase === 'toon') for (const s of this.mijne) s.onthul();
-    if (S.fase === 'agent' && S.as.length === 1 && S.stap?.kijk && !this._nt()) { const b = this.mijne.find((x) => x.plek.c.includes(S.stap.kijk)), k = 'eig' + st; if (b && !this._druk.has(k)) { this._druk.add(k); b.luister(S.stap.kijk); } }
+    this._auto();
   }
   _tik() {
     if (this.vuil) this.bewaar();
     const S = this.S; if (!S) return this.bij(true);
     if (S.fase === 'toon' && this.toonT && Date.now() - this.toonT > 4000) { this.toonT = Date.now(); for (const s of this.mijne) s.help(); }
-    this._regel();
-    if (!this.botStil) for (const b of this.mijne) if (b !== this.ikS && S.wacht.includes(b.id) && !b.denkt) { b.denkt = true; (async () => { try { await wacht(this.snel ? 5 : (this.over.has(b.id) ? 2200 : 1100) + Math.random() * 1500); if (this.S?.wacht.includes(b.id) && !this.stopt && this.mijne.includes(b)) { await b.bekijk(); await bot(b, this); } } catch (e) { console.error(e); } finally { b.denkt = false; } })(); }
+    this._auto(); this._regel();
+    if (!this.botStil) for (const b of this.mijne) if (b !== this.ikS && S.fase !== 'open' && S.fase !== 'toon' && S.wacht.includes(b.id) && !b.denkt) { b.denkt = true; (async () => { try { await wacht(this.snel ? 5 : (this.over.has(b.id) ? 2200 : 1100) + Math.random() * 1500); if (this.S?.wacht.includes(b.id) && !this.stopt && this.mijne.includes(b)) { await b.bekijk(); await bot(b, this); } } catch (e) { console.error(e); } finally { b.denkt = false; } })(); }
     this.bij(true);
   }
   isOnline(id) { return this.mensOnline(this.baas(id)); }

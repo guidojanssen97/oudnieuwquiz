@@ -55,7 +55,7 @@ export function speel(start, docs, dest) {
   for (const p of as) { const b = van(p.id, 0, 'bureau')[0]; if (b && p.a.every((n) => BUREAUS.includes(b.b?.[n]))) for (const n of p.a) S.agent[n] = b.b[n]; else S.wacht.push(p.id); }
   if (S.wacht.length) return S;
   for (let r = 1; r <= RONDES; r++) {
-    S.r = r; S.taps = {}; S.niet = {}; S.gebeld = []; S.gekozen = []; S.stap = null; S.onthuld = null; S.pakken = []; S.wacht = [];
+    S.r = r; S.taps = {}; S.open = {}; S.klaar = []; S.gebeld = []; S.gekozen = []; S.stap = null; S.onthuld = null; S.pakken = []; S.wacht = [];
     S.agentVoor = { ...S.agent }; S.begin = cs[(r - 1) % cs.length].id;
     // 1 bellen
     S.fase = 'bel';
@@ -79,10 +79,17 @@ export function speel(start, docs, dest) {
     }
     S.taps = bezet;
     if (S.wacht.length) return S;
+    // van elke getapte telefoon gaat één willekeurige kaart open, zonder te zeggen of het het plan of de niet-kaart is
+    S.fase = 'open'; S.open = {};
+    for (const k of C) if (bezet[k]) { const o = van(eigC(k).id, r, 'open')[0]?.o?.[k]; if (Number.isInteger(o) && o >= 0 && o < NL) S.open[k] = o; else if (!S.wacht.includes(eigC(k).id)) S.wacht.push(eigC(k).id); }
+    if (S.wacht.length) return S;
     // 3 kiezen
     S.fase = 'kies';
     for (const p of cs) { const k = van(p.id, r, 'kies')[0]; if (k) S.gekozen.push(p.id); else S.wacht.push(p.id); }
     if (S.wacht.length) return S;
+    // de agenten overleggen, tot iedereen klaar is (met één agentspeler valt er niets te overleggen)
+    S.fase = 'overleg'; S.klaar = [];
+    if (as.length > 1) { for (const p of as) if (van(p.id, r, 'klaar').length) S.klaar.push(p.id); else S.wacht.push(p.id); if (S.wacht.length) return S; }
     // 4 agenten bewegen, met de klok mee langs de tapfiches vanaf het startfiche
     S.fase = 'agent';
     const i0 = cs.findIndex((p) => p.id === S.begin), rij = [...cs.slice(i0), ...cs.slice(0, i0)].flatMap((p) => p.c).filter((k) => bezet[k]);
@@ -107,7 +114,7 @@ export function speel(start, docs, dest) {
     for (const k of C) { const d = dest[r + ':' + k], b = bereikC(oud[k]); nieuw[k] = b.includes(d.l) ? d.l : b[0]; plan[k] = !!d.p; }
     S.pos = nieuw; S.onthuld = plan;
     S.fase = 'pak';
-    const uit = { r, van: oud, naar: { ...nieuw }, plan, agentVoor: S.agentVoor, agent: { ...S.agent }, overval: [], potVoor: S.pot, buit: 0, borg: 0, dichtWas: S.dicht, stil: [] };
+    const uit = { r, van: oud, naar: { ...nieuw }, plan, agentVoor: S.agentVoor, agent: { ...S.agent }, overval: [], potVoor: S.pot, buit: 0, borg: 0, dichtWas: S.dicht, stil: [], open: { ...S.open } };
     for (let l = 0; l < NL; l++) {
       const g = C.filter((k) => nieuw[k] === l); if (!g.length) continue;
       if (S.dicht.includes(l)) { if (kan(l, g)) uit.stil.push({ l, g }); continue; }

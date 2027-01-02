@@ -1,6 +1,7 @@
 // Computerspelers. Ze gebruiken alleen wat een echte speler op die stoel ook zou weten.
 import { C, AG, LOC, NL, AFST, FICHE, MINIMUM, DOEL, RONDES, BANK, STAPPEN, bereikC, bereikA, kan, pakAantal } from './spel.js';
 const KAN = LOC.map((_, l) => Array.from({ length: 16 }, (_, m) => m > 0 && l < NL && kan(l, C.filter((_, i) => m >> i & 1))));
+export const P = { trouw: .75, dreig: .65, zacht: .5 };
 const kies1 = (a) => a[Math.floor(Math.random() * a.length)];
 const trek = (w) => { let t = 0; for (const x of w) t += x; let u = Math.random() * t; for (let i = 0; i < w.length; i++) { u -= w[i]; if (u < 0) return i; } return w.length - 1; };
 
@@ -46,6 +47,14 @@ function geloof(D, { plan = {}, niet = {}, los = .05 }) {
   for (let j = 0; j < D.J; j++) { let p = D.sig[j]; for (let i = 0; i < 4 && p; i++) { const l = D.jd[j * 4 + i], k = C[i]; if (niet[k] === l) p = 0; else if (plan[k] !== undefined && plan[k] !== l) p *= los; } F[j] = p; t += p; }
   for (let j = 0; j < D.J; j++) F[j] /= t || 1; return F;
 }
+/** wat denkt wie de kaarten ziet? kaart = {A: [één of twee van de twee geschudde kaarten]}. Eén is het plan, de ander zeker niet. */
+function verdenk(D, kaart, trouw = P.trouw) {
+  const F = Float64Array.from(D.sig), f = C.map(() => null); let t = 0;
+  C.forEach((k, i) => { const q = kaart[k]; if (!q?.length) return; const m = {}; let som = 0; for (let j = 0; j < D.J; j++) { const l = D.jd[j * 4 + i]; m[l] = (m[l] || 0) + D.sig[j]; } for (const l in m) { m[l] += .01; som += m[l]; }
+    let rest = 0; for (const l in m) if (!q.includes(+l)) rest += m[l]; f[i] = {}; for (const l in m) { const op = q.includes(+l); let d; if (q.length === 2) d = op ? trouw / 2 : (1 - trouw) * m[l] / (rest || 1); else d = op ? trouw / 2 : (1 - trouw / 2) * m[l] / (rest || 1); f[i][l] = d / m[l]; } });
+  for (let j = 0; j < D.J; j++) { let p = F[j]; for (let i = 0; i < 4; i++) if (f[i]) p *= f[i][D.jd[j * 4 + i]]; F[j] = p; t += p; }
+  for (let j = 0; j < D.J; j++) F[j] /= t || 1; return F;
+}
 const plannen = (w) => { const o = {}; for (const p of Object.values(w.plan)) if (p) o[p.c] = p.l; return o; };
 
 export async function bot(b, kamer) {
@@ -55,10 +64,11 @@ export async function bot(b, kamer) {
     p.a.forEach((n, i) => { o[n] = p.a.length === 4 ? (i < (bank ? 1 : 2) ? 12 : 13) : bank ? (n === 1 ? 12 : 13) : n % 2 ? 12 : 13; }); return b.bureau(o);
   }
   if (S.fase === 'bel') {
-    const D = evenwicht(kamer), F = geloof(D, { plan: plannen(w), niet: w.niet, los: 0 }); let s = 0; for (const x of F) s += x;
+    const D = evenwicht(kamer), F = geloof(D, { plan: plannen(w), los: 0 }); let s = 0; for (const x of F) s += x;
     const j = s > 0 ? trek(F) : trek(D.sig), d = {}, niet = {};
     for (const k of p.c) { const i = C.indexOf(k); d[k] = D.jd[j * 4 + i]; }
-    for (const k of p.c) { const i = C.indexOf(k), m = {}; for (let q = 0; q < D.J; q++) { const l = D.jd[q * 4 + i]; m[l] = (m[l] || 0) + D.sig[q]; } const o = D.ops[i].filter((l) => l !== d[k]).sort((x, y) => m[x] - m[y]); niet[k] = Math.random() < .6 ? kies1(o.slice(0, 3)) : kies1(o); }
+    // een goede niet-kaart is geloofwaardig: een plek waar je best heen had kunnen gaan
+    for (const k of p.c) { const i = C.indexOf(k), m = {}; for (let q = 0; q < D.J; q++) { const l = D.jd[q * 4 + i]; m[l] = (m[l] || 0) + D.sig[q]; } const o = D.ops[i].filter((l) => l !== d[k]); niet[k] = o[trek(o.map((l) => (m[l] || 0) + .04))]; }
     const c = p.c.length > 1 ? (Math.random() < .5 ? [...p.c] : [...p.c].reverse()) : [null, p.c[0]];
     return b.bel({ vast: c[0] ? { c: c[0], l: d[c[0]] } : null, plan: { c: c[1], l: d[c[1]] }, niet, naar: kies1(S.naar) });
   }
@@ -68,14 +78,19 @@ export async function bot(b, kamer) {
   }
   if (S.fase === 'kies') {
     const D = evenwicht(kamer), eigen = w.plan[b.id], pl = plannen(w); if (w.vast) pl[w.vast.c] = w.vast.l;
-    const F = geloof(D, { plan: pl, niet: w.niet }), i = C.indexOf(eigen.c), ev = {};
+    // wie getapt is, wijkt vaker af; en wat zouden de agenten doen met de kaarten die zij te zien krijgen?
+    const F = geloof(D, { plan: pl, niet: w.niet, los: Object.keys(S.open).length ? .12 : .05 }), i = C.indexOf(eigen.c), ev = {}, n = 8, dreig = new Float64Array(D.J), pa = new Float64Array(D.J);
+    const zicht = {}; for (const k of C) if (S.open[k] != null) zicht[k] = w.kaart[k] || [S.open[k]];
+    const A = opstellingen(D, S.agentVoor, AG, []); for (let t = 0; t < n; t++) { const G = verdenk(D, zicht); for (let j = 0; j < D.J; j++) G[j] *= .5 + Math.random(); betaal(D, beste(D, G, A), pa); for (let j = 0; j < D.J; j++) dreig[j] += pa[j] / n; }
+    const w1 = Object.keys(zicht).length ? P.dreig : 0, U = (j) => (1 - w1) * D.Ub[j] + w1 * dreig[j];
     for (const l of D.ops[i]) if (l !== w.niet[eigen.c]) ev[l] = l === eigen.l ? .25 : 0;
-    for (let j = 0; j < D.J; j++) if (F[j] > 1e-7 && D.jd[j * 4 + i] === eigen.l && (!w.vast || D.jd[j * 4 + C.indexOf(w.vast.c)] === w.vast.l)) { const b0 = j - D.ops[i].indexOf(eigen.l) * D.mul[i]; D.ops[i].forEach((l, x) => { if (l in ev) ev[l] += F[j] * D.Ub[b0 + x * D.mul[i]]; }); }
-    const l = Number(Object.keys(ev).sort((x, y) => ev[y] - ev[x])[0]); return b.kies({ [eigen.c]: { l, p: l === eigen.l } });
+    for (let j = 0; j < D.J; j++) if (F[j] > 1e-7 && D.jd[j * 4 + i] === eigen.l && (!w.vast || D.jd[j * 4 + C.indexOf(w.vast.c)] === w.vast.l)) { const b0 = j - D.ops[i].indexOf(eigen.l) * D.mul[i]; D.ops[i].forEach((l, x) => { if (l in ev) ev[l] += F[j] * U(b0 + x * D.mul[i]); }); }
+    const ls = Object.keys(ev).map(Number), top = Math.max(...ls.map((l) => ev[l])), l = ls[trek(ls.map((l) => Math.exp((ev[l] - top) / P.zacht)))]; return b.kies({ [eigen.c]: { l, p: l === eigen.l } });
   }
+  if (S.fase === 'overleg') return b.klaar();
   if (S.fase === 'agent') {
     const st = S.stap; if (!st.kijk) return b.kijk(kies1(st.open)); if (w.tap[st.kijk] == null) return;
-    const D = evenwicht(kamer), F = geloof(D, { niet: w.tap }); for (let j = 0; j < D.J; j++) F[j] *= .6 + .8 * Math.random();
+    const D = evenwicht(kamer), zicht = {}; for (const k of C) if (S.open[k] != null) zicht[k] = w.tap[k] != null ? [S.open[k], w.tap[k]] : [S.open[k]]; const F = verdenk(D, zicht); for (let j = 0; j < D.J; j++) F[j] *= .6 + .8 * Math.random();
     const al = S.bewogen || [], los = AG.filter((n) => !al.includes(n)), A = opstellingen(D, S.agent, los, al), a = beste(D, F, A), g = winst(D, F);
     const ns = st.vrij.length === st.aantal ? st.vrij : [...st.vrij].sort((x, y) => (a.m[x] >= 0 ? g[a.m[x]][1] : 0) - (a.m[y] >= 0 ? g[a.m[y]][1] : 0)).slice(0, st.aantal), m = {};
     for (const n of ns) { let l = a.m[n]; if (l < 0) { const o = bereikA(S.agent[n]), sc = (x) => { let t = Math.random() * .5; for (let q = 0; q < NL; q++) if (!S.dicht.includes(q)) t += D.waarde(q) * .5 ** AFST[x][q]; return t; }; l = o.map((x) => [sc(x), x]).sort((x, y) => y[0] - x[0])[0][1]; } m[n] = l; }
